@@ -57,7 +57,7 @@ function AuthPage() {
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
         <Link to="/" className="flex items-center gap-2 text-sm font-semibold">
-          <img src="/leadflow-logo.png" alt="LeadFlow" className="h-20 w-auto object-contain" />
+          <img src="/leadflow-logo.png" alt="LeadFlow" className="h-10 w-auto object-contain" />
         </Link>
         <div className="space-y-4">
           <h2 className="text-3xl font-semibold leading-tight">
