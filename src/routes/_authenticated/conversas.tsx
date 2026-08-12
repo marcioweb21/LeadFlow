@@ -286,7 +286,7 @@ function ConversationView({ conversationId, onDelete }: { conversationId: string
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["wa-conversation", conversationId],
     queryFn: () => fetchConversation({ data: { id: conversationId } }),
     refetchInterval: 15000,
@@ -299,6 +299,14 @@ function ConversationView({ conversationId, onDelete }: { conversationId: string
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [data?.messages?.length]);
+
+  if (error) {
+    return (
+      <div className="card-soft flex min-h-0 items-center justify-center p-6 text-sm text-muted-foreground">
+        Esta conversa não está mais disponível. Selecione outra na lista.
+      </div>
+    );
+  }
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["wa-conversation", conversationId] });
