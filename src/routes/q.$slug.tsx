@@ -79,8 +79,10 @@ function PublicQuizPage() {
     placeholder: string | null;
     field_key: string | null;
     required: boolean;
+    config: Record<string, any> | null;
     options: { id: string; label: string; value: string }[];
   }[];
+
 
   const totalSteps = questions.length;
   const current = questions[step];
