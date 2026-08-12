@@ -27,7 +27,7 @@ export async function getCredentials(connectionId: string) {
   return (data?.credentials ?? null) as { instanceId: string; token: string; clientToken?: string } | null;
 }
 
-export function providerFor(provider: string, creds: { instanceId: string; token: string; clientToken?: string }): WhatsAppProvider {
+export function providerFor(provider: string, creds: { instanceId: string; token: string; clientToken?: string | null | undefined }): WhatsAppProvider {
   switch (provider) {
     case "z-api":
     default:
