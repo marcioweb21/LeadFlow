@@ -14,7 +14,7 @@ import {
   PanelLeft,
   Menu,
   Building2,
-  Sparkles,
+  
   CalendarClock,
   CalendarDays,
   Zap,
