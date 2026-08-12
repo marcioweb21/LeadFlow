@@ -1,14 +1,25 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { Loader2, QrCode } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { listIntegrations, saveIntegration } from "@/lib/ops.functions";
+import {
+  connectWhatsapp,
+  disconnectWhatsapp,
+  getWhatsappConnection,
+  getWhatsappQr,
+  listWhatsappLogs,
+  updateWhatsappSettings,
+} from "@/lib/whatsapp.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
 
 export const Route = createFileRoute("/_authenticated/integracoes")({
   head: () => ({
