@@ -34,7 +34,7 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
-        <img src="/leadflow-logo.png" alt="LeadFlow" className="h-12 w-auto object-contain" />
+        <img src="/leadflow-logo.png" alt="LeadFlow" className="h-16 w-auto object-contain" />
         <div className="ml-auto flex gap-2">
           <Link to="/auth">
             <Button variant="ghost" size="sm">Entrar</Button>
