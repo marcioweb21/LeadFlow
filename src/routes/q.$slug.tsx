@@ -9,6 +9,7 @@ import { getPublicCalendar } from "@/lib/scheduling.functions";
 import { Textarea } from "@/components/ui/textarea";
 
 import { cn } from "@/lib/utils";
+import { RichTextView } from "@/components/rich-text-view";
 
 export const Route = createFileRoute("/q/$slug")({
   loader: async ({ params }) => {
@@ -182,12 +183,12 @@ function PublicQuizPage() {
           {current ? (
             <>
               <h1 className="text-2xl font-normal leading-snug tracking-tight sm:text-[26px]">
-                <RichText text={current.label} />
+                <RichTextView as="span" html={current.config?.["labelHtml"] as string} legacy={current.label} />
                 {current.required && current.type !== "content" && <span className="text-destructive">*</span>}
               </h1>
               {current.description && (
                 <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                  <RichText text={current.description} />
+                  <RichTextView as="span" html={current.config?.["descriptionHtml"] as string} legacy={current.description} />
                 </p>
               )}
 
@@ -207,7 +208,7 @@ function PublicQuizPage() {
                   )}
                   {current.config?.["footnote"] && (
                     <p className="mt-6 whitespace-pre-line border-t border-border pt-4 text-sm italic text-muted-foreground">
-                      <RichText text={current.config["footnote"] as string} />
+                      <RichTextView as="span" html={current.config["footnoteHtml"] as string} legacy={current.config["footnote"] as string} />
                     </p>
                   )}
                 </>
