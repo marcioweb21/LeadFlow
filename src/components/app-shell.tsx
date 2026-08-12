@@ -123,8 +123,8 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
         collapsed ? "w-[72px]" : "w-64",
       )}
     >
-      <div className="flex h-16 items-center gap-2 px-4">
-        <img src="/favicon.png" alt="LeadFlow" className="h-9 w-9 shrink-0 rounded-lg object-contain" />
+      <div className="flex h-16 items-center gap-3 px-4">
+        <img src="/leadflow-logo.png" alt="LeadFlow" className="h-12 w-auto shrink-0 object-contain" />
         {!collapsed && <span className="truncate text-sm font-semibold text-sidebar-foreground">LeadFlow</span>}
         <button
           className="ml-auto hidden rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent lg:block"
