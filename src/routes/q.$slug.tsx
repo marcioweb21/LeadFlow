@@ -3,12 +3,11 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { CalendarCheck, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { getPublicQuiz, submitQuiz, bookQuizSlot } from "@/lib/public-quiz.functions";
 import { getPublicCalendar } from "@/lib/scheduling.functions";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/q/$slug")({
@@ -135,10 +134,10 @@ function PublicQuizPage() {
 
   if (sent) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-        <div className="card-soft max-w-md p-8 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
-          <h1 className="mt-4 text-lg font-semibold">Respostas enviadas</h1>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="w-full max-w-xl rounded-2xl bg-card p-10 text-center shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)]">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-quiz" />
+          <h1 className="mt-4 text-2xl font-normal">Respostas enviadas</h1>
           <p className="mt-2 text-sm text-muted-foreground">{thankYou}</p>
         </div>
       </div>
@@ -157,30 +156,23 @@ function PublicQuizPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
-      <div className="w-full max-w-xl">
-        <div className="mb-6">
-          <h1 className="text-xl font-semibold">{data.quiz.name as string}</h1>
-          {data.quiz.description && <p className="mt-1 text-sm text-muted-foreground">{data.quiz.description as string}</p>}
-          <div className="mt-4 h-1.5 rounded-full bg-border">
-            <div className="h-1.5 rounded-full bg-primary transition-all" style={{ width: `${((step + 1) / Math.max(totalSteps, 1)) * 100}%` }} />
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">Passo {step + 1} de {totalSteps}</p>
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-2xl">
+        <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+          <div className="h-full bg-quiz transition-all" style={{ width: `${((step + 1) / Math.max(totalSteps, 1)) * 100}%` }} />
         </div>
 
-        <div className="card-soft space-y-5 p-6 sm:p-8">
+        <div className="mt-3 rounded-2xl bg-card px-7 py-10 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)] sm:px-12 sm:py-14">
           {current ? (
             <>
-              <div>
-                <p className="text-lg font-semibold leading-snug">
-                  {current.label}
-                  {current.required && <span className="text-destructive"> *</span>}
-                </p>
-                {current.description && <p className="mt-1 text-sm text-muted-foreground">{current.description}</p>}
-              </div>
+              <h1 className="text-2xl font-normal leading-snug tracking-tight sm:text-[26px]">
+                {current.label}
+                {current.required && <span className="text-destructive">*</span>}
+              </h1>
+              {current.description && <p className="mt-2 text-sm text-muted-foreground">{current.description}</p>}
 
               {(current.type === "single" || current.type === "multiple") && (
-                <div className="space-y-2.5">
+                <div className="mt-7 space-y-2.5">
                   {current.options.map((o, i) => {
                     const selected = answers[current.id]?.value === o.label;
                     return (
@@ -188,14 +180,16 @@ function PublicQuizPage() {
                         key={o.id}
                         onClick={() => setAnswer(current, o.label)}
                         className={cn(
-                          "flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition-all",
-                          selected ? "border-primary bg-primary/5 font-medium shadow-sm" : "border-border hover:border-primary/40 hover:bg-muted",
+                          "flex w-full items-center gap-3 rounded-lg border px-3.5 py-3 text-left text-sm transition-all",
+                          selected
+                            ? "border-quiz bg-quiz-soft/40 text-foreground"
+                            : "border-border hover:border-quiz/50 hover:bg-quiz-soft/20",
                         )}
                       >
                         <span
                           className={cn(
-                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border text-xs font-semibold",
-                            selected ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground",
+                            "flex h-6 w-6 shrink-0 items-center justify-center rounded border text-[11px] font-semibold",
+                            selected ? "border-quiz bg-quiz text-quiz-foreground" : "border-border text-muted-foreground",
                           )}
                         >
                           {LETTERS[i] ?? i + 1}
@@ -208,9 +202,9 @@ function PublicQuizPage() {
               )}
 
               {["text", "email", "phone", "number"].includes(current.type) && (
-                <Input
+                <input
                   autoFocus
-                  className="h-12 text-base"
+                  className="mt-8 w-full border-0 border-b border-quiz-line bg-transparent pb-2 text-lg outline-none placeholder:text-muted-foreground/60 focus:border-quiz"
                   type={current.type === "number" ? "number" : current.type === "email" ? "email" : "text"}
                   placeholder={current.placeholder ?? ""}
                   value={(answers[current.id]?.value as string) ?? ""}
@@ -222,6 +216,7 @@ function PublicQuizPage() {
               {current.type === "textarea" && (
                 <Textarea
                   rows={4}
+                  className="mt-8 rounded-lg border-quiz-line/60 text-base"
                   placeholder={current.placeholder ?? ""}
                   value={(answers[current.id]?.value as string) ?? ""}
                   onChange={(e) => setAnswer(current, e.target.value)}
@@ -232,21 +227,29 @@ function PublicQuizPage() {
             <p className="text-sm text-muted-foreground">Este quiz ainda não possui perguntas.</p>
           )}
 
-          <div className="flex items-center gap-2 pt-1">
-            {step > 0 && (
-              <Button variant="outline" onClick={() => setStep((s) => s - 1)}>
-                Voltar
-              </Button>
-            )}
-            <Button className="flex-1 h-11" disabled={!canAdvance() || mutation.isPending} onClick={advance}>
+          <div className="mt-9 flex items-center gap-3">
+            <button
+              disabled={!canAdvance() || mutation.isPending}
+              onClick={advance}
+              className="rounded-full bg-quiz px-8 py-3 text-sm font-semibold text-quiz-foreground shadow-[0_6px_16px_rgba(59,90,246,0.28)] transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
               {mutation.isPending ? "Enviando…" : isLast ? "Finalizar" : "Continuar"}
-            </Button>
+            </button>
+            {step > 0 && (
+              <button onClick={() => setStep((s) => s - 1)} className="text-sm text-muted-foreground hover:text-foreground">
+                Voltar
+              </button>
+            )}
           </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            pressione <span className="rounded border border-border px-1 py-0.5 font-mono text-[10px]">Enter ↵</span>
+          </p>
         </div>
       </div>
     </div>
   );
 }
+
 
 /* ------------------------- Etapa de agendamento ------------------------- */
 
@@ -312,10 +315,10 @@ function SchedulingStep({
 
   if (done) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-        <div className="card-soft max-w-md p-8 text-center">
-          <CalendarCheck className="mx-auto h-10 w-10 text-primary" />
-          <h1 className="mt-4 text-lg font-semibold">Reunião confirmada!</h1>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="w-full max-w-md rounded-2xl bg-card p-10 text-center shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)]">
+          <CalendarCheck className="mx-auto h-10 w-10 text-quiz" />
+          <h1 className="mt-4 text-xl font-normal">Reunião confirmada!</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {new Date(done).toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short" })}
           </p>
@@ -325,107 +328,137 @@ function SchedulingStep({
     );
   }
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
-      <div className="w-full max-w-3xl">
-        <div className="card-soft p-6 sm:p-8">
-          <h1 className="text-lg font-semibold">{title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-          {data?.calendar && (
-            <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-              <Clock className="h-3.5 w-3.5" /> {data.calendar.duration} minutos · {data.calendar.timezone}
-            </p>
-          )}
+  const selectedDate = selectedDay ? new Date(`${selectedDay}T12:00:00`) : null;
+  const todayKey = keyOf(new Date());
 
-          {isLoading ? (
-            <p className="mt-6 text-sm text-muted-foreground">Carregando horários…</p>
-          ) : !data ? (
-            <p className="mt-6 text-sm text-muted-foreground">Agenda indisponível no momento.</p>
-          ) : (
-            <div className="mt-6 grid gap-6 sm:grid-cols-[1fr_220px]">
-              <div>
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-3xl rounded-2xl bg-card px-7 py-9 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)] sm:px-10">
+        <h1 className="text-2xl font-normal tracking-tight">{title}</h1>
+        <p className="mt-2 max-w-lg text-sm text-muted-foreground">{subtitle}</p>
+
+        {data?.calendar && (
+          <div className="mt-6 flex items-start gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-quiz text-quiz-foreground">
+              <CalendarCheck className="h-4.5 w-4.5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold">{data.calendar.name}</p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Clock className="h-3.5 w-3.5" /> {data.calendar.duration} minutos
+              </p>
+            </div>
+          </div>
+        )}
+
+        {isLoading ? (
+          <p className="mt-8 text-sm text-muted-foreground">Carregando horários…</p>
+        ) : !data ? (
+          <p className="mt-8 text-sm text-muted-foreground">Agenda indisponível no momento.</p>
+        ) : (
+          <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <div>
+              <p className="text-xs font-semibold">Selecione uma data</p>
+              <div className="mt-2 rounded-xl border border-border p-4">
                 <div className="flex items-center justify-between">
-                  <Button
-                    size="icon"
-                    variant="ghost"
+                  <button
+                    className="rounded-md p-1 text-muted-foreground hover:bg-muted"
                     onClick={() => setMonthRef(new Date(monthRef.getFullYear(), monthRef.getMonth() - 1, 1))}
                   >
                     <ChevronLeft className="h-4 w-4" />
-                  </Button>
+                  </button>
                   <p className="text-sm font-medium capitalize">
                     {monthRef.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
                   </p>
-                  <Button
-                    size="icon"
-                    variant="ghost"
+                  <button
+                    className="rounded-md p-1 text-muted-foreground hover:bg-muted"
                     onClick={() => setMonthRef(new Date(monthRef.getFullYear(), monthRef.getMonth() + 1, 1))}
                   >
                     <ChevronRight className="h-4 w-4" />
-                  </Button>
+                  </button>
                 </div>
 
-                <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] uppercase text-muted-foreground">
+                <div className="mt-4 grid grid-cols-7 gap-y-1 text-center text-[10px] uppercase tracking-wide text-muted-foreground">
                   {["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((d) => (
                     <span key={d}>{d}</span>
                   ))}
                 </div>
-                <div className="mt-1 grid grid-cols-7 gap-1">
+                <div className="mt-1 grid grid-cols-7 gap-y-1">
                   {days.map((d, i) => {
                     if (!d) return <span key={`e${i}`} />;
                     const key = keyOf(d);
                     const available = (byDay.get(key)?.length ?? 0) > 0;
                     const selected = selectedDay === key;
                     return (
-                      <button
-                        key={key}
-                        disabled={!available}
-                        onClick={() => {
-                          setSelectedDay(key);
-                          setSlot(null);
-                        }}
-                        className={cn(
-                          "h-10 rounded-lg text-sm transition-colors",
-                          selected
-                            ? "bg-primary font-semibold text-primary-foreground"
-                            : available
-                              ? "bg-primary/10 font-medium text-foreground hover:bg-primary/20"
-                              : "text-muted-foreground/40",
-                        )}
-                      >
-                        {d.getDate()}
-                      </button>
+                      <div key={key} className="flex justify-center">
+                        <button
+                          disabled={!available}
+                          onClick={() => {
+                            setSelectedDay(key);
+                            setSlot(null);
+                          }}
+                          className={cn(
+                            "flex h-8 w-8 items-center justify-center rounded-full text-[13px] transition-colors",
+                            selected
+                              ? "bg-quiz font-semibold text-quiz-foreground"
+                              : available
+                                ? "bg-quiz-soft/60 font-medium text-quiz hover:bg-quiz-soft"
+                                : key === todayKey
+                                  ? "border border-dashed border-quiz-line text-muted-foreground/60"
+                                  : "text-muted-foreground/35",
+                          )}
+                        >
+                          {d.getDate()}
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
-              </div>
 
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Horários</p>
-                <div className="mt-3 space-y-2">
-                  {!selectedDay && <p className="text-sm text-muted-foreground">Selecione um dia.</p>}
-                  {selectedDay && slots.length === 0 && <p className="text-sm text-muted-foreground">Sem horários neste dia.</p>}
-                  {slots.map((s) => (
-                    <button
-                      key={s.start}
-                      onClick={() => setSlot(s.start)}
-                      className={cn(
-                        "w-full rounded-lg border py-2.5 text-sm transition-colors",
-                        slot === s.start ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
-                      )}
-                    >
-                      {new Date(s.start).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                    </button>
-                  ))}
-                </div>
+                <p className="mt-4 flex items-center gap-1.5 border-t border-border pt-3 text-[11px] text-muted-foreground">
+                  <Clock className="h-3 w-3" /> {data.calendar.timezone}
+                </p>
               </div>
             </div>
-          )}
 
-          <Button className="mt-6 h-11 w-full" disabled={!slot || saving} onClick={confirm}>
-            {saving ? "Agendando…" : "Agendar horário"}
-          </Button>
-        </div>
+            <div>
+              <p className="flex items-center gap-1.5 text-xs font-semibold capitalize text-quiz">
+                <CalendarCheck className="h-3.5 w-3.5" />
+                {selectedDate
+                  ? selectedDate.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })
+                  : "Selecione uma data"}
+              </p>
+              <div className="mt-2 space-y-2.5">
+                {!selectedDay && <p className="text-sm text-muted-foreground">Escolha um dia no calendário.</p>}
+                {selectedDay && slots.length === 0 && <p className="text-sm text-muted-foreground">Sem horários neste dia.</p>}
+                {slots.map((s) => (
+                  <button
+                    key={s.start}
+                    onClick={() => setSlot(s.start)}
+                    className={cn(
+                      "w-full rounded-lg border py-2.5 text-sm font-medium transition-colors",
+                      slot === s.start
+                        ? "border-quiz bg-quiz text-quiz-foreground"
+                        : "border-quiz-line/70 text-quiz hover:bg-quiz-soft/40",
+                    )}
+                  >
+                    {new Date(s.start).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <button
+          disabled={!slot || saving}
+          onClick={confirm}
+          className="mt-7 flex w-full items-center justify-center gap-2 rounded-lg bg-quiz py-3 text-sm font-semibold text-quiz-foreground shadow-[0_6px_16px_rgba(59,90,246,0.28)] transition-opacity hover:opacity-90 disabled:opacity-40"
+        >
+          <Check className="h-4 w-4" /> {saving ? "Agendando…" : "Agendar horário"}
+        </button>
       </div>
     </div>
   );
 }
+
