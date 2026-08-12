@@ -62,9 +62,9 @@ export const updateStage = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAdmin(supabase, userId);
-    const patch: Record<string, string> = {};
-    if (data.name) patch['name'] = data.name;
-    if (data.color) patch['color'] = data.color;
+    const patch: { name?: string; color?: string } = {};
+    if (data.name) patch.name = data.name;
+    if (data.color) patch.color = data.color;
     const { error } = await supabase.from("pipeline_stages").update(patch).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
