@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ArrowLeft, ExternalLink, GripVertical, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { getQuiz, saveQuiz, setQuizStatus } from "@/lib/quiz.functions";
+import { listCalendars } from "@/lib/scheduling.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
