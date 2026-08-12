@@ -55,17 +55,16 @@ function AuthPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
-        <div className="space-y-4">
+      <div className="hidden flex-col items-center justify-center bg-primary p-10 text-primary-foreground lg:flex">
+        <div className="max-w-md space-y-4 text-center">
           <h2 className="text-3xl font-semibold leading-tight">
             Qual lead precisa da sua atenção agora — e o que fazer com ele?
           </h2>
-          <p className="max-w-md text-sm opacity-80">
+          <p className="text-sm opacity-80">
             Quiz, qualificação, CRM, pipeline inteligente e tarefas do SDR num único fluxo. Cada ação alimenta a
             próxima.
           </p>
         </div>
-        <p className="text-xs opacity-60">Fase 1 e 2 — núcleo comercial e quizzes.</p>
       </div>
 
       <div className="flex items-center justify-center px-4 py-12">
