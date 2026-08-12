@@ -34,11 +34,15 @@ const NAV = [
   { to: "/leads", label: "Leads", icon: Users },
   { to: "/pipeline", label: "Pipeline", icon: KanbanSquare },
   { to: "/tarefas", label: "Tarefas", icon: CheckSquare },
+  { to: "/agendamentos", label: "Agendamentos", icon: CalendarClock },
+  { to: "/calendario", label: "Calendário", icon: CalendarDays },
   { to: "/quizzes", label: "Quizzes", icon: FileQuestion },
+  { to: "/automacoes", label: "Automações", icon: Zap },
+  { to: "/analytics", label: "Visão do negócio", icon: BarChart3 },
+  { to: "/integracoes", label: "Integrações", icon: Plug },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
 
-const SOON = ["Calendário", "Agendamentos", "Automações", "Analytics", "Integrações"];
 
 function OnboardingCard({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
