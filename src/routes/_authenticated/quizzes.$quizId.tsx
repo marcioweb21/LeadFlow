@@ -117,7 +117,15 @@ function QuizEditor() {
           name,
           description: description || null,
           slug,
-          settings: { thankYou },
+          settings: {
+            thankYou,
+            scheduling: {
+              enabled: scheduling.enabled && Boolean(scheduling.calendarId),
+              calendarId: scheduling.calendarId || null,
+              title: scheduling.title,
+              subtitle: scheduling.subtitle,
+            },
+          },
           scoreRanges: ranges,
           questions: questions.map((q, i) => ({
             ...q,
