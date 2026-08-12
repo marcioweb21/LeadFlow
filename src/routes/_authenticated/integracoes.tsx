@@ -65,6 +65,8 @@ function IntegrationsPage() {
 
   return (
     <AppShell title="Integrações" subtitle="Eventos de conversão server-side e webhooks">
+      <WhatsappCard />
+
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Carregando…</p>
       ) : (
