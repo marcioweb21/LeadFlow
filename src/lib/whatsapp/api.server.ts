@@ -450,3 +450,20 @@ export async function handleWebhook(connectionId: string, payload: unknown) {
 
   return { ok: true };
 }
+
+/* ---------------- Exclusão de conversa ---------------- */
+
+export async function deleteConversation(orgId: string, conversationId: string) {
+  const { data: conversation } = await supabaseAdmin
+    .from("whatsapp_conversations")
+    .select("id")
+    .eq("organization_id", orgId)
+    .eq("id", conversationId)
+    .maybeSingle();
+  if (!conversation) throw new Error("Conversa não encontrada");
+
+  await supabaseAdmin.from("whatsapp_messages").delete().eq("conversation_id", conversationId).eq("organization_id", orgId);
+  await supabaseAdmin.from("whatsapp_events").delete().eq("conversation_id", conversationId).eq("organization_id", orgId);
+  await supabaseAdmin.from("whatsapp_conversations").delete().eq("id", conversationId).eq("organization_id", orgId);
+  return { ok: true };
+}
