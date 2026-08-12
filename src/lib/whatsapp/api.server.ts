@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { normalizePhone } from "./phone";
+import { normalizePhone, providerPhone } from "./phone";
 import {
   ensureConversation,
   getConnection,
@@ -423,8 +423,9 @@ export async function handleWebhook(connectionId: string, payload: unknown) {
   if (existing) return { ok: true, duplicated: true };
 
   const { conversation, contact } = await ensureConversation(orgId, msg.phone, {
-    name: msg.senderName ?? null,
+    name: msg.fromMe ? null : (msg.senderName ?? null),
     connectionId: connection.id,
+    fromProvider: true,
   });
 
   const { persistMessage } = await import("./connector.server");
@@ -451,6 +452,85 @@ export async function handleWebhook(connectionId: string, payload: unknown) {
     .eq("id", connection.id);
 
   return { ok: true };
+}
+
+/* ---------------- Sincronização de histórico ---------------- */
+
+export async function syncMessages(orgId: string, chatLimit = 30, messagesPerChat = 50) {
+  const { connection, provider } = await providerForOrg(orgId);
+  if (!provider.listChats || !provider.fetchHistory) throw new Error("Este provedor não suporta sincronização de histórico");
+
+  let chats: Array<{ phone: string; name: string | null; isGroup: boolean }> = [];
+  try {
+    chats = await provider.listChats(1, chatLimit);
+  } catch (e) {
+    await logEvent(orgId, connection.id, "sync_failed", { status: "error", message: (e as Error).message });
+    throw new Error(`Não foi possível listar as conversas: ${(e as Error).message}`);
+  }
+
+  let imported = 0;
+  let conversations = 0;
+
+  for (const chat of chats.filter((c) => !c.isGroup)) {
+    const phone = providerPhone(chat.phone);
+    if (!phone) continue;
+
+    let history: Awaited<ReturnType<NonNullable<typeof provider.fetchHistory>>> = [];
+    try {
+      history = await provider.fetchHistory(chat.phone, messagesPerChat);
+    } catch {
+      continue;
+    }
+    if (!history.length) continue;
+
+    const { conversation, contact } = await ensureConversation(orgId, phone, {
+      name: chat.name,
+      connectionId: connection.id,
+      fromProvider: true,
+    });
+    conversations += 1;
+
+    const ids = history.map((m) => m.providerMessageId);
+    const { data: existing } = await supabaseAdmin
+      .from("whatsapp_messages")
+      .select("provider_message_id")
+      .eq("organization_id", orgId)
+      .in("provider_message_id", ids);
+    const known = new Set((existing ?? []).map((m) => m.provider_message_id));
+
+    const { persistMessage } = await import("./connector.server");
+    for (const msg of history.sort((a, b) => a.timestamp.localeCompare(b.timestamp))) {
+      if (known.has(msg.providerMessageId)) continue;
+      await persistMessage({
+        orgId,
+        conversationId: conversation.id,
+        contactId: contact.id,
+        leadId: conversation.lead_id,
+        direction: msg.fromMe ? "outgoing" : "incoming",
+        messageType: msg.type,
+        content: msg.content,
+        mediaUrl: msg.mediaUrl ?? null,
+        fileName: msg.fileName ?? null,
+        mimeType: msg.mimeType ?? null,
+        providerMessageId: msg.providerMessageId,
+        status: msg.fromMe ? "sent" : "delivered",
+        senderName: msg.fromMe ? null : (msg.senderName ?? null),
+        sentAt: msg.timestamp,
+      });
+      imported += 1;
+    }
+
+    // histórico importado não deve inflar o contador de não lidas
+    await supabaseAdmin.from("whatsapp_conversations").update({ unread_count: 0 }).eq("id", conversation.id);
+  }
+
+  await supabaseAdmin
+    .from("whatsapp_connections")
+    .update({ last_sync_at: new Date().toISOString(), last_seen: new Date().toISOString() })
+    .eq("id", connection.id);
+  await logEvent(orgId, connection.id, "sync_completed", { message: `${imported} mensagens em ${conversations} conversas` });
+
+  return { imported, conversations };
 }
 
 /* ---------------- Exclusão de conversa ---------------- */
