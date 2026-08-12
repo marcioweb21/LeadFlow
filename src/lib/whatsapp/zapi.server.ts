@@ -10,6 +10,50 @@ import { normalizePhone } from "./phone";
 
 export type ZapiCredentials = { instanceId: string; token: string; clientToken?: string | null | undefined };
 
+/** Busca recursiva por qualquer texto legível dentro do payload (fallback). */
+const TEXT_KEYS = new Set([
+  "message",
+  "text",
+  "caption",
+  "body",
+  "conversation",
+  "title",
+  "description",
+  "selectedDisplayText",
+  "buttonText",
+  "selectedRowId",
+  "displayText",
+]);
+
+function deepFindText(node: unknown, depth = 0): string | null {
+  if (depth > 5 || node == null) return null;
+  if (typeof node === "string") return node.trim() || null;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = deepFindText(item, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (typeof node !== "object") return null;
+  const obj = node as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (!TEXT_KEYS.has(key)) continue;
+    const found = deepFindText(obj[key], depth + 1);
+    if (found) return found;
+  }
+  for (const key of Object.keys(obj)) {
+    if (TEXT_KEYS.has(key)) continue;
+    const value = obj[key];
+    if (value && typeof value === "object") {
+      const found = deepFindText(value, depth + 1);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+
 export class ZapiProvider implements WhatsAppProvider {
   readonly name = "z-api";
   private base: string;
