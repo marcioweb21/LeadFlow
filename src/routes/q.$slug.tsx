@@ -160,8 +160,10 @@ function PublicQuizPage() {
 
   const canAdvance = () => {
     if (!current) return false;
+    if (current.type === "content") return true;
     return !current.required || Boolean(answers[current.id]);
   };
+
 
   const advance = () => {
     if (!canAdvance()) return;
