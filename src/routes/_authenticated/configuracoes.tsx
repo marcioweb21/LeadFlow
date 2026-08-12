@@ -245,7 +245,7 @@ function TeamCard() {
       <div className="card-soft space-y-3 p-5">
         <p className="text-sm font-semibold">Criar acesso interno</p>
         <p className="text-xs text-muted-foreground">
-          Ferramenta de uso interno: o acesso é criado na hora com uma senha provisória para entregar ao time.
+          Ferramenta de uso interno: defina a senha do colaborador ou deixe em branco para gerar uma senha provisória.
         </p>
         <div className="space-y-1.5">
           <Label>E-mail</Label>
