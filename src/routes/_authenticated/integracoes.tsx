@@ -110,3 +110,185 @@ function IntegrationsPage() {
     </AppShell>
   );
 }
+
+function WhatsappCard() {
+  const queryClient = useQueryClient();
+  const fetchConnection = useServerFn(getWhatsappConnection);
+  const connect = useServerFn(connectWhatsapp);
+  const fetchQr = useServerFn(getWhatsappQr);
+  const disconnect = useServerFn(disconnectWhatsapp);
+  const updateSettings = useServerFn(updateWhatsappSettings);
+  const fetchLogs = useServerFn(listWhatsappLogs);
+
+  const { data: connection, isLoading } = useQuery({
+    queryKey: ["wa-connection"],
+    queryFn: () => fetchConnection(),
+    refetchInterval: 30000,
+  });
+  const { data: logs } = useQuery({ queryKey: ["wa-logs"], queryFn: () => fetchLogs() });
+
+  const [instanceId, setInstanceId] = useState("");
+  const [token, setToken] = useState("");
+  const [clientToken, setClientToken] = useState("");
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qr, setQr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [followUp, setFollowUp] = useState<number | null>(null);
+
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["wa-connection"] });
+
+  useEffect(() => {
+    if (!qrOpen) return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const res = await fetchQr();
+        if (stop) return;
+        setQr(res.image ?? null);
+        if (res.connected) {
+          setQrOpen(false);
+          toast.success("WhatsApp conectado");
+          invalidate();
+        }
+      } catch (e) {
+        if (!stop) toast.error((e as Error).message);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 8000);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+  }, [qrOpen]);
+
+  const doConnect = async () => {
+    setBusy(true);
+    try {
+      await connect({ data: { provider: "z-api", instanceId: instanceId.trim(), token: token.trim(), clientToken: clientToken.trim() || undefined } });
+      invalidate();
+      setQrOpen(true);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const connected = connection?.status === "connected";
+
+  return (
+    <div className="card-soft mb-4 space-y-4 p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-sm font-semibold">WhatsApp (Z-API)</h2>
+        <span
+          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+            connected ? "bg-green-500/15 text-green-600" : connection ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground"
+          }`}
+        >
+          {isLoading ? "Verificando…" : connected ? "Conectado" : connection ? "Desconectado" : "Não configurado"}
+        </span>
+        {connected && connection?.phone_number && (
+          <span className="text-xs text-muted-foreground">{connection.phone_number}</span>
+        )}
+        <div className="ml-auto flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => setQrOpen(true)} disabled={!connection}>
+            <QrCode className="mr-2 h-4 w-4" /> {connected ? "Reconectar" : "Ler QR Code"}
+          </Button>
+          {connection && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => disconnect().then(() => { toast.success("Desconectado"); invalidate(); })}
+            >
+              Desconectar
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Instance ID</Label>
+          <Input value={instanceId} onChange={(e) => setInstanceId(e.target.value)} placeholder="3F78ABDF…" />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Token da instância</Label>
+          <Input value={token} onChange={(e) => setToken(e.target.value)} placeholder="5CD58148…" />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Client-Token (opcional)</Label>
+          <Input value={clientToken} onChange={(e) => setClientToken(e.target.value)} placeholder="—" />
+        </div>
+      </div>
+      <Button size="sm" disabled={busy || instanceId.trim().length < 5 || token.trim().length < 5} onClick={doConnect}>
+        {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Salvar e conectar
+      </Button>
+
+      {connection && (
+        <div className="flex flex-wrap items-end gap-3 border-t border-border pt-3">
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Alerta de “sem resposta” após (horas)</Label>
+            <Input
+              type="number"
+              min={1}
+              className="w-32"
+              value={followUp ?? connection.follow_up_hours ?? 24}
+              onChange={(e) => setFollowUp(Number(e.target.value))}
+            />
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              updateSettings({ data: { followUpHours: followUp ?? connection.follow_up_hours ?? 24 } })
+                .then(() => { toast.success("Configuração salva"); invalidate(); })
+                .catch((e: Error) => toast.error(e.message))
+            }
+          >
+            Salvar
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Última sincronização: {connection.last_sync_at ? new Date(connection.last_sync_at).toLocaleString("pt-BR") : "—"}
+          </p>
+        </div>
+      )}
+
+      {(logs ?? []).length > 0 && (
+        <details className="text-xs">
+          <summary className="cursor-pointer text-muted-foreground">Log de integração</summary>
+          <ul className="mt-2 space-y-1">
+            {(logs ?? []).slice(0, 20).map((l: any) => (
+              <li key={l.id} className="flex gap-2 text-muted-foreground">
+                <span>{new Date(l.created_at).toLocaleString("pt-BR")}</span>
+                <span className="font-medium">{l.event_type}</span>
+                <span className="truncate">{l.message ?? ""}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <Dialog open={qrOpen} onOpenChange={setQrOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Conectar WhatsApp</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center gap-3 py-2">
+            {qr ? (
+              <img src={qr} alt="QR Code do WhatsApp" className="h-64 w-64 rounded-lg border border-border bg-white p-2" />
+            ) : (
+              <div className="flex h-64 w-64 items-center justify-center rounded-lg border border-dashed border-border">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            )}
+            <p className="text-center text-xs text-muted-foreground">
+              Abra o WhatsApp no celular → Aparelhos conectados → Conectar aparelho e aponte para o código. Ele é atualizado
+              automaticamente.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
