@@ -212,7 +212,45 @@ export const submitQuiz = createServerFn({ method: "POST" })
       ok: true,
       score,
       classification,
+      submissionId: submission?.id ?? null,
       resultTitle: settings.resultTitle ?? "Obrigado!",
       resultText: settings.resultText ?? "Recebemos suas respostas. Em breve entraremos em contato.",
     };
+  });
+
+/** Agenda um horário para o lead gerado pelo quiz (usa a submissão como referência). */
+export const bookQuizSlot = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z.object({ submissionId: z.string().uuid(), calendarSlug: z.string().max(120), startsAt: z.string() }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { computeSlots, bookAppointment } = await import("@/lib/scheduling.server");
+
+    const { data: submission } = await supabaseAdmin
+      .from("quiz_submissions")
+      .select("id, lead_id, organization_id")
+      .eq("id", data.submissionId)
+      .maybeSingle();
+    if (!submission?.lead_id) throw new Error("Sessão inválida. Refaça o formulário.");
+
+    const { data: calendar } = await supabaseAdmin
+      .from("calendars")
+      .select("id, organization_id, is_active")
+      .eq("slug", data.calendarSlug)
+      .maybeSingle();
+    if (!calendar || !calendar.is_active || calendar.organization_id !== submission.organization_id) {
+      throw new Error("Agenda indisponível");
+    }
+
+    const slots = await computeSlots(calendar.id, 30);
+    if (!slots.some((s) => s.start === data.startsAt)) throw new Error("Horário indisponível. Escolha outro.");
+
+    await bookAppointment({
+      orgId: calendar.organization_id,
+      calendarId: calendar.id,
+      leadId: submission.lead_id,
+      startsAt: data.startsAt,
+    });
+    return { ok: true, startsAt: data.startsAt };
   });
