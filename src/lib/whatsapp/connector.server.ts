@@ -137,8 +137,8 @@ export async function ensureConversation(
     contact = data;
   } else {
     const patch: Record<string, unknown> = {};
-    if (!contact.name && opts.name) patch.name = opts.name;
-    if (!contact.lead_id && lead?.id) patch.lead_id = lead.id;
+    if (!contact.name && opts.name) patch["name"] = opts.name;
+    if (!contact.lead_id && lead?.id) patch["lead_id"] = lead.id;
     if (Object.keys(patch).length) {
       await supabaseAdmin.from("whatsapp_contacts").update(patch as never).eq("id", contact.id);
       contact = { ...contact, ...patch } as typeof contact;
@@ -177,7 +177,7 @@ export async function ensureConversation(
   return { contact: contact!, conversation: conversation! };
 }
 
-async function addTimeline(orgId: string, leadId: string, type: string, title: string, description?: string) {
+async function addTimeline(orgId: string, leadId: string, type: string, title: string, description?: string | null) {
   await supabaseAdmin.from("activities").insert({
     organization_id: orgId,
     lead_id: leadId,
@@ -263,17 +263,17 @@ export async function persistMessage(args: PersistArgs) {
   };
 
   if (args.direction === "outgoing") {
-    patch.last_outbound_at = sentAt;
+    patch["last_outbound_at"] = sentAt;
     if (!conversation?.first_contact_at) {
-      patch.first_contact_at = sentAt;
-      patch.status = "primeiro_contato";
+      patch["first_contact_at"] = sentAt;
+      patch["status"] = "primeiro_contato";
     } else if (conversation.status !== "conversando" && conversation.status !== "agendamento") {
-      patch.status = "aguardando_resposta";
+      patch["status"] = "aguardando_resposta";
     }
   } else {
-    patch.last_inbound_at = sentAt;
-    patch.unread_count = (conversation?.unread_count ?? 0) + 1;
-    patch.status = conversation?.status === "agendamento" ? "agendamento" : "conversando";
+    patch["last_inbound_at"] = sentAt;
+    patch["unread_count"] = (conversation?.unread_count ?? 0) + 1;
+    patch["status"] = conversation?.status === "agendamento" ? "agendamento" : "conversando";
   }
 
   await supabaseAdmin.from("whatsapp_conversations").update(patch as never).eq("id", args.conversationId);
@@ -361,9 +361,9 @@ export async function sendConversationMessage(
       const result = await provider.sendMedia(phone, {
         kind: payload.media.kind,
         url: payload.media.url,
-        fileName: payload.media.fileName,
-        mimeType: payload.media.mimeType,
-        caption: payload.text,
+        ...(payload.media.fileName ? { fileName: payload.media.fileName } : {}),
+        ...(payload.media.mimeType ? { mimeType: payload.media.mimeType } : {}),
+        ...(payload.text ? { caption: payload.text } : {}),
       });
       providerMessageId = result.providerMessageId;
     } else {
