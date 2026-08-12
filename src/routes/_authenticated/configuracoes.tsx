@@ -166,6 +166,7 @@ function TeamCard() {
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [role, setRoleValue] = useState<"admin" | "manager" | "sdr" | "viewer">("sdr");
+  const [password, setPassword] = useState("");
   const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries();
