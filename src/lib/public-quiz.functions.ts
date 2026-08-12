@@ -178,15 +178,19 @@ export const submitQuiz = createServerFn({ method: "POST" })
       leadId = created.id;
     }
 
-    await supabaseAdmin.from("quiz_submissions").insert({
-      organization_id: orgId,
-      quiz_id: quiz.id,
-      lead_id: leadId,
-      answers: data.answers,
-      score,
-      classification,
-      tracking: t,
-    });
+    const { data: submission } = await supabaseAdmin
+      .from("quiz_submissions")
+      .insert({
+        organization_id: orgId,
+        quiz_id: quiz.id,
+        lead_id: leadId,
+        answers: data.answers,
+        score,
+        classification,
+        tracking: t,
+      })
+      .select("id")
+      .single();
 
     await supabaseAdmin.from("activities").insert([
       { organization_id: orgId, lead_id: leadId, type: "quiz_completed", title: "Quiz concluído", description: `Score ${score} — ${classification}` },
