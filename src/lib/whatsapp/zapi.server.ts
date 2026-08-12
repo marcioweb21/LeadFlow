@@ -149,7 +149,17 @@ export class ZapiProvider implements WhatsAppProvider {
     if (type === "ReceivedCallback" || payload?.phone) {
       const phone = normalizePhone(payload?.phone);
       if (!phone) return { kind: "ignored" };
-      const t = payload?.text?.message ?? null;
+      const t: string | null =
+        (typeof payload?.text === "string" ? payload.text : payload?.text?.message) ??
+        payload?.message?.text ??
+        payload?.body ??
+        payload?.caption ??
+        payload?.buttonsResponseMessage?.message ??
+        payload?.listResponseMessage?.message ??
+        payload?.listResponseMessage?.title ??
+        payload?.hydratedTemplate?.message ??
+        payload?.reaction?.value ??
+        null;
       let messageType: ProviderIncomingMessage["type"] = "text";
       let content: string | null = t;
       let mediaUrl: string | null = null;
