@@ -53,6 +53,92 @@ function deepFindText(node: unknown, depth = 0): string | null {
   return null;
 }
 
+/** Converte um item de mensagem da Z-API (webhook ou histórico) no formato do CRM. */
+export function parseZapiMessage(payload: any): ProviderIncomingMessage | null {
+  const phone =
+    providerPhone(payload?.phone) ??
+    providerPhone(payload?.participantPhone) ??
+    providerPhone(payload?.senderPhone) ??
+    providerPhone(payload?.connectedPhone && payload?.fromMe ? payload?.chatPhone : null);
+  if (!phone) return null;
+
+  const t: string | null =
+    (typeof payload?.text === "string" ? payload.text : payload?.text?.message) ??
+    payload?.message?.text ??
+    payload?.body ??
+    payload?.caption ??
+    payload?.buttonsResponseMessage?.message ??
+    payload?.buttonsResponseMessage?.buttonText ??
+    payload?.listResponseMessage?.message ??
+    payload?.listResponseMessage?.title ??
+    payload?.templateButtonReplyMessage?.selectedId ??
+    payload?.hydratedTemplate?.message ??
+    payload?.extendedTextMessage?.text ??
+    payload?.conversation ??
+    payload?.reaction?.value ??
+    null;
+
+  let messageType: ProviderIncomingMessage["type"] = "text";
+  let content: string | null = typeof t === "string" ? t : null;
+  let mediaUrl: string | null = null;
+  let fileName: string | null = null;
+  let mimeType: string | null = null;
+
+  if (payload?.image) {
+    messageType = "image";
+    mediaUrl = payload.image.imageUrl ?? payload.image.url ?? null;
+    mimeType = payload.image.mimeType ?? null;
+    content = payload.image.caption ?? content;
+  } else if (payload?.sticker) {
+    messageType = "image";
+    mediaUrl = payload.sticker.stickerUrl ?? payload.sticker.url ?? null;
+    mimeType = payload.sticker.mimeType ?? "image/webp";
+  } else if (payload?.video) {
+    messageType = "video";
+    mediaUrl = payload.video.videoUrl ?? payload.video.url ?? null;
+    mimeType = payload.video.mimeType ?? null;
+    content = payload.video.caption ?? content;
+  } else if (payload?.audio) {
+    messageType = "audio";
+    mediaUrl = payload.audio.audioUrl ?? payload.audio.url ?? null;
+    mimeType = payload.audio.mimeType ?? null;
+  } else if (payload?.ptt) {
+    messageType = "audio";
+    mediaUrl = payload.ptt.audioUrl ?? payload.ptt.url ?? null;
+    mimeType = payload.ptt.mimeType ?? null;
+  } else if (payload?.document) {
+    messageType = "document";
+    mediaUrl = payload.document.documentUrl ?? payload.document.url ?? null;
+    fileName = payload.document.fileName ?? payload.document.title ?? "arquivo";
+    mimeType = payload.document.mimeType ?? null;
+    content = payload.document.caption ?? content;
+  } else if (payload?.location) {
+    messageType = "location";
+    content = `Localização: ${payload.location.latitude}, ${payload.location.longitude}`;
+  } else if (payload?.contact) {
+    messageType = "contact";
+    content = `Contato: ${payload.contact.displayName ?? payload.contact.name ?? ""} ${payload.contact.phones?.[0] ?? ""}`.trim();
+  } else if (!content) {
+    content = deepFindText(payload);
+    if (!content) messageType = "other";
+  }
+
+  const providerMessageId = payload?.messageId ?? payload?.id ?? `${phone}-${payload?.momment ?? Date.now()}`;
+  return {
+    providerMessageId,
+    providerEventId: providerMessageId,
+    phone,
+    senderName: payload?.senderName ?? payload?.chatName ?? null,
+    fromMe: Boolean(payload?.fromMe),
+    type: messageType,
+    content,
+    mediaUrl,
+    fileName,
+    mimeType,
+    timestamp: payload?.momment ? new Date(Number(payload.momment)).toISOString() : new Date().toISOString(),
+  };
+}
+
 
 export class ZapiProvider implements WhatsAppProvider {
   readonly name = "z-api";
