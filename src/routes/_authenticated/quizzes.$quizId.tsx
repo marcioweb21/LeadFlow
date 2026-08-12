@@ -83,8 +83,15 @@ function QuizEditor() {
     setName(data.quiz.name);
     setDescription(data.quiz.description ?? "");
     setSlug(data.quiz.slug);
-    const settings = (data.quiz.settings ?? {}) as Record<string, string>;
+    const settings = (data.quiz.settings ?? {}) as Record<string, any>;
     setThankYou(settings["thankYou"] ?? "Obrigado! Em breve entraremos em contato.");
+    const sch = settings["scheduling"] ?? {};
+    setScheduling({
+      enabled: Boolean(sch.enabled),
+      calendarId: sch.calendarId ?? "",
+      title: sch.title ?? "Escolha uma data e horário",
+      subtitle: sch.subtitle ?? "Selecione o melhor momento para a sua reunião.",
+    });
     setRanges((data.quiz.score_ranges as { label: string; min: number; max: number }[]) ?? []);
     setQuestions(
       data.questions.map((q, i) => ({
