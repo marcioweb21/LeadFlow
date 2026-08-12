@@ -1,0 +1,198 @@
+import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
+import { classify, stageAutomation, stageForClassification } from "@/lib/pipeline-config";
+import { z } from "zod";
+
+function publicClient() {
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  return createClient(process.env["SUPABASE_URL"]!, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+        h.set("apikey", key);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+  });
+}
+
+export const getPublicQuiz = createServerFn({ method: "GET" })
+  .inputValidator((input) => z.object({ slug: z.string() }).parse(input))
+  .handler(async ({ data }) => {
+    const supabase = publicClient();
+    const { data: quiz } = await supabase
+      .from("quizzes")
+      .select("id, name, description, slug, settings, score_ranges")
+      .eq("slug", data.slug)
+      .eq("status", "published")
+      .maybeSingle();
+    if (!quiz) return null;
+    const { data: questions } = await supabase
+      .from("quiz_questions")
+      .select("id, type, label, description, placeholder, field_key, required, position, config, logic")
+      .eq("quiz_id", quiz.id)
+      .order("position");
+    const ids = (questions ?? []).map((q: { id: string }) => q.id);
+    const { data: options } = ids.length
+      ? await supabase.from("quiz_options").select("id, question_id, label, value, score, position").in("question_id", ids).order("position")
+      : { data: [] as any[] };
+    return {
+      quiz,
+      questions: (questions ?? []).map((q: any) => ({
+        ...q,
+        options: (options ?? []).filter((o: any) => o.question_id === q.id),
+      })),
+    };
+  });
+
+export const submitQuiz = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        quizId: z.string().uuid(),
+        answers: z.array(z.object({ questionId: z.string().uuid(), label: z.string(), value: z.any() })),
+        contact: z.object({
+          name: z.string().min(1).max(120),
+          whatsapp: z.string().max(40).optional(),
+          email: z.string().max(160).optional(),
+          company: z.string().max(160).optional(),
+          instagram: z.string().max(80).optional(),
+        }),
+        tracking: z.record(z.string().max(500)).default({}),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: quiz } = await supabaseAdmin
+      .from("quizzes")
+      .select("id, organization_id, score_ranges, settings, status")
+      .eq("id", data.quizId)
+      .maybeSingle();
+    if (!quiz || quiz.status !== "published") throw new Error("Quiz indisponível");
+    const orgId = quiz.organization_id;
+
+    // pontuação com base nas opções reais (nunca confiar no cliente)
+    const { data: questions } = await supabaseAdmin.from("quiz_questions").select("id").eq("quiz_id", quiz.id);
+    const questionIds = (questions ?? []).map((q) => q.id);
+    const { data: options } = questionIds.length
+      ? await supabaseAdmin.from("quiz_options").select("question_id, value, score").in("question_id", questionIds)
+      : { data: [] as { question_id: string; value: string; score: number }[] };
+
+    let score = 0;
+    for (const answer of data.answers) {
+      const values = Array.isArray(answer.value) ? answer.value : [answer.value];
+      for (const v of values) {
+        const match = (options ?? []).find((o) => o.question_id === answer.questionId && o.value === String(v));
+        if (match) score += match.score;
+      }
+    }
+    const ranges = (quiz.score_ranges as { label: string; min: number; max: number }[]) ?? [];
+    const classification = classify(score, ranges);
+    const stageKey = stageForClassification(classification);
+
+    const { data: pipeline } = await supabaseAdmin
+      .from("pipelines")
+      .select("id")
+      .eq("organization_id", orgId)
+      .eq("is_default", true)
+      .maybeSingle();
+    const { data: stage } = await supabaseAdmin
+      .from("pipeline_stages")
+      .select("id")
+      .eq("organization_id", orgId)
+      .eq("key", stageKey)
+      .maybeSingle();
+
+    // deduplicação por whatsapp / e-mail
+    let leadId: string | null = null;
+    const filters: string[] = [];
+    if (data.contact.whatsapp) filters.push(`whatsapp.eq.${data.contact.whatsapp}`);
+    if (data.contact.email) filters.push(`email.eq.${data.contact.email}`);
+    if (filters.length) {
+      const { data: existing } = await supabaseAdmin
+        .from("leads")
+        .select("id")
+        .eq("organization_id", orgId)
+        .or(filters.join(","))
+        .limit(1)
+        .maybeSingle();
+      leadId = existing?.id ?? null;
+    }
+
+    const auto = stageAutomation(stageKey);
+    const nextActionAt = auto ? new Date(Date.now() + auto.dueInMinutes * 60000).toISOString() : null;
+    const t = data.tracking;
+    const leadPayload = {
+      organization_id: orgId,
+      pipeline_id: pipeline?.id ?? null,
+      stage_id: stage?.id ?? null,
+      quiz_id: quiz.id,
+      name: data.contact.name,
+      company: data.contact.company ?? null,
+      whatsapp: data.contact.whatsapp ?? null,
+      email: data.contact.email ?? null,
+      instagram: data.contact.instagram ?? null,
+      source: t["utm_source"] ?? "Quiz",
+      score,
+      classification,
+      next_action: auto?.nextAction ?? null,
+      next_action_at: nextActionAt,
+      qualified_at: stageKey === "qualificado" ? new Date().toISOString() : null,
+      utm_source: t["utm_source"] ?? null,
+      utm_medium: t["utm_medium"] ?? null,
+      utm_campaign: t["utm_campaign"] ?? null,
+      utm_content: t["utm_content"] ?? null,
+      utm_term: t["utm_term"] ?? null,
+      gclid: t["gclid"] ?? null,
+      fbclid: t["fbclid"] ?? null,
+      ttclid: t["ttclid"] ?? null,
+      referrer: t["referrer"] ?? null,
+      landing_page: t["landing_page"] ?? null,
+    };
+
+    if (leadId) {
+      await supabaseAdmin.from("leads").update(leadPayload as never).eq("id", leadId);
+    } else {
+      const { data: created, error } = await supabaseAdmin.from("leads").insert(leadPayload).select("id").single();
+      if (error) throw new Error(error.message);
+      leadId = created.id;
+    }
+
+    await supabaseAdmin.from("quiz_submissions").insert({
+      organization_id: orgId,
+      quiz_id: quiz.id,
+      lead_id: leadId,
+      answers: data.answers,
+      score,
+      classification,
+      tracking: t,
+    });
+
+    await supabaseAdmin.from("activities").insert([
+      { organization_id: orgId, lead_id: leadId, type: "quiz_completed", title: "Quiz concluído", description: `Score ${score} — ${classification}` },
+      { organization_id: orgId, lead_id: leadId, type: "stage_changed", title: `Lead entrou na pipeline` },
+    ]);
+
+    if (auto?.taskTitle) {
+      await supabaseAdmin.from("tasks").insert({
+        organization_id: orgId,
+        lead_id: leadId,
+        title: auto.taskTitle,
+        type: auto.taskType,
+        due_at: nextActionAt!,
+      });
+    }
+
+    const settings = (quiz.settings ?? {}) as { resultTitle?: string; resultText?: string };
+    return {
+      ok: true,
+      score,
+      classification,
+      resultTitle: settings.resultTitle ?? "Obrigado!",
+      resultText: settings.resultText ?? "Recebemos suas respostas. Em breve entraremos em contato.",
+    };
+  });

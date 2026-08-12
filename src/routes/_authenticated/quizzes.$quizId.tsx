@@ -1,0 +1,313 @@
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { ArrowLeft, ExternalLink, GripVertical, Plus, Trash2 } from "lucide-react";
+import { AppShell } from "@/components/app-shell";
+import { getQuiz, saveQuiz, setQuizStatus } from "@/lib/quiz.functions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authenticated/quizzes/$quizId")({
+  head: () => ({
+    meta: [
+      { title: "Editor de quiz — Operação Comercial" },
+      { name: "description", content: "Monte perguntas, opções com pontuação e faixas de classificação do seu quiz de qualificação." },
+      { property: "og:title", content: "Editor de quiz" },
+      { property: "og:description", content: "Perguntas, pontuação e classificação automática." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: QuizEditor,
+});
+
+type Option = { label: string; value: string; score: number; position: number };
+type Question = {
+  type: string;
+  label: string;
+  description?: string | null;
+  placeholder?: string | null;
+  field_key?: string | null;
+  required: boolean;
+  position: number;
+  config: Record<string, unknown>;
+  logic: Record<string, unknown>;
+  options: Option[];
+};
+
+const TYPES = [
+  { value: "single", label: "Escolha única" },
+  { value: "multiple", label: "Múltipla escolha" },
+  { value: "text", label: "Texto curto" },
+  { value: "textarea", label: "Texto longo" },
+  { value: "email", label: "E-mail" },
+  { value: "phone", label: "WhatsApp" },
+  { value: "number", label: "Número" },
+];
+
+const FIELD_KEYS = ["", "name", "email", "whatsapp", "company", "instagram"];
+
+function QuizEditor() {
+  const { quizId } = Route.useParams();
+  const queryClient = useQueryClient();
+  const fetchQuiz = useServerFn(getQuiz);
+  const save = useServerFn(saveQuiz);
+  const status = useServerFn(setQuizStatus);
+
+  const { data, isLoading } = useQuery({ queryKey: ["quiz", quizId], queryFn: () => fetchQuiz({ data: { id: quizId } }) });
+
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [slug, setSlug] = useState("");
+  const [thankYou, setThankYou] = useState("");
+  const [ranges, setRanges] = useState<{ label: string; min: number; max: number }[]>([]);
+  const [questions, setQuestions] = useState<Question[]>([]);
+
+  useEffect(() => {
+    if (!data) return;
+    setName(data.quiz.name);
+    setDescription(data.quiz.description ?? "");
+    setSlug(data.quiz.slug);
+    const settings = (data.quiz.settings ?? {}) as Record<string, string>;
+    setThankYou(settings["thankYou"] ?? "Obrigado! Em breve entraremos em contato.");
+    setRanges((data.quiz.score_ranges as { label: string; min: number; max: number }[]) ?? []);
+    setQuestions(
+      data.questions.map((q, i) => ({
+        type: q.type,
+        label: q.label ?? "",
+        description: q.description,
+        placeholder: q.placeholder,
+        field_key: q.field_key,
+        required: q.required ?? false,
+        position: i,
+        config: (q.config ?? {}) as Record<string, unknown>,
+        logic: (q.logic ?? { conditions: [], mode: "all" }) as Record<string, unknown>,
+        options: (q.options ?? []).map((o, j) => ({ label: o.label, value: o.value ?? o.label, score: o.score ?? 0, position: j })),
+      })),
+    );
+  }, [data]);
+
+  const saveMutation = useMutation({
+    mutationFn: () =>
+      save({
+        data: {
+          id: quizId,
+          name,
+          description: description || null,
+          slug,
+          settings: { thankYou },
+          scoreRanges: ranges,
+          questions: questions.map((q, i) => ({
+            ...q,
+            position: i,
+            options: q.options.map((o, j) => ({ ...o, value: o.value || o.label, position: j })),
+          })),
+        },
+      }),
+    onSuccess: () => {
+      toast.success("Quiz salvo");
+      queryClient.invalidateQueries({ queryKey: ["quiz", quizId] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const patchQuestion = (index: number, patch: Partial<Question>) =>
+    setQuestions((qs) => qs.map((q, i) => (i === index ? { ...q, ...patch } : q)));
+
+  const move = (index: number, dir: -1 | 1) =>
+    setQuestions((qs) => {
+      const next = [...qs];
+      const target = index + dir;
+      if (target < 0 || target >= next.length) return qs;
+      [next[index], next[target]] = [next[target]!, next[index]!];
+      return next;
+    });
+
+  return (
+    <AppShell
+      title={isLoading ? "Carregando…" : name}
+      subtitle="Perguntas, pontuação e classificação automática de leads."
+      actions={
+        <>
+          <a href={`/q/${slug}`} target="_blank" rel="noreferrer">
+            <Button size="sm" variant="outline"><ExternalLink className="mr-1.5 h-4 w-4" /> Ver página</Button>
+          </a>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              await status({ data: { id: quizId, status: data?.quiz.status === "published" ? "draft" : "published" } });
+              toast.success("Status atualizado");
+              queryClient.invalidateQueries({ queryKey: ["quiz", quizId] });
+            }}
+          >
+            {data?.quiz.status === "published" ? "Despublicar" : "Publicar"}
+          </Button>
+          <Button size="sm" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>Salvar</Button>
+        </>
+      }
+    >
+      <Link to="/quizzes" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="h-4 w-4" /> Voltar para quizzes
+      </Link>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          {questions.map((q, index) => (
+            <div key={index} className="card-soft p-4">
+              <div className="flex items-center gap-2">
+                <GripVertical className="h-4 w-4 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground">Pergunta {index + 1}</span>
+                <div className="ml-auto flex gap-1">
+                  <Button size="sm" variant="ghost" onClick={() => move(index, -1)}>↑</Button>
+                  <Button size="sm" variant="ghost" onClick={() => move(index, 1)}>↓</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setQuestions((qs) => qs.filter((_, i) => i !== index))}>
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label>Enunciado</Label>
+                  <Input value={q.label} onChange={(e) => patchQuestion(index, { label: e.target.value })} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Tipo</Label>
+                  <select
+                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    value={q.type}
+                    onChange={(e) => patchQuestion(index, { type: e.target.value })}
+                  >
+                    {TYPES.map((t) => (
+                      <option key={t.value} value={t.value}>{t.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Mapear para campo do lead</Label>
+                  <select
+                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    value={q.field_key ?? ""}
+                    onChange={(e) => patchQuestion(index, { field_key: e.target.value || null })}
+                  >
+                    {FIELD_KEYS.map((f) => (
+                      <option key={f} value={f}>{f === "" ? "Nenhum" : f}</option>
+                    ))}
+                  </select>
+                </div>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={q.required} onChange={(e) => patchQuestion(index, { required: e.target.checked })} />
+                  Obrigatória
+                </label>
+              </div>
+
+              {(q.type === "single" || q.type === "multiple") && (
+                <div className="mt-4 space-y-2">
+                  <Label className="text-xs uppercase tracking-wide text-muted-foreground">Opções e pontuação</Label>
+                  {q.options.map((o, oi) => (
+                    <div key={oi} className="flex gap-2">
+                      <Input
+                        className="flex-1"
+                        value={o.label}
+                        placeholder="Texto da opção"
+                        onChange={(e) =>
+                          patchQuestion(index, {
+                            options: q.options.map((x, i) => (i === oi ? { ...x, label: e.target.value, value: e.target.value } : x)),
+                          })
+                        }
+                      />
+                      <Input
+                        className="w-24"
+                        type="number"
+                        value={o.score}
+                        onChange={(e) =>
+                          patchQuestion(index, {
+                            options: q.options.map((x, i) => (i === oi ? { ...x, score: Number(e.target.value) } : x)),
+                          })
+                        }
+                      />
+                      <Button size="sm" variant="ghost" onClick={() => patchQuestion(index, { options: q.options.filter((_, i) => i !== oi) })}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      patchQuestion(index, { options: [...q.options, { label: "", value: "", score: 0, position: q.options.length }] })
+                    }
+                  >
+                    <Plus className="mr-1.5 h-4 w-4" /> Adicionar opção
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+
+          <Button
+            variant="outline"
+            onClick={() =>
+              setQuestions((qs) => [
+                ...qs,
+                { type: "single", label: "", required: true, position: qs.length, config: {}, logic: { conditions: [], mode: "all" }, options: [] },
+              ])
+            }
+          >
+            <Plus className="mr-1.5 h-4 w-4" /> Nova pergunta
+          </Button>
+        </div>
+
+        <div className="space-y-4">
+          <div className="card-soft space-y-3 p-4">
+            <p className="text-sm font-semibold">Configurações</p>
+            <div className="space-y-1.5">
+              <Label>Nome</Label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Descrição</Label>
+              <Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Slug público</Label>
+              <Input value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} />
+              <p className="text-xs text-muted-foreground">/q/{slug}</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Mensagem de agradecimento</Label>
+              <Textarea rows={2} value={thankYou} onChange={(e) => setThankYou(e.target.value)} />
+            </div>
+            <p className="text-xs text-muted-foreground">{data?.submissions ?? 0} respostas recebidas</p>
+          </div>
+
+          <div className="card-soft space-y-3 p-4">
+            <p className="text-sm font-semibold">Faixas de classificação</p>
+            {ranges.map((r, i) => (
+              <div key={i} className="flex gap-2">
+                <Input value={r.label} onChange={(e) => setRanges(ranges.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+                <Input className="w-20" type="number" value={r.min} onChange={(e) => setRanges(ranges.map((x, j) => (j === i ? { ...x, min: Number(e.target.value) } : x)))} />
+                <Input className="w-20" type="number" value={r.max} onChange={(e) => setRanges(ranges.map((x, j) => (j === i ? { ...x, max: Number(e.target.value) } : x)))} />
+                <Button size="sm" variant="ghost" onClick={() => setRanges(ranges.filter((_, j) => j !== i))}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            <Button size="sm" variant="outline" onClick={() => setRanges([...ranges, { label: "", min: 0, max: 0 }])}>
+              <Plus className="mr-1.5 h-4 w-4" /> Nova faixa
+            </Button>
+            <p className={cn("text-xs text-muted-foreground")}>
+              Leads classificados como "quente" entram no funil já qualificados.
+            </p>
+          </div>
+        </div>
+      </div>
+    </AppShell>
+  );
+}

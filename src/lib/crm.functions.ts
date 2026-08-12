@@ -1,0 +1,380 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { stageAutomation } from "@/lib/pipeline-config";
+import { z } from "zod";
+
+const LEAD_COLUMNS =
+  "id, name, company, whatsapp, email, instagram, source, score, classification, status, stage_id, owner_id, quiz_id, next_action, next_action_at, meeting_at, scheduled_at, qualified_at, deal_value, loss_reason_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, gclid, fbclid, ttclid, referrer, landing_page, is_demo, created_at";
+
+async function orgIdOf(supabase: any, userId: string) {
+  const { data } = await supabase.from("profiles").select("organization_id").eq("id", userId).maybeSingle();
+  if (!data?.organization_id) throw new Error("Organização não encontrada");
+  return data.organization_id as string;
+}
+
+export const listLeads = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        search: z.string().optional(),
+        stageId: z.string().optional(),
+        ownerId: z.string().optional(),
+        source: z.string().optional(),
+        status: z.string().optional(),
+        limit: z.number().default(200),
+      })
+      .parse(input ?? {}),
+  )
+  .handler(async ({ data, context }) => {
+    const orgId = await orgIdOf(context.supabase, context.userId);
+    let query = context.supabase
+      .from("leads")
+      .select(LEAD_COLUMNS)
+      .eq("organization_id", orgId)
+      .order("created_at", { ascending: false })
+      .limit(data.limit);
+
+    if (data.stageId) query = query.eq("stage_id", data.stageId);
+    if (data.ownerId) query = query.eq("owner_id", data.ownerId);
+    if (data.source) query = query.eq("source", data.source);
+    if (data.status) query = query.eq("status", data.status);
+    if (data.search) {
+      const s = `%${data.search}%`;
+      query = query.or(`name.ilike.${s},company.ilike.${s},email.ilike.${s},whatsapp.ilike.${s}`);
+    }
+    const { data: leads, error } = await query;
+    if (error) throw new Error(error.message);
+    return leads ?? [];
+  });
+
+export const getLead = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase } = context;
+    const [{ data: lead }, { data: activities }, { data: tasks }, { data: submissions }] = await Promise.all([
+      supabase.from("leads").select(LEAD_COLUMNS).eq("id", data.id).maybeSingle(),
+      supabase.from("activities").select("id, type, title, description, created_at").eq("lead_id", data.id).order("created_at", { ascending: false }),
+      supabase.from("tasks").select("id, title, type, due_at, status, completed_at").eq("lead_id", data.id).order("due_at"),
+      supabase.from("quiz_submissions").select("id, answers, score, classification, created_at").eq("lead_id", data.id).order("created_at", { ascending: false }),
+    ]);
+    if (!lead) throw new Error("Lead não encontrado");
+    return { lead, activities: activities ?? [], tasks: tasks ?? [], submissions: submissions ?? [] };
+  });
+
+export const moveLeadStage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        leadId: z.string().uuid(),
+        stageId: z.string().uuid(),
+        dealValue: z.number().nullable().optional(),
+        lossReasonId: z.string().uuid().nullable().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const orgId = await orgIdOf(supabase, userId);
+    const { data: stage } = await supabase.from("pipeline_stages").select("id, key, name").eq("id", data.stageId).maybeSingle();
+    if (!stage) throw new Error("Etapa inválida");
+
+    const auto = stageAutomation(stage.key);
+    const patch: Record<string, unknown> = {
+      stage_id: stage.id,
+      next_action: auto?.nextAction ?? null,
+      next_action_at: auto ? new Date(Date.now() + auto.dueInMinutes * 60000).toISOString() : null,
+    };
+    if (stage.key === "qualificado") patch["qualified_at"] = new Date().toISOString();
+    if (stage.key === "agendado") patch["scheduled_at"] = new Date().toISOString();
+    if (stage.key === "ganho") {
+      patch["status"] = "won";
+      patch["deal_value"] = data.dealValue ?? null;
+    } else if (stage.key === "perdido") {
+      patch["status"] = "lost";
+      patch["loss_reason_id"] = data.lossReasonId ?? null;
+    } else {
+      patch["status"] = "open";
+    }
+
+    const { error } = await supabase.from("leads").update(patch as never).eq("id", data.leadId);
+    if (error) throw new Error(error.message);
+
+    await supabase.from("activities").insert({
+      organization_id: orgId,
+      lead_id: data.leadId,
+      actor_id: userId,
+      type: "stage_changed",
+      title: `Etapa alterada para ${stage.name}`,
+    });
+
+    if (auto?.taskTitle) {
+      await supabase.from("tasks").update({ status: "cancelled" }).eq("lead_id", data.leadId).eq("status", "pending");
+      await supabase.from("tasks").insert({
+        organization_id: orgId,
+        lead_id: data.leadId,
+        assigned_to: userId,
+        title: auto.taskTitle,
+        type: auto.taskType,
+        due_at: new Date(Date.now() + auto.dueInMinutes * 60000).toISOString(),
+      });
+    }
+    return { ok: true };
+  });
+
+export const updateLead = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        patch: z.object({
+          name: z.string().optional(),
+          company: z.string().nullable().optional(),
+          whatsapp: z.string().nullable().optional(),
+          email: z.string().nullable().optional(),
+          instagram: z.string().nullable().optional(),
+          owner_id: z.string().uuid().nullable().optional(),
+          next_action: z.string().nullable().optional(),
+          next_action_at: z.string().nullable().optional(),
+          meeting_at: z.string().nullable().optional(),
+        }),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const orgId = await orgIdOf(supabase, userId);
+    const clean = Object.fromEntries(Object.entries(data.patch).filter(([, v]) => v !== undefined));
+    const { error } = await supabase.from("leads").update(clean as never).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await supabase.from("activities").insert({
+      organization_id: orgId,
+      lead_id: data.id,
+      actor_id: userId,
+      type: "lead_updated",
+      title: "Lead atualizado",
+    });
+    return { ok: true };
+  });
+
+export const createLead = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        name: z.string().min(2),
+        company: z.string().optional(),
+        whatsapp: z.string().optional(),
+        email: z.string().optional(),
+        source: z.string().default("manual"),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const orgId = await orgIdOf(supabase, userId);
+    const { data: pipeline } = await supabase.from("pipelines").select("id").eq("organization_id", orgId).eq("is_default", true).maybeSingle();
+    const { data: stage } = await supabase.from("pipeline_stages").select("id").eq("organization_id", orgId).eq("key", "entrada").maybeSingle();
+    const auto = stageAutomation("entrada")!;
+    const { data: lead, error } = await supabase
+      .from("leads")
+      .insert({
+        organization_id: orgId,
+        pipeline_id: pipeline?.id ?? null,
+        stage_id: stage?.id ?? null,
+        owner_id: userId,
+        name: data.name,
+        company: data.company ?? null,
+        whatsapp: data.whatsapp ?? null,
+        email: data.email ?? null,
+        source: data.source,
+        next_action: auto.nextAction,
+        next_action_at: new Date(Date.now() + auto.dueInMinutes * 60000).toISOString(),
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    await supabase.from("activities").insert({
+      organization_id: orgId,
+      lead_id: lead.id,
+      actor_id: userId,
+      type: "lead_created",
+      title: "Lead criado manualmente",
+    });
+    await supabase.from("tasks").insert({
+      organization_id: orgId,
+      lead_id: lead.id,
+      assigned_to: userId,
+      title: auto.taskTitle!,
+      type: auto.taskType,
+      due_at: new Date(Date.now() + auto.dueInMinutes * 60000).toISOString(),
+    });
+    return lead;
+  });
+
+export const listTasks = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ scope: z.string().default("open") }).parse(input ?? {}))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const orgId = await orgIdOf(supabase, userId);
+    let query = context.supabase
+      .from("tasks")
+      .select("id, title, type, due_at, status, completed_at, assigned_to, lead_id, leads(id, name, company, meeting_at)")
+      .eq("organization_id", orgId)
+      .order("due_at")
+      .limit(300);
+    if (data.scope === "done") query = query.eq("status", "done");
+    else if (data.scope === "mine") query = query.eq("status", "pending").eq("assigned_to", userId);
+    else query = query.eq("status", "pending");
+    const { data: tasks, error } = await query;
+    if (error) throw new Error(error.message);
+    return tasks ?? [];
+  });
+
+export const completeTask = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const orgId = await orgIdOf(supabase, userId);
+    const { data: task } = await supabase.from("tasks").select("lead_id, title").eq("id", data.id).maybeSingle();
+    const { error } = await supabase
+      .from("tasks")
+      .update({ status: "done", completed_at: new Date().toISOString() })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    if (task?.lead_id) {
+      await supabase.from("leads").update({ next_action: null, next_action_at: null }).eq("id", task.lead_id);
+      await supabase.from("activities").insert({
+        organization_id: orgId,
+        lead_id: task.lead_id,
+        actor_id: userId,
+        type: "task_completed",
+        title: `Ação concluída: ${task.title}`,
+      });
+    }
+    return { ok: true };
+  });
+
+export const snoozeTask = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid(), hours: z.number().default(2) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase } = context;
+    const due = new Date(Date.now() + data.hours * 3600000).toISOString();
+    const { data: task } = await supabase.from("tasks").select("lead_id").eq("id", data.id).maybeSingle();
+    const { error } = await supabase.from("tasks").update({ due_at: due }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    if (task?.lead_id) await supabase.from("leads").update({ next_action_at: due }).eq("id", task.lead_id);
+    return { ok: true };
+  });
+
+export const listLossReasons = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const orgId = await orgIdOf(context.supabase, context.userId);
+    const { data } = await context.supabase.from("loss_reasons").select("id, name").eq("organization_id", orgId).order("name");
+    return data ?? [];
+  });
+
+export const getDashboard = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ days: z.number().default(30) }).parse(input ?? {}))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const orgId = await orgIdOf(supabase, userId);
+    const now = new Date();
+    const from = new Date(now.getTime() - data.days * 86400000);
+    const prevFrom = new Date(from.getTime() - data.days * 86400000);
+
+    const [{ data: leads }, { data: tasks }, { data: stages }] = await Promise.all([
+      supabase
+        .from("leads")
+        .select("id, name, company, score, classification, status, stage_id, deal_value, next_action, next_action_at, meeting_at, scheduled_at, source, created_at")
+        .eq("organization_id", orgId)
+        .gte("created_at", prevFrom.toISOString()),
+      supabase.from("tasks").select("id, title, due_at, status, lead_id").eq("organization_id", orgId).eq("status", "pending"),
+      supabase.from("pipeline_stages").select("id, key, name, position").eq("organization_id", orgId).order("position"),
+    ]);
+
+    const stageKeyById = new Map((stages ?? []).map((s) => [s.id, s.key]));
+    const all = leads ?? [];
+    const inRange = all.filter((l) => new Date(l.created_at) >= from);
+    const prevRange = all.filter((l) => new Date(l.created_at) < from);
+
+    const summarize = (rows: typeof all) => {
+      const qualified = rows.filter((l) => (l.score ?? 0) >= 6).length;
+      const scheduled = rows.filter((l) => l.scheduled_at || ["agendado", "confirmado", "reuniao_realizada", "proposta", "negociacao", "ganho"].includes(stageKeyById.get(l.stage_id ?? "") ?? "")).length;
+      const held = rows.filter((l) => ["reuniao_realizada", "proposta", "negociacao", "ganho"].includes(stageKeyById.get(l.stage_id ?? "") ?? "")).length;
+      const noShow = rows.filter((l) => stageKeyById.get(l.stage_id ?? "") === "no_show").length;
+      const proposals = rows.filter((l) => ["proposta", "negociacao", "ganho"].includes(stageKeyById.get(l.stage_id ?? "") ?? "")).length;
+      const won = rows.filter((l) => l.status === "won").length;
+      const revenue = rows.filter((l) => l.status === "won").reduce((sum, l) => sum + Number(l.deal_value ?? 0), 0);
+      return { leads: rows.length, qualified, scheduled, held, noShow, proposals, won, revenue };
+    };
+
+    const current = summarize(inRange);
+    const previous = summarize(prevRange);
+
+    const byDay: Record<string, number> = {};
+    for (let i = data.days - 1; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 86400000).toISOString().slice(0, 10);
+      byDay[d] = 0;
+    }
+    inRange.forEach((l) => {
+      const d = l.created_at.slice(0, 10);
+      if (d in byDay) byDay[d] = (byDay[d] ?? 0) + 1;
+    });
+
+    const bySource: Record<string, number> = {};
+    inRange.forEach((l) => {
+      const key = l.source ?? "Outros";
+      bySource[key] = (bySource[key] ?? 0) + 1;
+    });
+
+    const nowMs = now.getTime();
+    const endOfDay = new Date(now);
+    endOfDay.setHours(23, 59, 59, 999);
+    const pending = tasks ?? [];
+    const todayActivity = {
+      overdue: pending.filter((t) => new Date(t.due_at).getTime() < nowMs).length,
+      now: pending.filter((t) => {
+        const d = new Date(t.due_at).getTime();
+        return d >= nowMs && d <= nowMs + 3600000;
+      }).length,
+      today: pending.filter((t) => {
+        const d = new Date(t.due_at).getTime();
+        return d > nowMs + 3600000 && d <= endOfDay.getTime();
+      }).length,
+      meetings: all.filter((l) => l.meeting_at && new Date(l.meeting_at) >= now && new Date(l.meeting_at) <= endOfDay).length,
+    };
+
+    const nextActions = all
+      .filter((l) => l.next_action && l.next_action_at)
+      .sort((a, b) => new Date(a.next_action_at!).getTime() - new Date(b.next_action_at!).getTime())
+      .slice(0, 8);
+
+    const funnel = [
+      { label: "Leads", value: current.leads },
+      { label: "Qualificados", value: current.qualified },
+      { label: "Agendados", value: current.scheduled },
+      { label: "Reuniões realizadas", value: current.held },
+      { label: "Propostas", value: current.proposals },
+      { label: "Clientes", value: current.won },
+    ];
+
+    return {
+      current,
+      previous,
+      chart: Object.entries(byDay).map(([date, value]) => ({ date, value })),
+      bySource: Object.entries(bySource).map(([name, value]) => ({ name, value })),
+      todayActivity,
+      nextActions,
+      funnel,
+      stages: stages ?? [],
+    };
+  });
