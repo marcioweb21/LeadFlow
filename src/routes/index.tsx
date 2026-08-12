@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BarChart3, KanbanSquare, ListChecks, Shield, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import logoAsset from "@/assets/leadflow-logo.png.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -33,10 +34,7 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Sparkles className="h-4 w-4" />
-        </span>
-        <span className="text-sm font-semibold">Operação Comercial</span>
+        <img src={logoAsset.url} alt="LeadFlow" className="h-8 w-auto" />
         <div className="ml-auto flex gap-2">
           <Link to="/auth">
             <Button variant="ghost" size="sm">Entrar</Button>

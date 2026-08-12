@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sparkles } from "lucide-react";
+import logoAsset from "@/assets/leadflow-logo.png.asset.json";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -57,7 +57,9 @@ function AuthPage() {
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
         <Link to="/" className="flex items-center gap-2 text-sm font-semibold">
-          <Sparkles className="h-4 w-4" /> Operação Comercial
+          <span className="rounded-lg bg-background px-3 py-2">
+            <img src={logoAsset.url} alt="LeadFlow" className="h-7 w-auto" />
+          </span>
         </Link>
         <div className="space-y-4">
           <h2 className="text-3xl font-semibold leading-tight">

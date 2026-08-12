@@ -14,7 +14,7 @@ import {
   PanelLeft,
   Menu,
   Building2,
-  Sparkles,
+  
   CalendarClock,
   CalendarDays,
   Zap,
@@ -124,10 +124,8 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
       )}
     >
       <div className="flex h-16 items-center gap-2 px-4">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Sparkles className="h-4 w-4" />
-        </span>
-        {!collapsed && <span className="truncate text-sm font-semibold text-sidebar-foreground">Operação Comercial</span>}
+        <img src="/favicon.png" alt="LeadFlow" className="h-9 w-9 shrink-0 rounded-lg object-contain" />
+        {!collapsed && <span className="truncate text-sm font-semibold text-sidebar-foreground">LeadFlow</span>}
         <button
           className="ml-auto hidden rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent lg:block"
           onClick={() => setCollapsed((c) => !c)}
