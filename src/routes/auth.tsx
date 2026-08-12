@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import logoAsset from "@/assets/leadflow-logo.png.asset.json";
+
 
 export const Route = createFileRoute("/auth")({
   head: () => ({

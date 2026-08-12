@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BarChart3, KanbanSquare, ListChecks, Shield, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import logoAsset from "@/assets/leadflow-logo.png.asset.json";
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
