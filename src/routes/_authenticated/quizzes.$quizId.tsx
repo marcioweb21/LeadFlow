@@ -68,6 +68,15 @@ function QuizEditor() {
   const [thankYou, setThankYou] = useState("");
   const [ranges, setRanges] = useState<{ label: string; min: number; max: number }[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [scheduling, setScheduling] = useState<{ enabled: boolean; calendarId: string; title: string; subtitle: string }>({
+    enabled: false,
+    calendarId: "",
+    title: "Escolha uma data e horário",
+    subtitle: "Selecione o melhor momento para a sua reunião.",
+  });
+
+  const fetchCalendars = useServerFn(listCalendars);
+  const { data: calendars } = useQuery({ queryKey: ["calendars"], queryFn: () => fetchCalendars() });
 
   useEffect(() => {
     if (!data) return;
