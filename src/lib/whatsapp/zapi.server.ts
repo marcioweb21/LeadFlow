@@ -205,8 +205,10 @@ export class ZapiProvider implements WhatsAppProvider {
         messageType = "contact";
         content = `Contato: ${payload.contact.displayName ?? payload.contact.name ?? ""} ${payload.contact.phones?.[0] ?? ""}`.trim();
       } else if (!content) {
-        messageType = "other";
+        content = deepFindText(payload);
+        if (!content) messageType = "other";
       }
+
 
 
       const providerMessageId = payload?.messageId ?? payload?.id ?? `${phone}-${payload?.momment ?? Date.now()}`;
