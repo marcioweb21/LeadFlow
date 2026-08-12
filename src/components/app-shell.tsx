@@ -15,6 +15,12 @@ import {
   Menu,
   Building2,
   Sparkles,
+  CalendarClock,
+  CalendarDays,
+  Zap,
+  BarChart3,
+  Plug,
+
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
