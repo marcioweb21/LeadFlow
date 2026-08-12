@@ -11,6 +11,7 @@ import { listLeads, getLead, createLead, updateLead, moveLeadStage, listLossReas
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { WhatsappButton } from "@/components/whatsapp-button";
 import { cn } from "@/lib/utils";
 
 const searchSchema = z.object({ lead: z.string().optional() });
@@ -208,9 +209,12 @@ function LeadDrawer({ id, onClose }: { id: string; onClose: () => void }) {
             <h2 className="text-lg font-semibold">{isLoading ? "Carregando…" : lead?.name}</h2>
             <p className="text-sm text-muted-foreground">{lead?.company ?? "Sem empresa"}</p>
           </div>
-          <button onClick={onClose} className="rounded-md p-2 hover:bg-muted" aria-label="Fechar">
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {lead && <WhatsappButton leadId={lead.id} />}
+            <button onClick={onClose} className="rounded-md p-2 hover:bg-muted" aria-label="Fechar">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {lead && (

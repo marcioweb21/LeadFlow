@@ -6,6 +6,7 @@ import { AppShell, workspaceQuery } from "@/components/app-shell";
 import { PriorityBadge, formatCurrency } from "@/components/ui-bits";
 import { listLeads, moveLeadStage } from "@/lib/crm.functions";
 import { STAGE_DOT } from "@/lib/pipeline-config";
+import { WhatsappButton } from "@/components/whatsapp-button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/pipeline")({
@@ -77,7 +78,10 @@ function PipelinePage() {
                     <p className="truncate text-xs text-muted-foreground">{lead.company ?? lead.source ?? "—"}</p>
                     <div className="mt-2 flex items-center justify-between">
                       <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium">{lead.classification ?? "sem score"}</span>
-                      <PriorityBadge dueAt={lead.next_action_at} />
+                      <span className="flex items-center gap-1">
+                        <PriorityBadge dueAt={lead.next_action_at} />
+                        <WhatsappButton leadId={lead.id} size="icon" variant="ghost" iconOnly className="h-6 w-6" />
+                      </span>
                     </div>
                   </Link>
                 ))}
