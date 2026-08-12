@@ -111,7 +111,7 @@ function InboxPage() {
     removeConversation({ data: { id: pendingDelete } })
       .then(() => {
         toast.success("Conversa excluída");
-        if (selected === pendingDelete) navigate({ to: "/conversas", search: {} });
+        if (selected === pendingDelete) navigate({ to: "/conversas", search: { c: undefined } });
         queryClient.invalidateQueries({ queryKey: ["wa-conversations"] });
         setPendingDelete(null);
       })
