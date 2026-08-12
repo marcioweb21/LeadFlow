@@ -15,6 +15,12 @@ import {
   Menu,
   Building2,
   Sparkles,
+  CalendarClock,
+  CalendarDays,
+  Zap,
+  BarChart3,
+  Plug,
+
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,11 +40,15 @@ const NAV = [
   { to: "/leads", label: "Leads", icon: Users },
   { to: "/pipeline", label: "Pipeline", icon: KanbanSquare },
   { to: "/tarefas", label: "Tarefas", icon: CheckSquare },
+  { to: "/agendamentos", label: "Agendamentos", icon: CalendarClock },
+  { to: "/calendario", label: "Calendário", icon: CalendarDays },
   { to: "/quizzes", label: "Quizzes", icon: FileQuestion },
+  { to: "/automacoes", label: "Automações", icon: Zap },
+  { to: "/analytics", label: "Visão do negócio", icon: BarChart3 },
+  { to: "/integracoes", label: "Integrações", icon: Plug },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
 
-const SOON = ["Calendário", "Agendamentos", "Automações", "Analytics", "Integrações"];
 
 function OnboardingCard({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
@@ -147,17 +157,6 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
             </Link>
           );
         })}
-        {!collapsed && (
-          <div className="pt-4">
-            <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70">Próximas fases</p>
-            {SOON.map((s) => (
-              <span key={s} className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-muted-foreground/50">
-                {s}
-                <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[10px]">em breve</span>
-              </span>
-            ))}
-          </div>
-        )}
       </nav>
 
       <div className="border-t border-sidebar-border p-3">
