@@ -3,13 +3,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Check, CheckCheck, Clock, Loader2, Paperclip, Search, Send, UserPlus, X, AlertTriangle } from "lucide-react";
+import { Check, CheckCheck, Clock, Loader2, Paperclip, Search, Send, Trash2, UserPlus, X, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
 import { formatPhone, CONVERSATION_STATUS } from "@/lib/whatsapp/phone";
 import {
   assignConversation,
   createLeadFromConversation,
+  deleteConversation,
   getConversation,
   getWhatsappConnection,
   linkConversationLead,
