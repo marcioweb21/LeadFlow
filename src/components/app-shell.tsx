@@ -21,6 +21,7 @@ import {
   BarChart3,
   Plug,
 
+  MessageCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,6 +40,7 @@ const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/leads", label: "Leads", icon: Users },
   { to: "/pipeline", label: "Pipeline", icon: KanbanSquare },
+  { to: "/conversas", label: "Conversas", icon: MessageCircle },
   { to: "/tarefas", label: "Tarefas", icon: CheckSquare },
   { to: "/agendamentos", label: "Agendamentos", icon: CalendarClock },
   { to: "/calendario", label: "Calendário", icon: CalendarDays },

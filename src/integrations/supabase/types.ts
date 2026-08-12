@@ -446,6 +446,7 @@ export type Database = {
           next_action_at: string | null
           organization_id: string
           owner_id: string | null
+          phone_normalized: string | null
           pipeline_id: string | null
           probability: number | null
           qualified_at: string | null
@@ -487,6 +488,7 @@ export type Database = {
           next_action_at?: string | null
           organization_id: string
           owner_id?: string | null
+          phone_normalized?: string | null
           pipeline_id?: string | null
           probability?: number | null
           qualified_at?: string | null
@@ -528,6 +530,7 @@ export type Database = {
           next_action_at?: string | null
           organization_id?: string
           owner_id?: string | null
+          phone_normalized?: string | null
           pipeline_id?: string | null
           probability?: number | null
           qualified_at?: string | null
@@ -1201,6 +1204,454 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "user_roles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_connection_secrets: {
+        Row: {
+          connection_id: string
+          created_at: string
+          credentials: Json
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          connection_id: string
+          created_at?: string
+          credentials?: Json
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          connection_id?: string
+          created_at?: string
+          credentials?: Json
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_connection_secrets_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: true
+            referencedRelation: "whatsapp_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_connection_secrets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_connections: {
+        Row: {
+          connected_at: string | null
+          created_at: string
+          created_by: string | null
+          device_info: string | null
+          display_name: string | null
+          external_instance_id: string | null
+          follow_up_hours: number
+          id: string
+          last_seen: string | null
+          last_sync_at: string | null
+          organization_id: string
+          phone_number: string | null
+          provider: string
+          session_metadata: Json
+          session_status: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          connected_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          device_info?: string | null
+          display_name?: string | null
+          external_instance_id?: string | null
+          follow_up_hours?: number
+          id?: string
+          last_seen?: string | null
+          last_sync_at?: string | null
+          organization_id: string
+          phone_number?: string | null
+          provider?: string
+          session_metadata?: Json
+          session_status?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          connected_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          device_info?: string | null
+          display_name?: string | null
+          external_instance_id?: string | null
+          follow_up_hours?: number
+          id?: string
+          last_seen?: string | null
+          last_sync_at?: string | null
+          organization_id?: string
+          phone_number?: string | null
+          provider?: string
+          session_metadata?: Json
+          session_status?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_connections_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_contacts: {
+        Row: {
+          avatar_url: string | null
+          connection_id: string | null
+          created_at: string
+          id: string
+          lead_id: string | null
+          name: string | null
+          organization_id: string
+          phone_display: string | null
+          phone_normalized: string
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          connection_id?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          name?: string | null
+          organization_id: string
+          phone_display?: string | null
+          phone_normalized: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          connection_id?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          name?: string | null
+          organization_id?: string
+          phone_display?: string | null
+          phone_normalized?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_contacts_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_contacts_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_contacts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_conversations: {
+        Row: {
+          assigned_to: string | null
+          closed_at: string | null
+          connection_id: string | null
+          contact_id: string
+          created_at: string
+          first_contact_at: string | null
+          id: string
+          last_inbound_at: string | null
+          last_message_at: string | null
+          last_message_preview: string | null
+          last_outbound_at: string | null
+          lead_id: string | null
+          organization_id: string
+          status: string
+          unread_count: number
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          closed_at?: string | null
+          connection_id?: string | null
+          contact_id: string
+          created_at?: string
+          first_contact_at?: string | null
+          id?: string
+          last_inbound_at?: string | null
+          last_message_at?: string | null
+          last_message_preview?: string | null
+          last_outbound_at?: string | null
+          lead_id?: string | null
+          organization_id: string
+          status?: string
+          unread_count?: number
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          closed_at?: string | null
+          connection_id?: string | null
+          contact_id?: string
+          created_at?: string
+          first_contact_at?: string | null
+          id?: string
+          last_inbound_at?: string | null
+          last_message_at?: string | null
+          last_message_preview?: string | null
+          last_outbound_at?: string | null
+          lead_id?: string | null
+          organization_id?: string
+          status?: string
+          unread_count?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_conversations_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_conversations_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_conversations_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_conversations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_events: {
+        Row: {
+          connection_id: string | null
+          conversation_id: string | null
+          created_at: string
+          event_type: string
+          id: string
+          message: string | null
+          organization_id: string
+          payload: Json
+          provider_event_id: string | null
+          status: string
+        }
+        Insert: {
+          connection_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          message?: string | null
+          organization_id: string
+          payload?: Json
+          provider_event_id?: string | null
+          status?: string
+        }
+        Update: {
+          connection_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          message?: string | null
+          organization_id?: string
+          payload?: Json
+          provider_event_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_events_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_events_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_messages: {
+        Row: {
+          contact_id: string | null
+          content: string | null
+          conversation_id: string
+          created_at: string
+          direction: string
+          file_name: string | null
+          file_size: number | null
+          id: string
+          lead_id: string | null
+          media_url: string | null
+          message_type: string
+          mime_type: string | null
+          organization_id: string
+          provider_message_id: string | null
+          sender_name: string | null
+          sent_at: string
+          sent_by: string | null
+          status: string
+        }
+        Insert: {
+          contact_id?: string | null
+          content?: string | null
+          conversation_id: string
+          created_at?: string
+          direction: string
+          file_name?: string | null
+          file_size?: number | null
+          id?: string
+          lead_id?: string | null
+          media_url?: string | null
+          message_type?: string
+          mime_type?: string | null
+          organization_id: string
+          provider_message_id?: string | null
+          sender_name?: string | null
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+        }
+        Update: {
+          contact_id?: string | null
+          content?: string | null
+          conversation_id?: string
+          created_at?: string
+          direction?: string
+          file_name?: string | null
+          file_size?: number | null
+          id?: string
+          lead_id?: string | null
+          media_url?: string | null
+          message_type?: string
+          mime_type?: string | null
+          organization_id?: string
+          provider_message_id?: string | null
+          sender_name?: string | null
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_messages_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_messages_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_messages_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_quick_replies: {
+        Row: {
+          category: string | null
+          content: string
+          created_at: string
+          id: string
+          organization_id: string
+          shortcut: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          content: string
+          created_at?: string
+          id?: string
+          organization_id: string
+          shortcut: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          content?: string
+          created_at?: string
+          id?: string
+          organization_id?: string
+          shortcut?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_quick_replies_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
