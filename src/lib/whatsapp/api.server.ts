@@ -378,13 +378,14 @@ export async function handleWebhook(connectionId: string, payload: unknown) {
   const parsed = provider.parseWebhook(payload);
   const orgId = connection.organization_id;
 
-  if (parsed.kind === "ignored" || parsed.message?.type === "other") {
+  if (parsed.kind === "ignored" || parsed.kind === "message") {
     await logEvent(orgId, connection.id, "webhook_raw", {
-      status: "warn",
-      message: "Payload não reconhecido",
+      status: parsed.message && parsed.message.type !== "other" && parsed.message.content ? "ok" : "warn",
+      message: "Payload recebido",
       payload,
     });
   }
+
 
   if (parsed.kind === "connected" || parsed.kind === "disconnected") {
     await supabaseAdmin
