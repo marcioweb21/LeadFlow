@@ -244,7 +244,7 @@ function InboxPage() {
   );
 }
 
-function ConversationView({ conversationId }: { conversationId: string }) {
+function ConversationView({ conversationId, onDelete }: { conversationId: string; onDelete: () => void }) {
   const queryClient = useQueryClient();
   const fetchConversation = useServerFn(getConversation);
   const send = useServerFn(sendWhatsappMessage);
@@ -333,8 +333,12 @@ function ConversationView({ conversationId }: { conversationId: string }) {
       <div className="card-soft flex min-h-0 flex-col">
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{data.lead?.name ?? contact?.name ?? formatPhone(contact?.phone_normalized)}</p>
-            <p className="truncate text-xs text-muted-foreground">{formatPhone(contact?.phone_normalized)}</p>
+            <p className="truncate text-sm font-semibold">
+              {data.lead?.name ?? formatPhone(contact?.phone_normalized)}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {data.lead ? formatPhone(contact?.phone_normalized) : (contact?.name ?? "Não vinculado a um lead")}
+            </p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <Select
