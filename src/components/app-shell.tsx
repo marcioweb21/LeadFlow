@@ -123,17 +123,33 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
         collapsed ? "w-[72px]" : "w-64",
       )}
     >
-      <div className="flex h-16 items-center gap-3 px-4">
-        <img src="/leadflow-logo.png" alt="LeadFlow" className="h-12 w-auto shrink-0 object-contain" />
-        {!collapsed && <span className="truncate text-sm font-semibold text-sidebar-foreground">LeadFlow</span>}
+      <div className={cn("flex h-16 items-center px-4", collapsed ? "justify-center gap-0" : "gap-3")}>
+        {collapsed ? (
+          <img src="/leadflow-icon.png" alt="LeadFlow" className="h-8 w-8 shrink-0 object-contain" />
+        ) : (
+          <img src="/leadflow-logo.png" alt="LeadFlow" className="h-7 w-auto max-w-[150px] shrink-0 object-contain" />
+        )}
         <button
-          className="ml-auto hidden rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent lg:block"
+          className={cn(
+            "rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent lg:block",
+            collapsed ? "hidden" : "ml-auto hidden",
+          )}
           onClick={() => setCollapsed((c) => !c)}
           aria-label="Recolher menu"
         >
           {collapsed ? <PanelLeft className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </button>
       </div>
+      {collapsed && (
+        <button
+          className="mx-auto mb-1 hidden rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent lg:block"
+          onClick={() => setCollapsed(false)}
+          aria-label="Expandir menu"
+        >
+          <PanelLeft className="h-4 w-4" />
+        </button>
+      )}
+
 
       <nav className="flex-1 space-y-1 px-3 py-2">
         {NAV.map((item) => {

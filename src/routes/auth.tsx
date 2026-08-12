@@ -57,7 +57,7 @@ function AuthPage() {
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
         <Link to="/" className="flex items-center gap-2 text-sm font-semibold">
-          <img src="/leadflow-logo.png" alt="LeadFlow" className="h-20 w-auto object-contain" />
+          <img src="/leadflow-logo.png" alt="LeadFlow" className="h-10 w-auto object-contain" />
         </Link>
         <div className="space-y-4">
           <h2 className="text-3xl font-semibold leading-tight">
@@ -74,7 +74,7 @@ function AuthPage() {
       <div className="flex items-center justify-center px-4 py-12">
         <form onSubmit={submit} className="w-full max-w-sm space-y-5">
           <div className="flex flex-col items-center">
-            <img src="/leadflow-logo.png" alt="LeadFlow" className="h-16 w-auto object-contain" />
+            <img src="/leadflow-logo.png" alt="LeadFlow" className="h-9 w-auto object-contain" />
             <h1 className="mt-5 text-xl font-semibold">Entrar na sua conta</h1>
             <p className="mt-1 text-sm text-muted-foreground">Acesso restrito ao time da agência.</p>
           </div>
