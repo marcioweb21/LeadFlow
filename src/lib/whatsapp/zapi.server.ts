@@ -173,26 +173,31 @@ export class ZapiProvider implements WhatsAppProvider {
   parseWebhook(payload: any): { message?: ProviderIncomingMessage; status?: ProviderStatusUpdate; kind: string } {
     const type: string = payload?.type ?? "";
 
-    if (type === "MessageStatusCallback" || payload?.status) {
+    // Status de mensagem / entrega — NUNCA vira mensagem no inbox
+    if (type === "MessageStatusCallback" || type === "DeliveryCallback" || (!type && payload?.status)) {
       const map: Record<string, ProviderStatusUpdate["status"]> = {
         SENT: "sent",
         RECEIVED: "delivered",
         DELIVERY_ACK: "delivered",
         READ: "read",
         READ_SELF: "read",
+        READ_BY_ME: "read",
         PLAYED: "read",
         ERROR: "failed",
       };
       const providerMessageId = payload?.ids?.[0] ?? payload?.messageId ?? payload?.id;
-      const mapped = map[String(payload?.status).toUpperCase()];
+      const mapped = payload?.error ? "failed" : map[String(payload?.status).toUpperCase()];
       if (providerMessageId && mapped) {
         return { kind: "status", status: { providerMessageId, status: mapped } };
       }
+      return { kind: "ignored" };
     }
 
-    if (type === "ReceivedCallback" || payload?.phone) {
-      const phone = normalizePhone(payload?.phone);
+    if (type === "ReceivedCallback" || (!type && payload?.messageId && payload?.phone)) {
+      const rawPhone = String(payload?.phone ?? "").split("@")[0];
+      const phone = normalizePhone(rawPhone);
       if (!phone) return { kind: "ignored" };
+
       const t: string | null =
         (typeof payload?.text === "string" ? payload.text : payload?.text?.message) ??
         payload?.message?.text ??
