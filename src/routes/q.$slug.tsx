@@ -3,12 +3,11 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { CalendarCheck, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { getPublicQuiz, submitQuiz, bookQuizSlot } from "@/lib/public-quiz.functions";
 import { getPublicCalendar } from "@/lib/scheduling.functions";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/q/$slug")({
