@@ -54,7 +54,7 @@ export async function loadConnectionState(orgId: string) {
 export async function createConnection(
   orgId: string,
   userId: string,
-  input: { provider: "z-api"; instanceId: string; token: string; clientToken?: string },
+  input: { provider: "z-api"; instanceId: string; token: string; clientToken?: string | undefined },
   origin: string,
 ) {
   const existing = await getConnection(orgId);
@@ -299,8 +299,8 @@ export async function sendMessageFlow(
   userId: string,
   input: {
     conversationId: string;
-    text?: string;
-    media?: { kind: "image" | "video" | "audio" | "document"; fileName: string; mimeType: string; base64: string };
+    text?: string | undefined;
+    media?: { kind: "image" | "video" | "audio" | "document"; fileName: string; mimeType: string; base64: string } | undefined;
   },
 ) {
   let media:
