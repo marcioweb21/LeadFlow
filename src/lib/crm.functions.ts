@@ -121,6 +121,22 @@ export const moveLeadStage = createServerFn({ method: "POST" })
         due_at: new Date(Date.now() + auto.dueInMinutes * 60000).toISOString(),
       });
     }
+
+    const { runAutomations, recordEvent } = await import("@/lib/scheduling.server");
+    const eventName: Record<string, string> = {
+      entrada: "Lead",
+      qualificado: "QualifiedLead",
+      agendado: "Schedule",
+      confirmado: "MeetingConfirmed",
+      reuniao_realizada: "MeetingCompleted",
+      no_show: "NoShow",
+      proposta: "Proposal",
+      ganho: "Purchase",
+    };
+    if (eventName[stage.key]) {
+      await recordEvent(orgId, data.leadId, eventName[stage.key]!, { stage: stage.key, value: data.dealValue ?? null });
+    }
+    await runAutomations(orgId, data.leadId, "stage_entered", stage.key);
     return { ok: true };
   });
 
