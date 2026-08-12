@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ArrowLeft, ExternalLink, GripVertical, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { getQuiz, saveQuiz, setQuizStatus } from "@/lib/quiz.functions";
+import { listCalendars } from "@/lib/scheduling.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,14 +68,30 @@ function QuizEditor() {
   const [thankYou, setThankYou] = useState("");
   const [ranges, setRanges] = useState<{ label: string; min: number; max: number }[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [scheduling, setScheduling] = useState<{ enabled: boolean; calendarId: string; title: string; subtitle: string }>({
+    enabled: false,
+    calendarId: "",
+    title: "Escolha uma data e horário",
+    subtitle: "Selecione o melhor momento para a sua reunião.",
+  });
+
+  const fetchCalendars = useServerFn(listCalendars);
+  const { data: calendars } = useQuery({ queryKey: ["calendars"], queryFn: () => fetchCalendars() });
 
   useEffect(() => {
     if (!data) return;
     setName(data.quiz.name);
     setDescription(data.quiz.description ?? "");
     setSlug(data.quiz.slug);
-    const settings = (data.quiz.settings ?? {}) as Record<string, string>;
+    const settings = (data.quiz.settings ?? {}) as Record<string, any>;
     setThankYou(settings["thankYou"] ?? "Obrigado! Em breve entraremos em contato.");
+    const sch = settings["scheduling"] ?? {};
+    setScheduling({
+      enabled: Boolean(sch.enabled),
+      calendarId: sch.calendarId ?? "",
+      title: sch.title ?? "Escolha uma data e horário",
+      subtitle: sch.subtitle ?? "Selecione o melhor momento para a sua reunião.",
+    });
     setRanges((data.quiz.score_ranges as { label: string; min: number; max: number }[]) ?? []);
     setQuestions(
       data.questions.map((q, i) => ({
@@ -100,7 +117,15 @@ function QuizEditor() {
           name,
           description: description || null,
           slug,
-          settings: { thankYou },
+          settings: {
+            thankYou,
+            scheduling: {
+              enabled: scheduling.enabled && Boolean(scheduling.calendarId),
+              calendarId: scheduling.calendarId || null,
+              title: scheduling.title,
+              subtitle: scheduling.subtitle,
+            },
+          },
           scoreRanges: ranges,
           questions: questions.map((q, i) => ({
             ...q,
@@ -286,6 +311,56 @@ function QuizEditor() {
             </div>
             <p className="text-xs text-muted-foreground">{data?.submissions ?? 0} respostas recebidas</p>
           </div>
+
+          <div className="card-soft space-y-3 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold">Agendamento no final</p>
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={scheduling.enabled}
+                  onChange={(e) => setScheduling((s) => ({ ...s, enabled: e.target.checked }))}
+                />
+                Ativar
+              </label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Ao concluir o quiz, o lead escolhe data e horário na agenda selecionada.
+            </p>
+            {scheduling.enabled && (
+              <>
+                <div className="space-y-1.5">
+                  <Label>Agenda</Label>
+                  <select
+                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    value={scheduling.calendarId}
+                    onChange={(e) => setScheduling((s) => ({ ...s, calendarId: e.target.value }))}
+                  >
+                    <option value="">Selecione uma agenda</option>
+                    {(calendars ?? []).map((c: any) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} · {c.duration_minutes} min
+                      </option>
+                    ))}
+                  </select>
+                  {!calendars?.length && (
+                    <p className="text-xs text-muted-foreground">
+                      Nenhuma agenda criada ainda — crie uma em Calendário.
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Título da etapa</Label>
+                  <Input value={scheduling.title} onChange={(e) => setScheduling((s) => ({ ...s, title: e.target.value }))} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Subtítulo</Label>
+                  <Input value={scheduling.subtitle} onChange={(e) => setScheduling((s) => ({ ...s, subtitle: e.target.value }))} />
+                </div>
+              </>
+            )}
+          </div>
+
 
           <div className="card-soft space-y-3 p-4">
             <p className="text-sm font-semibold">Faixas de classificação</p>
