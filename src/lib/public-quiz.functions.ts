@@ -53,6 +53,9 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
       : { data: [] as any[] };
     return {
       quiz,
+      schedulingCalendar,
+      schedulingTitle: scheduling?.title ?? "Escolha uma data e horário",
+      schedulingSubtitle: scheduling?.subtitle ?? "Selecione o melhor momento para a sua reunião.",
       questions: (questions ?? []).map((q: any) => ({
         ...q,
         options: (options ?? []).filter((o: any) => o.question_id === q.id),
