@@ -273,3 +273,12 @@ export const searchLeadsForLink = createServerFn({ method: "GET" })
     const { data: leads } = await query;
     return leads ?? [];
   });
+
+export const deleteConversation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const orgId = await orgIdOf(context.supabase, context.userId);
+    const { deleteConversation: remove } = await import("@/lib/whatsapp/api.server");
+    return remove(orgId, data.id);
+  });

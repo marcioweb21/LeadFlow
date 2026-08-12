@@ -3,13 +3,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Check, CheckCheck, Clock, Loader2, Paperclip, Search, Send, UserPlus, X, AlertTriangle } from "lucide-react";
+import { Check, CheckCheck, Clock, Loader2, Paperclip, Search, Send, Trash2, UserPlus, X, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
 import { formatPhone, CONVERSATION_STATUS } from "@/lib/whatsapp/phone";
 import {
   assignConversation,
   createLeadFromConversation,
+  deleteConversation,
   getConversation,
   getWhatsappConnection,
   linkConversationLead,
@@ -99,7 +100,27 @@ function InboxPage() {
     markRead({ data: { id } }).then(() => queryClient.invalidateQueries({ queryKey: ["wa-conversations"] }));
   };
 
+  const removeConversation = useServerFn(deleteConversation);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const askDelete = (id: string) => setPendingDelete(id);
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    removeConversation({ data: { id: pendingDelete } })
+      .then(() => {
+        toast.success("Conversa excluída");
+        if (selected === pendingDelete) navigate({ to: "/conversas", search: { c: undefined } });
+        queryClient.invalidateQueries({ queryKey: ["wa-conversations"] });
+        setPendingDelete(null);
+      })
+      .catch((e: Error) => toast.error(e.message))
+      .finally(() => setDeleting(false));
+  };
+
   const disconnected = connection.data && connection.data.status !== "connected";
+
 
   return (
     <AppShell title="Conversas" subtitle="WhatsApp integrado ao CRM">
@@ -140,56 +161,90 @@ function InboxPage() {
             {conversations.data?.length === 0 && (
               <p className="p-3 text-sm text-muted-foreground">Nenhuma conversa por aqui ainda.</p>
             )}
-            {(conversations.data ?? []).map((c: any) => (
-              <button
-                key={c.id}
-                onClick={() => select(c.id)}
-                className={cn(
-                  "flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors",
-                  selected === c.id ? "bg-muted" : "hover:bg-muted/60",
-                )}
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
-                  {(c.leads?.name ?? c.whatsapp_contacts?.name ?? "?").slice(0, 1).toUpperCase()}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium">
-                      {c.leads?.name ?? c.whatsapp_contacts?.name ?? formatPhone(c.whatsapp_contacts?.phone_normalized)}
+            {(conversations.data ?? []).map((c: any) => {
+              const phone = formatPhone(c.whatsapp_contacts?.phone_normalized);
+              const title = c.leads?.name ?? phone;
+              const subtitle = c.leads ? phone : (c.whatsapp_contacts?.name ?? "Não vinculado a um lead");
+              return (
+                <div
+                  key={c.id}
+                  className={cn(
+                    "group relative rounded-lg transition-colors",
+                    selected === c.id ? "bg-muted" : "hover:bg-muted/60",
+                  )}
+                >
+                  <button onClick={() => select(c.id)} className="flex w-full items-start gap-3 px-3 py-2.5 text-left">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
+                      {(c.leads?.name ?? c.whatsapp_contacts?.name ?? "#").slice(0, 1).toUpperCase()}
                     </span>
-                    <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{time(c.last_message_at)}</span>
-                  </span>
-                  <span className="mt-0.5 flex items-center gap-2">
-                    <span className="truncate text-xs text-muted-foreground">{c.last_message_preview ?? "Sem mensagens"}</span>
-                    {c.unread_count > 0 && (
-                      <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
-                        {c.unread_count}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate text-sm font-medium">{title}</span>
+                        <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{time(c.last_message_at)}</span>
                       </span>
-                    )}
-                  </span>
-                  <span className="mt-1 flex items-center gap-1.5">
-                    <span className={cn("h-1.5 w-1.5 rounded-full", CONVERSATION_STATUS[c.status]?.dot ?? "bg-muted")} />
-                    <span className="truncate text-[11px] text-muted-foreground">{CONVERSATION_STATUS[c.status]?.label ?? c.status}</span>
-                  </span>
-                </span>
-              </button>
-            ))}
+                      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{subtitle}</span>
+                      <span className="mt-0.5 flex items-center gap-2">
+                        <span className="truncate text-xs text-muted-foreground">{c.last_message_preview ?? "Sem mensagens"}</span>
+                        {c.unread_count > 0 && (
+                          <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
+                            {c.unread_count}
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-1 flex items-center gap-1.5">
+                        <span className={cn("h-1.5 w-1.5 rounded-full", CONVERSATION_STATUS[c.status]?.dot ?? "bg-muted")} />
+                        <span className="truncate text-[11px] text-muted-foreground">{CONVERSATION_STATUS[c.status]?.label ?? c.status}</span>
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    aria-label="Excluir conversa"
+                    onClick={() => askDelete(c.id)}
+                    className="absolute bottom-2 right-2 hidden rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive group-hover:block"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+
           </div>
         </div>
 
         {selected ? (
-          <ConversationView conversationId={selected} />
+          <ConversationView conversationId={selected} onDelete={() => askDelete(selected)} />
         ) : (
           <div className="card-soft flex items-center justify-center p-6 text-sm text-muted-foreground lg:col-span-2">
             Selecione uma conversa para começar.
           </div>
         )}
       </div>
+
+      <Dialog open={Boolean(pendingDelete)} onOpenChange={(v) => !v && setPendingDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir conversa</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Todo o histórico de mensagens desta conversa será removido do LeadFlow. O lead vinculado não é excluído.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setPendingDelete(null)}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" disabled={deleting} onClick={confirmDelete}>
+              {deleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+              Excluir
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
     </AppShell>
   );
 }
 
-function ConversationView({ conversationId }: { conversationId: string }) {
+function ConversationView({ conversationId, onDelete }: { conversationId: string; onDelete: () => void }) {
   const queryClient = useQueryClient();
   const fetchConversation = useServerFn(getConversation);
   const send = useServerFn(sendWhatsappMessage);
@@ -278,8 +333,12 @@ function ConversationView({ conversationId }: { conversationId: string }) {
       <div className="card-soft flex min-h-0 flex-col">
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{data.lead?.name ?? contact?.name ?? formatPhone(contact?.phone_normalized)}</p>
-            <p className="truncate text-xs text-muted-foreground">{formatPhone(contact?.phone_normalized)}</p>
+            <p className="truncate text-sm font-semibold">
+              {data.lead?.name ?? formatPhone(contact?.phone_normalized)}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {data.lead ? formatPhone(contact?.phone_normalized) : (contact?.name ?? "Não vinculado a um lead")}
+            </p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <Select
@@ -315,6 +374,9 @@ function ConversationView({ conversationId }: { conversationId: string }) {
                 ))}
               </SelectContent>
             </Select>
+            <Button size="icon" variant="ghost" onClick={onDelete} aria-label="Excluir conversa" className="text-muted-foreground hover:text-destructive">
+              <Trash2 className="h-4 w-4" />
+            </Button>
           </div>
         </div>
 
@@ -327,19 +389,7 @@ function ConversationView({ conversationId }: { conversationId: string }) {
                   m.direction === "outgoing" ? "bg-primary text-primary-foreground" : "bg-muted",
                 )}
               >
-                {m.message_type === "image" && m.media_url && (
-                  <img src={m.media_url} alt={m.file_name ?? "Imagem"} className="mb-1 max-h-64 rounded-lg" />
-                )}
-                {m.message_type === "video" && m.media_url && (
-                  <video src={m.media_url} controls className="mb-1 max-h-64 rounded-lg" />
-                )}
-                {m.message_type === "audio" && m.media_url && <audio src={m.media_url} controls className="mb-1 w-56" />}
-                {m.message_type === "document" && m.media_url && (
-                  <a href={m.media_url} target="_blank" rel="noreferrer" className="mb-1 flex items-center gap-2 underline">
-                    📄 {m.file_name ?? "Documento"}
-                  </a>
-                )}
-                {m.content && <p className="whitespace-pre-wrap break-words">{m.content}</p>}
+                <MessageBody message={m} />
                 <p className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
                   {time(m.sent_at)}
                   {m.direction === "outgoing" &&
@@ -494,6 +544,52 @@ function LeadPanel({
       </div>
       <LinkLeadDialog open={linkOpen} onOpenChange={setLinkOpen} conversationId={conversationId} onDone={onChanged} />
     </div>
+  );
+}
+
+function MessageBody({ message }: { message: any }) {
+  const mime: string = message.mime_type ?? "";
+  const url: string | null = message.media_url ?? null;
+  const type: string = message.message_type ?? "text";
+  const kind =
+    type === "image" || type === "video" || type === "audio" || type === "document"
+      ? type
+      : mime.startsWith("image/")
+        ? "image"
+        : mime.startsWith("video/")
+          ? "video"
+          : mime.startsWith("audio/")
+            ? "audio"
+            : url
+              ? "document"
+              : type;
+
+  const text: string | null = typeof message.content === "string" && message.content.trim() ? message.content : null;
+
+  return (
+    <>
+      {url && kind === "image" && (
+        <a href={url} target="_blank" rel="noreferrer">
+          <img src={url} alt={message.file_name ?? "Imagem"} className="mb-1 max-h-64 rounded-lg" />
+        </a>
+      )}
+      {url && kind === "video" && <video src={url} controls className="mb-1 max-h-64 rounded-lg" />}
+      {url && kind === "audio" && <audio src={url} controls className="mb-1 w-56" />}
+      {url && kind === "document" && (
+        <a href={url} target="_blank" rel="noreferrer" className="mb-1 flex items-center gap-2 underline">
+          📄 {message.file_name ?? "Documento"}
+        </a>
+      )}
+      {!url && (kind === "image" || kind === "video" || kind === "audio" || kind === "document") && (
+        <p className="mb-1 text-xs italic opacity-80">Anexo indisponível para visualização</p>
+      )}
+      {text && <p className="whitespace-pre-wrap break-words">{text}</p>}
+      {!text && !url && (
+        <p className="text-xs italic opacity-70">
+          {kind === "location" ? "Localização recebida" : kind === "contact" ? "Contato recebido" : "Mensagem sem conteúdo de texto"}
+        </p>
+      )}
+    </>
   );
 }
 

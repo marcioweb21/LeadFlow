@@ -155,43 +155,59 @@ export class ZapiProvider implements WhatsAppProvider {
         payload?.body ??
         payload?.caption ??
         payload?.buttonsResponseMessage?.message ??
+        payload?.buttonsResponseMessage?.buttonText ??
         payload?.listResponseMessage?.message ??
         payload?.listResponseMessage?.title ??
+        payload?.templateButtonReplyMessage?.selectedId ??
         payload?.hydratedTemplate?.message ??
+        payload?.extendedTextMessage?.text ??
+        payload?.conversation ??
         payload?.reaction?.value ??
         null;
       let messageType: ProviderIncomingMessage["type"] = "text";
-      let content: string | null = t;
+      let content: string | null = typeof t === "string" ? t : null;
       let mediaUrl: string | null = null;
       let fileName: string | null = null;
       let mimeType: string | null = null;
 
       if (payload?.image) {
         messageType = "image";
-        mediaUrl = payload.image.imageUrl ?? null;
+        mediaUrl = payload.image.imageUrl ?? payload.image.url ?? null;
         mimeType = payload.image.mimeType ?? null;
-        content = payload.image.caption ?? null;
+        content = payload.image.caption ?? content;
+      } else if (payload?.sticker) {
+        messageType = "image";
+        mediaUrl = payload.sticker.stickerUrl ?? payload.sticker.url ?? null;
+        mimeType = payload.sticker.mimeType ?? "image/webp";
       } else if (payload?.video) {
         messageType = "video";
-        mediaUrl = payload.video.videoUrl ?? null;
+        mediaUrl = payload.video.videoUrl ?? payload.video.url ?? null;
         mimeType = payload.video.mimeType ?? null;
-        content = payload.video.caption ?? null;
+        content = payload.video.caption ?? content;
       } else if (payload?.audio) {
         messageType = "audio";
-        mediaUrl = payload.audio.audioUrl ?? null;
+        mediaUrl = payload.audio.audioUrl ?? payload.audio.url ?? null;
         mimeType = payload.audio.mimeType ?? null;
+      } else if (payload?.ptt) {
+        messageType = "audio";
+        mediaUrl = payload.ptt.audioUrl ?? payload.ptt.url ?? null;
+        mimeType = payload.ptt.mimeType ?? null;
       } else if (payload?.document) {
         messageType = "document";
-        mediaUrl = payload.document.documentUrl ?? null;
+        mediaUrl = payload.document.documentUrl ?? payload.document.url ?? null;
         fileName = payload.document.fileName ?? payload.document.title ?? "arquivo";
         mimeType = payload.document.mimeType ?? null;
-        content = payload.document.caption ?? null;
+        content = payload.document.caption ?? content;
       } else if (payload?.location) {
         messageType = "location";
         content = `Localização: ${payload.location.latitude}, ${payload.location.longitude}`;
-      } else if (!t) {
+      } else if (payload?.contact) {
+        messageType = "contact";
+        content = `Contato: ${payload.contact.displayName ?? payload.contact.name ?? ""} ${payload.contact.phones?.[0] ?? ""}`.trim();
+      } else if (!content) {
         messageType = "other";
       }
+
 
       const providerMessageId = payload?.messageId ?? payload?.id ?? `${phone}-${payload?.momment ?? Date.now()}`;
       return {
