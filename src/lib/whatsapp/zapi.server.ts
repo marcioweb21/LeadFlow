@@ -8,7 +8,7 @@ import type {
 } from "./provider";
 import { normalizePhone } from "./phone";
 
-export type ZapiCredentials = { instanceId: string; token: string; clientToken?: string | null };
+export type ZapiCredentials = { instanceId: string; token: string; clientToken?: string | null | undefined };
 
 export class ZapiProvider implements WhatsAppProvider {
   readonly name = "z-api";
