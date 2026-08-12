@@ -270,9 +270,26 @@ function TeamCard() {
             </SelectContent>
           </Select>
         </div>
+        <div className="space-y-1.5">
+          <Label>Senha (opcional)</Label>
+          <Input
+            type="text"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Mínimo 6 caracteres — em branco gera automática"
+          />
+          {password.trim().length > 0 && password.trim().length < 6 && (
+            <p className="text-xs text-destructive">A senha precisa ter pelo menos 6 caracteres.</p>
+          )}
+        </div>
         <Button
           size="sm"
-          disabled={!data?.isAdmin || !email.includes("@") || inviteMutation.isPending}
+          disabled={
+            !data?.isAdmin ||
+            !email.includes("@") ||
+            (password.trim().length > 0 && password.trim().length < 6) ||
+            inviteMutation.isPending
+          }
           onClick={() => inviteMutation.mutate()}
         >
           Criar acesso
