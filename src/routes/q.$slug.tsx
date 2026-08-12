@@ -182,12 +182,39 @@ function PublicQuizPage() {
           {current ? (
             <>
               <h1 className="text-2xl font-normal leading-snug tracking-tight sm:text-[26px]">
-                {current.label}
-                {current.required && <span className="text-destructive">*</span>}
+                <RichText text={current.label} />
+                {current.required && current.type !== "content" && <span className="text-destructive">*</span>}
               </h1>
-              {current.description && <p className="mt-2 text-sm text-muted-foreground">{current.description}</p>}
+              {current.description && (
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                  <RichText text={current.description} />
+                </p>
+              )}
+
+              {current.type === "content" && (
+                <>
+                  {Array.isArray(current.config?.["bullets"]) && current.config!["bullets"].length > 0 && (
+                    <ul className="mt-6 space-y-2.5">
+                      {(current.config!["bullets"] as { icon?: string; text?: string }[]).map((b, i) => (
+                        <li key={i} className="flex items-start gap-2.5 text-[15px] text-foreground/85">
+                          <span className="mt-0.5 shrink-0">{b.icon || "•"}</span>
+                          <span>
+                            <RichText text={b.text ?? ""} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {current.config?.["footnote"] && (
+                    <p className="mt-6 whitespace-pre-line border-t border-border pt-4 text-sm italic text-muted-foreground">
+                      <RichText text={current.config["footnote"] as string} />
+                    </p>
+                  )}
+                </>
+              )}
 
               {(current.type === "single" || current.type === "multiple") && (
+
                 <div className="mt-7 space-y-2.5">
                   {current.options.map((o, i) => {
                     const selected = answers[current.id]?.value === o.label;
