@@ -140,40 +140,53 @@ function InboxPage() {
             {conversations.data?.length === 0 && (
               <p className="p-3 text-sm text-muted-foreground">Nenhuma conversa por aqui ainda.</p>
             )}
-            {(conversations.data ?? []).map((c: any) => (
-              <button
-                key={c.id}
-                onClick={() => select(c.id)}
-                className={cn(
-                  "flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors",
-                  selected === c.id ? "bg-muted" : "hover:bg-muted/60",
-                )}
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
-                  {(c.leads?.name ?? c.whatsapp_contacts?.name ?? "?").slice(0, 1).toUpperCase()}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium">
-                      {c.leads?.name ?? c.whatsapp_contacts?.name ?? formatPhone(c.whatsapp_contacts?.phone_normalized)}
+            {(conversations.data ?? []).map((c: any) => {
+              const phone = formatPhone(c.whatsapp_contacts?.phone_normalized);
+              const title = c.leads?.name ?? phone;
+              const subtitle = c.leads ? phone : (c.whatsapp_contacts?.name ?? "Não vinculado a um lead");
+              return (
+                <div
+                  key={c.id}
+                  className={cn(
+                    "group relative rounded-lg transition-colors",
+                    selected === c.id ? "bg-muted" : "hover:bg-muted/60",
+                  )}
+                >
+                  <button onClick={() => select(c.id)} className="flex w-full items-start gap-3 px-3 py-2.5 text-left">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
+                      {(c.leads?.name ?? c.whatsapp_contacts?.name ?? "#").slice(0, 1).toUpperCase()}
                     </span>
-                    <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{time(c.last_message_at)}</span>
-                  </span>
-                  <span className="mt-0.5 flex items-center gap-2">
-                    <span className="truncate text-xs text-muted-foreground">{c.last_message_preview ?? "Sem mensagens"}</span>
-                    {c.unread_count > 0 && (
-                      <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
-                        {c.unread_count}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate text-sm font-medium">{title}</span>
+                        <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{time(c.last_message_at)}</span>
                       </span>
-                    )}
-                  </span>
-                  <span className="mt-1 flex items-center gap-1.5">
-                    <span className={cn("h-1.5 w-1.5 rounded-full", CONVERSATION_STATUS[c.status]?.dot ?? "bg-muted")} />
-                    <span className="truncate text-[11px] text-muted-foreground">{CONVERSATION_STATUS[c.status]?.label ?? c.status}</span>
-                  </span>
-                </span>
-              </button>
-            ))}
+                      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{subtitle}</span>
+                      <span className="mt-0.5 flex items-center gap-2">
+                        <span className="truncate text-xs text-muted-foreground">{c.last_message_preview ?? "Sem mensagens"}</span>
+                        {c.unread_count > 0 && (
+                          <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
+                            {c.unread_count}
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-1 flex items-center gap-1.5">
+                        <span className={cn("h-1.5 w-1.5 rounded-full", CONVERSATION_STATUS[c.status]?.dot ?? "bg-muted")} />
+                        <span className="truncate text-[11px] text-muted-foreground">{CONVERSATION_STATUS[c.status]?.label ?? c.status}</span>
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    aria-label="Excluir conversa"
+                    onClick={() => askDelete(c.id)}
+                    className="absolute bottom-2 right-2 hidden rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive group-hover:block"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+
           </div>
         </div>
 
