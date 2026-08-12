@@ -166,6 +166,7 @@ function TeamCard() {
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [role, setRoleValue] = useState<"admin" | "manager" | "sdr" | "viewer">("sdr");
+  const [password, setPassword] = useState("");
   const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries();
@@ -180,11 +181,13 @@ function TeamCard() {
   });
 
   const inviteMutation = useMutation({
-    mutationFn: () => invite({ data: { email, fullName: fullName || undefined, role } }),
+    mutationFn: () =>
+      invite({ data: { email, fullName: fullName || undefined, role, password: password.trim() || undefined } }),
     onSuccess: (res) => {
       setCredentials(res);
       setEmail("");
       setFullName("");
+      setPassword("");
       toast.success("Acesso criado");
       invalidate();
     },
@@ -242,7 +245,7 @@ function TeamCard() {
       <div className="card-soft space-y-3 p-5">
         <p className="text-sm font-semibold">Criar acesso interno</p>
         <p className="text-xs text-muted-foreground">
-          Ferramenta de uso interno: o acesso é criado na hora com uma senha provisória para entregar ao time.
+          Ferramenta de uso interno: defina a senha do colaborador ou deixe em branco para gerar uma senha provisória.
         </p>
         <div className="space-y-1.5">
           <Label>E-mail</Label>
@@ -267,9 +270,26 @@ function TeamCard() {
             </SelectContent>
           </Select>
         </div>
+        <div className="space-y-1.5">
+          <Label>Senha (opcional)</Label>
+          <Input
+            type="text"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Mínimo 6 caracteres — em branco gera automática"
+          />
+          {password.trim().length > 0 && password.trim().length < 6 && (
+            <p className="text-xs text-destructive">A senha precisa ter pelo menos 6 caracteres.</p>
+          )}
+        </div>
         <Button
           size="sm"
-          disabled={!data?.isAdmin || !email.includes("@") || inviteMutation.isPending}
+          disabled={
+            !data?.isAdmin ||
+            !email.includes("@") ||
+            (password.trim().length > 0 && password.trim().length < 6) ||
+            inviteMutation.isPending
+          }
           onClick={() => inviteMutation.mutate()}
         >
           Criar acesso

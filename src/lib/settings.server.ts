@@ -12,8 +12,14 @@ function tempPassword() {
   return `Ag-${Math.random().toString(36).slice(2, 8)}${Math.floor(Math.random() * 90 + 10)}`;
 }
 
-export async function createTeamMember(orgId: string, email: string, role: Role, fullName?: string) {
-  const password = tempPassword();
+export async function createTeamMember(
+  orgId: string,
+  email: string,
+  role: Role,
+  fullName?: string,
+  customPassword?: string,
+) {
+  const password = customPassword?.trim() ? customPassword.trim() : tempPassword();
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
     email,
     password,

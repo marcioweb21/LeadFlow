@@ -161,6 +161,7 @@ export const inviteMember = createServerFn({ method: "POST" })
         email: z.string().email(),
         fullName: z.string().optional(),
         role: z.enum(["admin", "manager", "sdr", "viewer"]).default("sdr"),
+        password: z.string().min(6).max(72).optional(),
       })
       .parse(input),
   )
@@ -168,7 +169,7 @@ export const inviteMember = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const { orgId } = await requireAdmin(supabase, userId);
     const { createTeamMember } = await import("@/lib/settings.server");
-    return createTeamMember(orgId, data.email, data.role, data.fullName);
+    return createTeamMember(orgId, data.email, data.role, data.fullName, data.password);
   });
 
 export const removeMember = createServerFn({ method: "POST" })
