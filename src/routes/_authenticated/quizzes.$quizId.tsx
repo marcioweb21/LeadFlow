@@ -49,7 +49,12 @@ const TYPES = [
   { value: "email", label: "E-mail" },
   { value: "phone", label: "WhatsApp" },
   { value: "number", label: "Número" },
+  { value: "content", label: "Bloco de texto (sem resposta)" },
 ];
+
+type Bullet = { icon: string; text: string };
+const bulletsOf = (q: Question): Bullet[] => ((q.config?.["bullets"] as Bullet[] | undefined) ?? []);
+
 
 const FIELD_KEYS = ["", "name", "email", "whatsapp", "company", "instagram"];
 
@@ -187,7 +192,9 @@ function QuizEditor() {
             <div key={index} className="card-soft p-4">
               <div className="flex items-center gap-2">
                 <GripVertical className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs font-medium text-muted-foreground">Pergunta {index + 1}</span>
+                <span className="text-xs font-medium text-muted-foreground">
+                  {q.type === "content" ? "Bloco de texto" : "Pergunta"} {index + 1}
+                </span>
                 <div className="ml-auto flex gap-1">
                   <Button size="sm" variant="ghost" onClick={() => move(index, -1)}>↑</Button>
                   <Button size="sm" variant="ghost" onClick={() => move(index, 1)}>↓</Button>
@@ -199,8 +206,16 @@ function QuizEditor() {
 
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Enunciado</Label>
-                  <Input value={q.label} onChange={(e) => patchQuestion(index, { label: e.target.value })} />
+                  <Label>{q.type === "content" ? "Título" : "Enunciado"}</Label>
+                  <Textarea
+                    rows={2}
+                    value={q.label}
+                    placeholder={q.type === "content" ? "Tenha uma estratégia que vende **50 iPhones por mês**" : ""}
+                    onChange={(e) => patchQuestion(index, { label: e.target.value })}
+                  />
+                  {q.type === "content" && (
+                    <p className="text-xs text-muted-foreground">Use **texto** para deixar em negrito.</p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label>Tipo</Label>
@@ -214,23 +229,104 @@ function QuizEditor() {
                     ))}
                   </select>
                 </div>
-                <div className="space-y-1.5">
-                  <Label>Mapear para campo do lead</Label>
-                  <select
-                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                    value={q.field_key ?? ""}
-                    onChange={(e) => patchQuestion(index, { field_key: e.target.value || null })}
-                  >
-                    {FIELD_KEYS.map((f) => (
-                      <option key={f} value={f}>{f === "" ? "Nenhum" : f}</option>
-                    ))}
-                  </select>
-                </div>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={q.required} onChange={(e) => patchQuestion(index, { required: e.target.checked })} />
-                  Obrigatória
-                </label>
+                {q.type !== "content" && (
+                  <>
+                    <div className="space-y-1.5">
+                      <Label>Mapear para campo do lead</Label>
+                      <select
+                        className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                        value={q.field_key ?? ""}
+                        onChange={(e) => patchQuestion(index, { field_key: e.target.value || null })}
+                      >
+                        {FIELD_KEYS.map((f) => (
+                          <option key={f} value={f}>{f === "" ? "Nenhum" : f}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" checked={q.required} onChange={(e) => patchQuestion(index, { required: e.target.checked })} />
+                      Obrigatória
+                    </label>
+                  </>
+                )}
               </div>
+
+              {q.type === "content" && (
+                <div className="mt-4 space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs uppercase tracking-wide text-muted-foreground">Texto de apoio</Label>
+                    <Textarea
+                      rows={3}
+                      value={q.description ?? ""}
+                      placeholder="Parágrafo opcional exibido abaixo do título"
+                      onChange={(e) => patchQuestion(index, { description: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs uppercase tracking-wide text-muted-foreground">Itens da lista</Label>
+                    {bulletsOf(q).map((b, bi) => (
+                      <div key={bi} className="flex gap-2">
+                        <Input
+                          className="w-16 text-center"
+                          value={b.icon}
+                          placeholder="🎯"
+                          onChange={(e) =>
+                            patchQuestion(index, {
+                              config: { ...q.config, bullets: bulletsOf(q).map((x, i) => (i === bi ? { ...x, icon: e.target.value } : x)) },
+                            })
+                          }
+                        />
+                        <Input
+                          className="flex-1"
+                          value={b.text}
+                          placeholder="Leads interessados em iPhone"
+                          onChange={(e) =>
+                            patchQuestion(index, {
+                              config: { ...q.config, bullets: bulletsOf(q).map((x, i) => (i === bi ? { ...x, text: e.target.value } : x)) },
+                            })
+                          }
+                        />
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            patchQuestion(index, { config: { ...q.config, bullets: bulletsOf(q).filter((_, i) => i !== bi) } })
+                          }
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => patchQuestion(index, { config: { ...q.config, bullets: [...bulletsOf(q), { icon: "•", text: "" }] } })}
+                    >
+                      <Plus className="mr-1.5 h-4 w-4" /> Adicionar item
+                    </Button>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs uppercase tracking-wide text-muted-foreground">Observação final</Label>
+                    <Textarea
+                      rows={2}
+                      value={(q.config?.["footnote"] as string) ?? ""}
+                      placeholder="→ Exclusivo para lojas dispostas a investir pelo menos R$ 1.500,00 em anúncios."
+                      onChange={(e) => patchQuestion(index, { config: { ...q.config, footnote: e.target.value } })}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs uppercase tracking-wide text-muted-foreground">Texto do botão</Label>
+                    <Input
+                      value={(q.config?.["ctaLabel"] as string) ?? ""}
+                      placeholder="Continuar"
+                      onChange={(e) => patchQuestion(index, { config: { ...q.config, ctaLabel: e.target.value } })}
+                    />
+                  </div>
+                </div>
+              )}
 
               {(q.type === "single" || q.type === "multiple") && (
                 <div className="mt-4 space-y-2">
@@ -276,17 +372,40 @@ function QuizEditor() {
             </div>
           ))}
 
-          <Button
-            variant="outline"
-            onClick={() =>
-              setQuestions((qs) => [
-                ...qs,
-                { type: "single", label: "", required: true, position: qs.length, config: {}, logic: { conditions: [], mode: "all" }, options: [] },
-              ])
-            }
-          >
-            <Plus className="mr-1.5 h-4 w-4" /> Nova pergunta
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() =>
+                setQuestions((qs) => [
+                  ...qs,
+                  { type: "single", label: "", required: true, position: qs.length, config: {}, logic: { conditions: [], mode: "all" }, options: [] },
+                ])
+              }
+            >
+              <Plus className="mr-1.5 h-4 w-4" /> Nova pergunta
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                setQuestions((qs) => [
+                  ...qs,
+                  {
+                    type: "content",
+                    label: "",
+                    description: "",
+                    required: false,
+                    position: qs.length,
+                    config: { bullets: [], footnote: "", ctaLabel: "Continuar" },
+                    logic: { conditions: [], mode: "all" },
+                    options: [],
+                  },
+                ])
+              }
+            >
+              <Plus className="mr-1.5 h-4 w-4" /> Novo bloco de texto
+            </Button>
+          </div>
+
         </div>
 
         <div className="space-y-4">
