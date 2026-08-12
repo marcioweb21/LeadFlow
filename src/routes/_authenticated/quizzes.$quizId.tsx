@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { RichTextEditor } from "@/components/rich-text-editor";
+import { displayHtml, htmlToText } from "@/lib/rich-text";
 
 export const Route = createFileRoute("/_authenticated/quizzes/$quizId")({
   head: () => ({
@@ -207,15 +209,13 @@ function QuizEditor() {
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label>{q.type === "content" ? "Título" : "Enunciado"}</Label>
-                  <Textarea
-                    rows={2}
-                    value={q.label}
-                    placeholder={q.type === "content" ? "Tenha uma estratégia que vende **50 iPhones por mês**" : ""}
-                    onChange={(e) => patchQuestion(index, { label: e.target.value })}
+                  <RichTextEditor
+                    value={displayHtml(q.config?.["labelHtml"] as string, q.label)}
+                    placeholder={q.type === "content" ? "Tenha uma estratégia que vende 50 iPhones por mês" : "Enunciado da pergunta"}
+                    minHeight={70}
+                    onChange={(html) => patchQuestion(index, { label: htmlToText(html), config: { ...q.config, labelHtml: html } })}
                   />
-                  {q.type === "content" && (
-                    <p className="text-xs text-muted-foreground">Use **texto** para deixar em negrito.</p>
-                  )}
+                  <p className="text-xs text-muted-foreground">Selecione um trecho para aplicar negrito, cor, tamanho e mais.</p>
                 </div>
                 <div className="space-y-1.5">
                   <Label>Tipo</Label>
