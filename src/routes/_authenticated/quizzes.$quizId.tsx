@@ -49,7 +49,12 @@ const TYPES = [
   { value: "email", label: "E-mail" },
   { value: "phone", label: "WhatsApp" },
   { value: "number", label: "Número" },
+  { value: "content", label: "Bloco de texto (sem resposta)" },
 ];
+
+type Bullet = { icon: string; text: string };
+const bulletsOf = (q: Question): Bullet[] => ((q.config?.["bullets"] as Bullet[] | undefined) ?? []);
+
 
 const FIELD_KEYS = ["", "name", "email", "whatsapp", "company", "instagram"];
 
