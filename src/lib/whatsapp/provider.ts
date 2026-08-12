@@ -49,5 +49,7 @@ export interface WhatsAppProvider {
   sendMessage(phone: string, text: string): Promise<ProviderSendResult>;
   sendMedia(phone: string, media: OutgoingMedia): Promise<ProviderSendResult>;
   registerWebhooks(baseUrl: string): Promise<void>;
+  listChats?(page?: number, pageSize?: number): Promise<Array<{ phone: string; name: string | null; isGroup: boolean; lastMessageTime: string | null }>>;
+  fetchHistory?(phone: string, amount?: number): Promise<ProviderIncomingMessage[]>;
   parseWebhook(payload: unknown): { message?: ProviderIncomingMessage; status?: ProviderStatusUpdate; kind: string };
 }

@@ -6,7 +6,7 @@ import type {
   ProviderStatusUpdate,
   WhatsAppProvider,
 } from "./provider";
-import { normalizePhone } from "./phone";
+import { providerPhone } from "./phone";
 
 export type ZapiCredentials = { instanceId: string; token: string; clientToken?: string | null | undefined };
 
@@ -254,6 +254,27 @@ export class ZapiProvider implements WhatsAppProvider {
     for (const [path, value] of targets) {
       await this.call(path, { method: "PUT", body: JSON.stringify({ value }) }).catch(() => null);
     }
+  }
+
+  async listChats(page = 1, pageSize = 50): Promise<Array<{ phone: string; name: string | null; isGroup: boolean; lastMessageTime: string | null }>> {
+    const data = await this.call(`/chats?page=${page}&pageSize=${pageSize}`);
+    const rows: any[] = Array.isArray(data) ? data : (data?.chats ?? []);
+    return rows
+      .map((c) => ({
+        phone: String(c?.phone ?? ""),
+        name: c?.name ?? null,
+        isGroup: Boolean(c?.isGroup),
+        lastMessageTime: c?.lastMessageTime ? new Date(Number(c.lastMessageTime)).toISOString() : null,
+      }))
+      .filter((c) => c.phone);
+  }
+
+  async fetchHistory(phone: string, amount = 50): Promise<ProviderIncomingMessage[]> {
+    const data = await this.call(`/chat-messages/${phone}?amount=${amount}`);
+    const rows: any[] = Array.isArray(data) ? data : (data?.messages ?? []);
+    return rows
+      .map((raw) => parseZapiMessage({ ...raw, phone: raw?.phone ?? phone }))
+      .filter((m): m is ProviderIncomingMessage => Boolean(m));
   }
 
   parseWebhook(payload: any): { message?: ProviderIncomingMessage; status?: ProviderStatusUpdate; kind: string } {
