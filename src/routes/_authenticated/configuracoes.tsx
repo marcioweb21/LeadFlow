@@ -181,11 +181,13 @@ function TeamCard() {
   });
 
   const inviteMutation = useMutation({
-    mutationFn: () => invite({ data: { email, fullName: fullName || undefined, role } }),
+    mutationFn: () =>
+      invite({ data: { email, fullName: fullName || undefined, role, password: password.trim() || undefined } }),
     onSuccess: (res) => {
       setCredentials(res);
       setEmail("");
       setFullName("");
+      setPassword("");
       toast.success("Acesso criado");
       invalidate();
     },
