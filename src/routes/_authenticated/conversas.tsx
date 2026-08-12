@@ -290,7 +290,9 @@ function ConversationView({ conversationId, onDelete }: { conversationId: string
     queryKey: ["wa-conversation", conversationId],
     queryFn: () => fetchConversation({ data: { id: conversationId } }),
     refetchInterval: 15000,
+    retry: false,
   });
+
   const quick = useQuery({ queryKey: ["wa-quick"], queryFn: () => fetchQuick() });
   const team = useQuery({ queryKey: ["team"], queryFn: () => fetchTeam() });
 
