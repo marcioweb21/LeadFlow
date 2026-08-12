@@ -7,12 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Entrar — Operação Comercial para Agências" },
-      { name: "description", content: "Acesse o sistema operacional comercial da sua agência: leads, pipeline inteligente, tarefas e quizzes." },
+      {
+        name: "description",
+        content:
+          "Acesse o sistema operacional comercial da sua agência: leads, pipeline inteligente, tarefas e quizzes.",
+      },
       { property: "og:title", content: "Entrar — Operação Comercial" },
       { property: "og:description", content: "Acesse leads, pipeline inteligente, tarefas e quizzes da sua agência." },
       { property: "og:type", content: "website" },
@@ -58,7 +61,7 @@ function AuthPage() {
       <div className="hidden flex-col items-center justify-center bg-primary p-10 text-primary-foreground lg:flex">
         <div className="max-w-md space-y-4 text-center">
           <h2 className="text-3xl font-semibold leading-tight">
-            Qual lead precisa da sua atenção agora — e o que fazer com ele?
+            Qual lead precisa da sua atenção agora e o que fazer com ele?
           </h2>
           <p className="text-sm opacity-80">
             Quiz, qualificação, CRM, pipeline inteligente e tarefas do SDR num único fluxo. Cada ação alimenta a
@@ -81,7 +84,14 @@ function AuthPage() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Senha</Label>
-            <Input id="password" type="password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <Input
+              id="password"
+              type="password"
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
           </div>
 
           <Button type="submit" className="w-full" disabled={loading}>
