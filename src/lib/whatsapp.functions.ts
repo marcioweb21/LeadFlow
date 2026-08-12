@@ -176,6 +176,14 @@ export const sendWhatsappMessage = createServerFn({ method: "POST" })
     return sendMessageFlow(orgId, context.userId, data);
   });
 
+export const syncWhatsappMessages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const orgId = await orgIdOf(context.supabase, context.userId);
+    const { syncMessages } = await import("@/lib/whatsapp/api.server");
+    return syncMessages(orgId);
+  });
+
 /* ---------------- Respostas rápidas ---------------- */
 
 export const listQuickReplies = createServerFn({ method: "GET" })

@@ -32,3 +32,17 @@ export const CONVERSATION_STATUS: Record<string, { label: string; dot: string }>
   sem_resposta: { label: "Sem resposta", dot: "bg-red-500" },
   encerrada: { label: "Encerrada", dot: "bg-neutral-500" },
 };
+
+/**
+ * Telefone vindo do provedor (webhook/sincronização) já está em formato internacional.
+ * Não assumimos DDI brasileiro aqui — isso quebrava números estrangeiros.
+ * Identificadores internos (@lid) são rejeitados.
+ */
+export function providerPhone(raw?: string | null): string | null {
+  if (!raw) return null;
+  const value = String(raw);
+  if (value.includes("@lid")) return null;
+  const digits = value.split("@")[0]!.replace(/\D/g, "").replace(/^0+/, "");
+  if (digits.length < 8 || digits.length > 15) return null;
+  return digits;
+}

@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Check, CheckCheck, Clock, Loader2, Paperclip, Search, Send, Trash2, UserPlus, X, AlertTriangle } from "lucide-react";
+import { Check, CheckCheck, Clock, Loader2, Paperclip, Search, RefreshCw, Send, Trash2, UserPlus, X, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
 import { formatPhone, CONVERSATION_STATUS } from "@/lib/whatsapp/phone";
@@ -20,6 +20,7 @@ import {
   searchLeadsForLink,
   sendWhatsappMessage,
   setConversationStatus,
+  syncWhatsappMessages,
 } from "@/lib/whatsapp.functions";
 import { listTeam } from "@/lib/settings.functions";
 import { Button } from "@/components/ui/button";
@@ -119,6 +120,19 @@ function InboxPage() {
       .finally(() => setDeleting(false));
   };
 
+  const syncFn = useServerFn(syncWhatsappMessages);
+  const syncMutation = useMutation({
+    mutationFn: () => syncFn(),
+    onSuccess: (r: { imported: number; conversations: number }) => {
+      toast.success(
+        r.imported ? `${r.imported} mensagens sincronizadas em ${r.conversations} conversas` : "Tudo já estava sincronizado",
+      );
+      queryClient.invalidateQueries({ queryKey: ["wa-conversations"] });
+      queryClient.invalidateQueries({ queryKey: ["wa-conversation"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const disconnected = connection.data && connection.data.status !== "connected";
 
 
@@ -142,6 +156,20 @@ function InboxPage() {
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Buscar conversa" className="pl-8" />
           </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="mb-2 w-full"
+            disabled={syncMutation.isPending || !connection.data}
+            onClick={() => syncMutation.mutate()}
+          >
+            {syncMutation.isPending ? (
+              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="mr-2 h-3.5 w-3.5" />
+            )}
+            Sincronizar mensagens
+          </Button>
           <div className="mb-2 flex flex-wrap gap-1">
             {FILTERS.map((f) => (
               <button
@@ -258,17 +286,27 @@ function ConversationView({ conversationId, onDelete }: { conversationId: string
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["wa-conversation", conversationId],
     queryFn: () => fetchConversation({ data: { id: conversationId } }),
     refetchInterval: 15000,
+    retry: false,
   });
+
   const quick = useQuery({ queryKey: ["wa-quick"], queryFn: () => fetchQuick() });
   const team = useQuery({ queryKey: ["team"], queryFn: () => fetchTeam() });
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [data?.messages?.length]);
+
+  if (error) {
+    return (
+      <div className="card-soft flex min-h-0 items-center justify-center p-6 text-sm text-muted-foreground">
+        Esta conversa não está mais disponível. Selecione outra na lista.
+      </div>
+    );
+  }
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["wa-conversation", conversationId] });

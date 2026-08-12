@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { normalizePhone } from "./phone";
+import { normalizePhone, providerPhone } from "./phone";
 import type { WhatsAppProvider } from "./provider";
 import { ZapiProvider } from "./zapi.server";
 
@@ -103,9 +103,16 @@ export async function findLeadByPhone(orgId: string, phoneNormalized: string) {
 export async function ensureConversation(
   orgId: string,
   rawPhone: string,
-  opts: { name?: string | null; leadId?: string | null; connectionId?: string | null; assignedTo?: string | null } = {},
+  opts: {
+    name?: string | null;
+    leadId?: string | null;
+    connectionId?: string | null;
+    assignedTo?: string | null;
+    /** número já vindo do provedor em formato internacional (não aplicar DDI brasileiro) */
+    fromProvider?: boolean;
+  } = {},
 ) {
-  const phone = normalizePhone(rawPhone);
+  const phone = opts.fromProvider ? providerPhone(rawPhone) : normalizePhone(rawPhone);
   if (!phone) throw new Error("Número de WhatsApp inválido");
 
   const connectionId = opts.connectionId ?? (await getConnection(orgId))?.id ?? null;
