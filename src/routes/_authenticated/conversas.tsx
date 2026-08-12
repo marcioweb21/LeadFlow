@@ -386,19 +386,7 @@ function ConversationView({ conversationId, onDelete }: { conversationId: string
                   m.direction === "outgoing" ? "bg-primary text-primary-foreground" : "bg-muted",
                 )}
               >
-                {m.message_type === "image" && m.media_url && (
-                  <img src={m.media_url} alt={m.file_name ?? "Imagem"} className="mb-1 max-h-64 rounded-lg" />
-                )}
-                {m.message_type === "video" && m.media_url && (
-                  <video src={m.media_url} controls className="mb-1 max-h-64 rounded-lg" />
-                )}
-                {m.message_type === "audio" && m.media_url && <audio src={m.media_url} controls className="mb-1 w-56" />}
-                {m.message_type === "document" && m.media_url && (
-                  <a href={m.media_url} target="_blank" rel="noreferrer" className="mb-1 flex items-center gap-2 underline">
-                    📄 {m.file_name ?? "Documento"}
-                  </a>
-                )}
-                {m.content && <p className="whitespace-pre-wrap break-words">{m.content}</p>}
+                <MessageBody message={m} />
                 <p className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
                   {time(m.sent_at)}
                   {m.direction === "outgoing" &&
