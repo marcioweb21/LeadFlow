@@ -276,7 +276,12 @@ function PublicQuizPage() {
               onClick={advance}
               className="rounded-full bg-quiz px-8 py-3 text-sm font-semibold text-quiz-foreground shadow-[0_6px_16px_rgba(59,90,246,0.28)] transition-opacity hover:opacity-90 disabled:opacity-40"
             >
-              {mutation.isPending ? "Enviando…" : isLast ? "Finalizar" : "Continuar"}
+              {mutation.isPending
+                ? "Enviando…"
+                : isLast
+                  ? "Finalizar"
+                  : (current?.type === "content" && (current.config?.["ctaLabel"] as string)) || "Continuar"}
+
             </button>
             {step > 0 && (
               <button onClick={() => setStep((s) => s - 1)} className="text-sm text-muted-foreground hover:text-foreground">
