@@ -316,10 +316,10 @@ function SchedulingStep({
 
   if (done) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-        <div className="card-soft max-w-md p-8 text-center">
-          <CalendarCheck className="mx-auto h-10 w-10 text-primary" />
-          <h1 className="mt-4 text-lg font-semibold">Reunião confirmada!</h1>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="w-full max-w-md rounded-2xl bg-card p-10 text-center shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)]">
+          <CalendarCheck className="mx-auto h-10 w-10 text-quiz" />
+          <h1 className="mt-4 text-xl font-normal">Reunião confirmada!</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {new Date(done).toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short" })}
           </p>
@@ -329,107 +329,137 @@ function SchedulingStep({
     );
   }
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
-      <div className="w-full max-w-3xl">
-        <div className="card-soft p-6 sm:p-8">
-          <h1 className="text-lg font-semibold">{title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-          {data?.calendar && (
-            <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-              <Clock className="h-3.5 w-3.5" /> {data.calendar.duration} minutos · {data.calendar.timezone}
-            </p>
-          )}
+  const selectedDate = selectedDay ? new Date(`${selectedDay}T12:00:00`) : null;
+  const todayKey = keyOf(new Date());
 
-          {isLoading ? (
-            <p className="mt-6 text-sm text-muted-foreground">Carregando horários…</p>
-          ) : !data ? (
-            <p className="mt-6 text-sm text-muted-foreground">Agenda indisponível no momento.</p>
-          ) : (
-            <div className="mt-6 grid gap-6 sm:grid-cols-[1fr_220px]">
-              <div>
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-3xl rounded-2xl bg-card px-7 py-9 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)] sm:px-10">
+        <h1 className="text-2xl font-normal tracking-tight">{title}</h1>
+        <p className="mt-2 max-w-lg text-sm text-muted-foreground">{subtitle}</p>
+
+        {data?.calendar && (
+          <div className="mt-6 flex items-start gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-quiz text-quiz-foreground">
+              <CalendarCheck className="h-4.5 w-4.5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold">{data.calendar.name}</p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Clock className="h-3.5 w-3.5" /> {data.calendar.duration} minutos
+              </p>
+            </div>
+          </div>
+        )}
+
+        {isLoading ? (
+          <p className="mt-8 text-sm text-muted-foreground">Carregando horários…</p>
+        ) : !data ? (
+          <p className="mt-8 text-sm text-muted-foreground">Agenda indisponível no momento.</p>
+        ) : (
+          <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <div>
+              <p className="text-xs font-semibold">Selecione uma data</p>
+              <div className="mt-2 rounded-xl border border-border p-4">
                 <div className="flex items-center justify-between">
-                  <Button
-                    size="icon"
-                    variant="ghost"
+                  <button
+                    className="rounded-md p-1 text-muted-foreground hover:bg-muted"
                     onClick={() => setMonthRef(new Date(monthRef.getFullYear(), monthRef.getMonth() - 1, 1))}
                   >
                     <ChevronLeft className="h-4 w-4" />
-                  </Button>
+                  </button>
                   <p className="text-sm font-medium capitalize">
                     {monthRef.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
                   </p>
-                  <Button
-                    size="icon"
-                    variant="ghost"
+                  <button
+                    className="rounded-md p-1 text-muted-foreground hover:bg-muted"
                     onClick={() => setMonthRef(new Date(monthRef.getFullYear(), monthRef.getMonth() + 1, 1))}
                   >
                     <ChevronRight className="h-4 w-4" />
-                  </Button>
+                  </button>
                 </div>
 
-                <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] uppercase text-muted-foreground">
+                <div className="mt-4 grid grid-cols-7 gap-y-1 text-center text-[10px] uppercase tracking-wide text-muted-foreground">
                   {["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((d) => (
                     <span key={d}>{d}</span>
                   ))}
                 </div>
-                <div className="mt-1 grid grid-cols-7 gap-1">
+                <div className="mt-1 grid grid-cols-7 gap-y-1">
                   {days.map((d, i) => {
                     if (!d) return <span key={`e${i}`} />;
                     const key = keyOf(d);
                     const available = (byDay.get(key)?.length ?? 0) > 0;
                     const selected = selectedDay === key;
                     return (
-                      <button
-                        key={key}
-                        disabled={!available}
-                        onClick={() => {
-                          setSelectedDay(key);
-                          setSlot(null);
-                        }}
-                        className={cn(
-                          "h-10 rounded-lg text-sm transition-colors",
-                          selected
-                            ? "bg-primary font-semibold text-primary-foreground"
-                            : available
-                              ? "bg-primary/10 font-medium text-foreground hover:bg-primary/20"
-                              : "text-muted-foreground/40",
-                        )}
-                      >
-                        {d.getDate()}
-                      </button>
+                      <div key={key} className="flex justify-center">
+                        <button
+                          disabled={!available}
+                          onClick={() => {
+                            setSelectedDay(key);
+                            setSlot(null);
+                          }}
+                          className={cn(
+                            "flex h-8 w-8 items-center justify-center rounded-full text-[13px] transition-colors",
+                            selected
+                              ? "bg-quiz font-semibold text-quiz-foreground"
+                              : available
+                                ? "bg-quiz-soft/60 font-medium text-quiz hover:bg-quiz-soft"
+                                : key === todayKey
+                                  ? "border border-dashed border-quiz-line text-muted-foreground/60"
+                                  : "text-muted-foreground/35",
+                          )}
+                        >
+                          {d.getDate()}
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
-              </div>
 
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Horários</p>
-                <div className="mt-3 space-y-2">
-                  {!selectedDay && <p className="text-sm text-muted-foreground">Selecione um dia.</p>}
-                  {selectedDay && slots.length === 0 && <p className="text-sm text-muted-foreground">Sem horários neste dia.</p>}
-                  {slots.map((s) => (
-                    <button
-                      key={s.start}
-                      onClick={() => setSlot(s.start)}
-                      className={cn(
-                        "w-full rounded-lg border py-2.5 text-sm transition-colors",
-                        slot === s.start ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
-                      )}
-                    >
-                      {new Date(s.start).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                    </button>
-                  ))}
-                </div>
+                <p className="mt-4 flex items-center gap-1.5 border-t border-border pt-3 text-[11px] text-muted-foreground">
+                  <Clock className="h-3 w-3" /> {data.calendar.timezone}
+                </p>
               </div>
             </div>
-          )}
 
-          <Button className="mt-6 h-11 w-full" disabled={!slot || saving} onClick={confirm}>
-            {saving ? "Agendando…" : "Agendar horário"}
-          </Button>
-        </div>
+            <div>
+              <p className="flex items-center gap-1.5 text-xs font-semibold capitalize text-quiz">
+                <CalendarCheck className="h-3.5 w-3.5" />
+                {selectedDate
+                  ? selectedDate.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })
+                  : "Selecione uma data"}
+              </p>
+              <div className="mt-2 space-y-2.5">
+                {!selectedDay && <p className="text-sm text-muted-foreground">Escolha um dia no calendário.</p>}
+                {selectedDay && slots.length === 0 && <p className="text-sm text-muted-foreground">Sem horários neste dia.</p>}
+                {slots.map((s) => (
+                  <button
+                    key={s.start}
+                    onClick={() => setSlot(s.start)}
+                    className={cn(
+                      "w-full rounded-lg border py-2.5 text-sm font-medium transition-colors",
+                      slot === s.start
+                        ? "border-quiz bg-quiz text-quiz-foreground"
+                        : "border-quiz-line/70 text-quiz hover:bg-quiz-soft/40",
+                    )}
+                  >
+                    {new Date(s.start).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <button
+          disabled={!slot || saving}
+          onClick={confirm}
+          className="mt-7 flex w-full items-center justify-center gap-2 rounded-lg bg-quiz py-3 text-sm font-semibold text-quiz-foreground shadow-[0_6px_16px_rgba(59,90,246,0.28)] transition-opacity hover:opacity-90 disabled:opacity-40"
+        >
+          <Check className="h-4 w-4" /> {saving ? "Agendando…" : "Agendar horário"}
+        </button>
       </div>
     </div>
   );
 }
+
