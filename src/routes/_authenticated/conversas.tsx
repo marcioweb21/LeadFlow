@@ -100,7 +100,27 @@ function InboxPage() {
     markRead({ data: { id } }).then(() => queryClient.invalidateQueries({ queryKey: ["wa-conversations"] }));
   };
 
+  const removeConversation = useServerFn(deleteConversation);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const askDelete = (id: string) => setPendingDelete(id);
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    removeConversation({ data: { id: pendingDelete } })
+      .then(() => {
+        toast.success("Conversa excluída");
+        if (selected === pendingDelete) navigate({ to: "/conversas", search: {} });
+        queryClient.invalidateQueries({ queryKey: ["wa-conversations"] });
+        setPendingDelete(null);
+      })
+      .catch((e: Error) => toast.error(e.message))
+      .finally(() => setDeleting(false));
+  };
+
   const disconnected = connection.data && connection.data.status !== "connected";
+
 
   return (
     <AppShell title="Conversas" subtitle="WhatsApp integrado ao CRM">
