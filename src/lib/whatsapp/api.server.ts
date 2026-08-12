@@ -378,6 +378,14 @@ export async function handleWebhook(connectionId: string, payload: unknown) {
   const parsed = provider.parseWebhook(payload);
   const orgId = connection.organization_id;
 
+  if (parsed.kind === "ignored" || parsed.message?.type === "other") {
+    await logEvent(orgId, connection.id, "webhook_raw", {
+      status: "warn",
+      message: "Payload não reconhecido",
+      payload,
+    });
+  }
+
   if (parsed.kind === "connected" || parsed.kind === "disconnected") {
     await supabaseAdmin
       .from("whatsapp_connections")
