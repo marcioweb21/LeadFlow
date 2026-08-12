@@ -374,6 +374,9 @@ function ConversationView({ conversationId, onDelete }: { conversationId: string
                 ))}
               </SelectContent>
             </Select>
+            <Button size="icon" variant="ghost" onClick={onDelete} aria-label="Excluir conversa" className="text-muted-foreground hover:text-destructive">
+              <Trash2 className="h-4 w-4" />
+            </Button>
           </div>
         </div>
 
