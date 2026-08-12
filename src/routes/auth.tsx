@@ -74,7 +74,7 @@ function AuthPage() {
       <div className="flex items-center justify-center px-4 py-12">
         <form onSubmit={submit} className="w-full max-w-sm space-y-5">
           <div className="flex flex-col items-center">
-            <img src="/leadflow-logo.png" alt="LeadFlow" className="h-16 w-auto object-contain" />
+            <img src="/leadflow-logo.png" alt="LeadFlow" className="h-9 w-auto object-contain" />
             <h1 className="mt-5 text-xl font-semibold">Entrar na sua conta</h1>
             <p className="mt-1 text-sm text-muted-foreground">Acesso restrito ao time da agência.</p>
           </div>
