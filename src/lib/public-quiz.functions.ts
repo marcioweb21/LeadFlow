@@ -29,6 +29,19 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
       .eq("status", "published")
       .maybeSingle();
     if (!quiz) return null;
+
+    const scheduling = ((quiz.settings ?? {}) as { scheduling?: { enabled?: boolean; calendarId?: string; title?: string; subtitle?: string } })
+      .scheduling;
+    let schedulingCalendar: { slug: string; name: string; duration: number } | null = null;
+    if (scheduling?.enabled && scheduling.calendarId) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: cal } = await supabaseAdmin
+        .from("calendars")
+        .select("slug, name, duration_minutes, is_active")
+        .eq("id", scheduling.calendarId)
+        .maybeSingle();
+      if (cal?.is_active) schedulingCalendar = { slug: cal.slug, name: cal.name, duration: cal.duration_minutes };
+    }
     const { data: questions } = await supabase
       .from("quiz_questions")
       .select("id, type, label, description, placeholder, field_key, required, position, config, logic")
