@@ -255,11 +255,10 @@ function QuizEditor() {
                 <div className="mt-4 space-y-4">
                   <div className="space-y-1.5">
                     <Label className="text-xs uppercase tracking-wide text-muted-foreground">Texto de apoio</Label>
-                    <Textarea
-                      rows={3}
-                      value={q.description ?? ""}
+                    <RichTextEditor
+                      value={displayHtml(q.config?.["descriptionHtml"] as string, q.description)}
                       placeholder="Parágrafo opcional exibido abaixo do título"
-                      onChange={(e) => patchQuestion(index, { description: e.target.value })}
+                      onChange={(html) => patchQuestion(index, { description: htmlToText(html), config: { ...q.config, descriptionHtml: html } })}
                     />
                   </div>
 
@@ -309,11 +308,11 @@ function QuizEditor() {
 
                   <div className="space-y-1.5">
                     <Label className="text-xs uppercase tracking-wide text-muted-foreground">Observação final</Label>
-                    <Textarea
-                      rows={2}
-                      value={(q.config?.["footnote"] as string) ?? ""}
+                    <RichTextEditor
+                      value={displayHtml(q.config?.["footnoteHtml"] as string, q.config?.["footnote"] as string)}
                       placeholder="→ Exclusivo para lojas dispostas a investir pelo menos R$ 1.500,00 em anúncios."
-                      onChange={(e) => patchQuestion(index, { config: { ...q.config, footnote: e.target.value } })}
+                      minHeight={60}
+                      onChange={(html) => patchQuestion(index, { config: { ...q.config, footnote: htmlToText(html), footnoteHtml: html } })}
                     />
                   </div>
 
