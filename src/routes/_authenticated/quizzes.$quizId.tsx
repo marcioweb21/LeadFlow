@@ -313,6 +313,56 @@ function QuizEditor() {
           </div>
 
           <div className="card-soft space-y-3 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold">Agendamento no final</p>
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={scheduling.enabled}
+                  onChange={(e) => setScheduling((s) => ({ ...s, enabled: e.target.checked }))}
+                />
+                Ativar
+              </label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Ao concluir o quiz, o lead escolhe data e horário na agenda selecionada.
+            </p>
+            {scheduling.enabled && (
+              <>
+                <div className="space-y-1.5">
+                  <Label>Agenda</Label>
+                  <select
+                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    value={scheduling.calendarId}
+                    onChange={(e) => setScheduling((s) => ({ ...s, calendarId: e.target.value }))}
+                  >
+                    <option value="">Selecione uma agenda</option>
+                    {(calendars ?? []).map((c: any) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} · {c.duration_minutes} min
+                      </option>
+                    ))}
+                  </select>
+                  {!calendars?.length && (
+                    <p className="text-xs text-muted-foreground">
+                      Nenhuma agenda criada ainda — crie uma em Calendário.
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Título da etapa</Label>
+                  <Input value={scheduling.title} onChange={(e) => setScheduling((s) => ({ ...s, title: e.target.value }))} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Subtítulo</Label>
+                  <Input value={scheduling.subtitle} onChange={(e) => setScheduling((s) => ({ ...s, subtitle: e.target.value }))} />
+                </div>
+              </>
+            )}
+          </div>
+
+
+          <div className="card-soft space-y-3 p-4">
             <p className="text-sm font-semibold">Faixas de classificação</p>
             {ranges.map((r, i) => (
               <div key={i} className="flex gap-2">
