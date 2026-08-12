@@ -212,13 +212,34 @@ function InboxPage() {
         </div>
 
         {selected ? (
-          <ConversationView conversationId={selected} />
+          <ConversationView conversationId={selected} onDelete={() => askDelete(selected)} />
         ) : (
           <div className="card-soft flex items-center justify-center p-6 text-sm text-muted-foreground lg:col-span-2">
             Selecione uma conversa para começar.
           </div>
         )}
       </div>
+
+      <Dialog open={Boolean(pendingDelete)} onOpenChange={(v) => !v && setPendingDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir conversa</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Todo o histórico de mensagens desta conversa será removido do LeadFlow. O lead vinculado não é excluído.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setPendingDelete(null)}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" disabled={deleting} onClick={confirmDelete}>
+              {deleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+              Excluir
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
     </AppShell>
   );
 }
