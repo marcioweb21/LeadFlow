@@ -544,6 +544,52 @@ function LeadPanel({
   );
 }
 
+function MessageBody({ message }: { message: any }) {
+  const mime: string = message.mime_type ?? "";
+  const url: string | null = message.media_url ?? null;
+  const type: string = message.message_type ?? "text";
+  const kind =
+    type === "image" || type === "video" || type === "audio" || type === "document"
+      ? type
+      : mime.startsWith("image/")
+        ? "image"
+        : mime.startsWith("video/")
+          ? "video"
+          : mime.startsWith("audio/")
+            ? "audio"
+            : url
+              ? "document"
+              : type;
+
+  const text: string | null = typeof message.content === "string" && message.content.trim() ? message.content : null;
+
+  return (
+    <>
+      {url && kind === "image" && (
+        <a href={url} target="_blank" rel="noreferrer">
+          <img src={url} alt={message.file_name ?? "Imagem"} className="mb-1 max-h-64 rounded-lg" />
+        </a>
+      )}
+      {url && kind === "video" && <video src={url} controls className="mb-1 max-h-64 rounded-lg" />}
+      {url && kind === "audio" && <audio src={url} controls className="mb-1 w-56" />}
+      {url && kind === "document" && (
+        <a href={url} target="_blank" rel="noreferrer" className="mb-1 flex items-center gap-2 underline">
+          📄 {message.file_name ?? "Documento"}
+        </a>
+      )}
+      {!url && (kind === "image" || kind === "video" || kind === "audio" || kind === "document") && (
+        <p className="mb-1 text-xs italic opacity-80">Anexo indisponível para visualização</p>
+      )}
+      {text && <p className="whitespace-pre-wrap break-words">{text}</p>}
+      {!text && !url && (
+        <p className="text-xs italic opacity-70">
+          {kind === "location" ? "Localização recebida" : kind === "contact" ? "Contato recebido" : "Mensagem sem conteúdo de texto"}
+        </p>
+      )}
+    </>
+  );
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-3">
