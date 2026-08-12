@@ -157,17 +157,6 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
             </Link>
           );
         })}
-        {!collapsed && (
-          <div className="pt-4">
-            <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70">Próximas fases</p>
-            {SOON.map((s) => (
-              <span key={s} className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-muted-foreground/50">
-                {s}
-                <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[10px]">em breve</span>
-              </span>
-            ))}
-          </div>
-        )}
       </nav>
 
       <div className="border-t border-sidebar-border p-3">
