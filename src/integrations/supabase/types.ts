@@ -62,8 +62,371 @@ export type Database = {
           },
         ]
       }
+      appointments: {
+        Row: {
+          calendar_id: string | null
+          created_at: string
+          ends_at: string
+          id: string
+          is_demo: boolean
+          lead_id: string | null
+          meeting_url: string | null
+          notes: string | null
+          organization_id: string
+          owner_id: string | null
+          starts_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          calendar_id?: string | null
+          created_at?: string
+          ends_at: string
+          id?: string
+          is_demo?: boolean
+          lead_id?: string | null
+          meeting_url?: string | null
+          notes?: string | null
+          organization_id: string
+          owner_id?: string | null
+          starts_at: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          calendar_id?: string | null
+          created_at?: string
+          ends_at?: string
+          id?: string
+          is_demo?: boolean
+          lead_id?: string | null
+          meeting_url?: string | null
+          notes?: string | null
+          organization_id?: string
+          owner_id?: string | null
+          starts_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "calendars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automations: {
+        Row: {
+          actions: Json
+          conditions: Json
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          organization_id: string
+          trigger_type: string
+          trigger_value: string | null
+          updated_at: string
+        }
+        Insert: {
+          actions?: Json
+          conditions?: Json
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          organization_id: string
+          trigger_type?: string
+          trigger_value?: string | null
+          updated_at?: string
+        }
+        Update: {
+          actions?: Json
+          conditions?: Json
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          organization_id?: string
+          trigger_type?: string
+          trigger_value?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_availability: {
+        Row: {
+          calendar_id: string
+          created_at: string
+          end_time: string
+          id: string
+          organization_id: string
+          start_time: string
+          weekday: number
+        }
+        Insert: {
+          calendar_id: string
+          created_at?: string
+          end_time?: string
+          id?: string
+          organization_id: string
+          start_time?: string
+          weekday: number
+        }
+        Update: {
+          calendar_id?: string
+          created_at?: string
+          end_time?: string
+          id?: string
+          organization_id?: string
+          start_time?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_availability_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "calendars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_availability_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_blocks: {
+        Row: {
+          calendar_id: string
+          created_at: string
+          ends_at: string
+          id: string
+          organization_id: string
+          reason: string | null
+          starts_at: string
+        }
+        Insert: {
+          calendar_id: string
+          created_at?: string
+          ends_at: string
+          id?: string
+          organization_id: string
+          reason?: string | null
+          starts_at: string
+        }
+        Update: {
+          calendar_id?: string
+          created_at?: string
+          ends_at?: string
+          id?: string
+          organization_id?: string
+          reason?: string | null
+          starts_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_blocks_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "calendars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_blocks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendars: {
+        Row: {
+          buffer_minutes: number
+          created_at: string
+          daily_limit: number
+          description: string | null
+          duration_minutes: number
+          id: string
+          is_active: boolean
+          is_default: boolean
+          min_notice_minutes: number
+          name: string
+          organization_id: string
+          owner_id: string | null
+          slug: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          buffer_minutes?: number
+          created_at?: string
+          daily_limit?: number
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          min_notice_minutes?: number
+          name: string
+          organization_id: string
+          owner_id?: string | null
+          slug: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          buffer_minutes?: number
+          created_at?: string
+          daily_limit?: number
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          min_notice_minutes?: number
+          name?: string
+          organization_id?: string
+          owner_id?: string | null
+          slug?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendars_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          created_at: string
+          error: string | null
+          event_id: string
+          id: string
+          lead_id: string | null
+          name: string
+          organization_id: string
+          payload: Json
+          platform: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          event_id: string
+          id?: string
+          lead_id?: string | null
+          name: string
+          organization_id: string
+          payload?: Json
+          platform?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          event_id?: string
+          id?: string
+          lead_id?: string | null
+          name?: string
+          organization_id?: string
+          payload?: Json
+          platform?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      integrations: {
+        Row: {
+          config: Json
+          created_at: string
+          id: string
+          is_active: boolean
+          organization_id: string
+          provider: string
+          updated_at: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          organization_id: string
+          provider: string
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          organization_id?: string
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integrations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leads: {
         Row: {
+          ad: string | null
+          adset: string | null
           classification: string | null
           company: string | null
           created_at: string
@@ -75,6 +438,7 @@ export type Database = {
           instagram: string | null
           is_demo: boolean
           landing_page: string | null
+          loss_notes: string | null
           loss_reason_id: string | null
           meeting_at: string | null
           name: string
@@ -83,6 +447,7 @@ export type Database = {
           organization_id: string
           owner_id: string | null
           pipeline_id: string | null
+          probability: number | null
           qualified_at: string | null
           quiz_id: string | null
           referrer: string | null
@@ -101,6 +466,8 @@ export type Database = {
           whatsapp: string | null
         }
         Insert: {
+          ad?: string | null
+          adset?: string | null
           classification?: string | null
           company?: string | null
           created_at?: string
@@ -112,6 +479,7 @@ export type Database = {
           instagram?: string | null
           is_demo?: boolean
           landing_page?: string | null
+          loss_notes?: string | null
           loss_reason_id?: string | null
           meeting_at?: string | null
           name: string
@@ -120,6 +488,7 @@ export type Database = {
           organization_id: string
           owner_id?: string | null
           pipeline_id?: string | null
+          probability?: number | null
           qualified_at?: string | null
           quiz_id?: string | null
           referrer?: string | null
@@ -138,6 +507,8 @@ export type Database = {
           whatsapp?: string | null
         }
         Update: {
+          ad?: string | null
+          adset?: string | null
           classification?: string | null
           company?: string | null
           created_at?: string
@@ -149,6 +520,7 @@ export type Database = {
           instagram?: string | null
           is_demo?: boolean
           landing_page?: string | null
+          loss_notes?: string | null
           loss_reason_id?: string | null
           meeting_at?: string | null
           name?: string
@@ -157,6 +529,7 @@ export type Database = {
           organization_id?: string
           owner_id?: string | null
           pipeline_id?: string | null
+          probability?: number | null
           qualified_at?: string | null
           quiz_id?: string | null
           referrer?: string | null
@@ -234,6 +607,57 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "loss_reasons_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          lead_id: string | null
+          organization_id: string
+          read_at: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          organization_id: string
+          read_at?: string | null
+          title: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          organization_id?: string
+          read_at?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -370,6 +794,60 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposals: {
+        Row: {
+          created_at: string
+          id: string
+          lead_id: string
+          notes: string | null
+          organization_id: string
+          probability: number | null
+          sent_at: string
+          service: string | null
+          status: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lead_id: string
+          notes?: string | null
+          organization_id: string
+          probability?: number | null
+          sent_at?: string
+          service?: string | null
+          status?: string
+          value?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lead_id?: string
+          notes?: string | null
+          organization_id?: string
+          probability?: number | null
+          sent_at?: string
+          service?: string | null
+          status?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposals_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposals_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -586,6 +1064,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "quizzes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reminder_rules: {
+        Row: {
+          calendar_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          message: string | null
+          mode: string
+          offset_minutes: number
+          organization_id: string
+        }
+        Insert: {
+          calendar_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          message?: string | null
+          mode?: string
+          offset_minutes: number
+          organization_id: string
+        }
+        Update: {
+          calendar_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          message?: string | null
+          mode?: string
+          offset_minutes?: number
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_rules_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "calendars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminder_rules_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
