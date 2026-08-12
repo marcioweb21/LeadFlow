@@ -135,10 +135,10 @@ function PublicQuizPage() {
 
   if (sent) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-        <div className="card-soft max-w-md p-8 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
-          <h1 className="mt-4 text-lg font-semibold">Respostas enviadas</h1>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="w-full max-w-xl rounded-2xl bg-card p-10 text-center shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)]">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-quiz" />
+          <h1 className="mt-4 text-2xl font-normal">Respostas enviadas</h1>
           <p className="mt-2 text-sm text-muted-foreground">{thankYou}</p>
         </div>
       </div>
@@ -157,30 +157,23 @@ function PublicQuizPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
-      <div className="w-full max-w-xl">
-        <div className="mb-6">
-          <h1 className="text-xl font-semibold">{data.quiz.name as string}</h1>
-          {data.quiz.description && <p className="mt-1 text-sm text-muted-foreground">{data.quiz.description as string}</p>}
-          <div className="mt-4 h-1.5 rounded-full bg-border">
-            <div className="h-1.5 rounded-full bg-primary transition-all" style={{ width: `${((step + 1) / Math.max(totalSteps, 1)) * 100}%` }} />
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">Passo {step + 1} de {totalSteps}</p>
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-2xl">
+        <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+          <div className="h-full bg-quiz transition-all" style={{ width: `${((step + 1) / Math.max(totalSteps, 1)) * 100}%` }} />
         </div>
 
-        <div className="card-soft space-y-5 p-6 sm:p-8">
+        <div className="mt-3 rounded-2xl bg-card px-7 py-10 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)] sm:px-12 sm:py-14">
           {current ? (
             <>
-              <div>
-                <p className="text-lg font-semibold leading-snug">
-                  {current.label}
-                  {current.required && <span className="text-destructive"> *</span>}
-                </p>
-                {current.description && <p className="mt-1 text-sm text-muted-foreground">{current.description}</p>}
-              </div>
+              <h1 className="text-2xl font-normal leading-snug tracking-tight sm:text-[26px]">
+                {current.label}
+                {current.required && <span className="text-destructive">*</span>}
+              </h1>
+              {current.description && <p className="mt-2 text-sm text-muted-foreground">{current.description}</p>}
 
               {(current.type === "single" || current.type === "multiple") && (
-                <div className="space-y-2.5">
+                <div className="mt-7 space-y-2.5">
                   {current.options.map((o, i) => {
                     const selected = answers[current.id]?.value === o.label;
                     return (
@@ -188,14 +181,16 @@ function PublicQuizPage() {
                         key={o.id}
                         onClick={() => setAnswer(current, o.label)}
                         className={cn(
-                          "flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition-all",
-                          selected ? "border-primary bg-primary/5 font-medium shadow-sm" : "border-border hover:border-primary/40 hover:bg-muted",
+                          "flex w-full items-center gap-3 rounded-lg border px-3.5 py-3 text-left text-sm transition-all",
+                          selected
+                            ? "border-quiz bg-quiz-soft/40 text-foreground"
+                            : "border-border hover:border-quiz/50 hover:bg-quiz-soft/20",
                         )}
                       >
                         <span
                           className={cn(
-                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border text-xs font-semibold",
-                            selected ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground",
+                            "flex h-6 w-6 shrink-0 items-center justify-center rounded border text-[11px] font-semibold",
+                            selected ? "border-quiz bg-quiz text-quiz-foreground" : "border-border text-muted-foreground",
                           )}
                         >
                           {LETTERS[i] ?? i + 1}
@@ -208,9 +203,9 @@ function PublicQuizPage() {
               )}
 
               {["text", "email", "phone", "number"].includes(current.type) && (
-                <Input
+                <input
                   autoFocus
-                  className="h-12 text-base"
+                  className="mt-8 w-full border-0 border-b border-quiz-line bg-transparent pb-2 text-lg outline-none placeholder:text-muted-foreground/60 focus:border-quiz"
                   type={current.type === "number" ? "number" : current.type === "email" ? "email" : "text"}
                   placeholder={current.placeholder ?? ""}
                   value={(answers[current.id]?.value as string) ?? ""}
@@ -222,6 +217,7 @@ function PublicQuizPage() {
               {current.type === "textarea" && (
                 <Textarea
                   rows={4}
+                  className="mt-8 rounded-lg border-quiz-line/60 text-base"
                   placeholder={current.placeholder ?? ""}
                   value={(answers[current.id]?.value as string) ?? ""}
                   onChange={(e) => setAnswer(current, e.target.value)}
@@ -232,21 +228,29 @@ function PublicQuizPage() {
             <p className="text-sm text-muted-foreground">Este quiz ainda não possui perguntas.</p>
           )}
 
-          <div className="flex items-center gap-2 pt-1">
-            {step > 0 && (
-              <Button variant="outline" onClick={() => setStep((s) => s - 1)}>
-                Voltar
-              </Button>
-            )}
-            <Button className="flex-1 h-11" disabled={!canAdvance() || mutation.isPending} onClick={advance}>
+          <div className="mt-9 flex items-center gap-3">
+            <button
+              disabled={!canAdvance() || mutation.isPending}
+              onClick={advance}
+              className="rounded-full bg-quiz px-8 py-3 text-sm font-semibold text-quiz-foreground shadow-[0_6px_16px_rgba(59,90,246,0.28)] transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
               {mutation.isPending ? "Enviando…" : isLast ? "Finalizar" : "Continuar"}
-            </Button>
+            </button>
+            {step > 0 && (
+              <button onClick={() => setStep((s) => s - 1)} className="text-sm text-muted-foreground hover:text-foreground">
+                Voltar
+              </button>
+            )}
           </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            pressione <span className="rounded border border-border px-1 py-0.5 font-mono text-[10px]">Enter ↵</span>
+          </p>
         </div>
       </div>
     </div>
   );
 }
+
 
 /* ------------------------- Etapa de agendamento ------------------------- */
 
