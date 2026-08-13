@@ -81,6 +81,13 @@ export const moveLeadStage = createServerFn({ method: "POST" })
     const { data: stage } = await supabase.from("pipeline_stages").select("id, key, name").eq("id", data.stageId).maybeSingle();
     if (!stage) throw new Error("Etapa inválida");
 
+    // Histórico: etapa anterior → nova etapa, com responsável e data/hora.
+    const { data: leadBefore } = await supabase.from("leads").select("stage_id").eq("id", data.leadId).maybeSingle();
+    const { data: previousStage } = leadBefore?.stage_id
+      ? await supabase.from("pipeline_stages").select("key, name").eq("id", leadBefore.stage_id).maybeSingle()
+      : { data: null };
+    if (leadBefore?.stage_id === stage.id) return { ok: true, unchanged: true };
+
     const auto = stageAutomation(stage.key);
     const patch: Record<string, unknown> = {
       stage_id: stage.id,
@@ -107,7 +114,15 @@ export const moveLeadStage = createServerFn({ method: "POST" })
       lead_id: data.leadId,
       actor_id: userId,
       type: "stage_changed",
-      title: `Etapa alterada para ${stage.name}`,
+      title: `${previousStage?.name ?? "Sem etapa"} → ${stage.name}`,
+      description: JSON.stringify({
+        from_stage: previousStage?.key ?? null,
+        from_stage_name: previousStage?.name ?? null,
+        to_stage: stage.key,
+        to_stage_name: stage.name,
+        changed_at: new Date().toISOString(),
+        actor_id: userId,
+      }),
     });
 
     if (auto?.taskTitle) {
