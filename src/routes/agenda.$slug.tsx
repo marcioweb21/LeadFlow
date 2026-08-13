@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { useMetaPixel } from "@/hooks/use-pixel";
+import { collectTracking, newEventId, trackPixel } from "@/lib/tracking";
 
 export const Route = createFileRoute("/agenda/$slug")({
   head: () => ({
@@ -35,6 +37,7 @@ function PublicBookingPage() {
   const [saving, setSaving] = useState(false);
 
   const { data, isLoading, refetch } = useQuery({ queryKey: ["public-calendar", slug], queryFn: () => fetchCalendar({ data: { slug } }) });
+  useMetaPixel(data?.metaPixelId);
 
   const grouped = useMemo(() => {
     const map = new Map<string, { start: string }[]>();
@@ -47,21 +50,18 @@ function PublicBookingPage() {
 
   const tracking = () => {
     if (typeof window === "undefined") return {};
-    const params = new URLSearchParams(window.location.search);
-    const out: Record<string, string> = { landing_page: window.location.href };
-    for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "ttclid"]) {
-      const value = params.get(key);
-      if (value) out[key] = value;
-    }
-    if (document.referrer) out["referrer"] = document.referrer;
-    return out;
+    return { ...collectTracking(), landing_page: window.location.href };
   };
 
   const submit = () => {
     if (!slot) return;
     setSaving(true);
     book({ data: { slug, startsAt: slot, contact: form, tracking: tracking() } })
-      .then((res) => setDone(res.startsAt))
+      .then((res) => {
+        setDone(res.startsAt);
+        // Schedule apenas após o agendamento ser confirmado no banco.
+        trackPixel("Schedule", { content_name: data?.calendar?.name ?? "Agenda" }, { eventId: newEventId("schedule") });
+      })
       .catch((e: Error) => {
         toast.error(e.message);
         refetch();

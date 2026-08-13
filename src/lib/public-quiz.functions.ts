@@ -24,7 +24,7 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
     const supabase = publicClient();
     const { data: quiz } = await supabase
       .from("quizzes")
-      .select("id, name, description, slug, settings, score_ranges")
+      .select("id, name, description, slug, settings, score_ranges, organization_id")
       .eq("slug", data.slug)
       .eq("status", "published")
       .maybeSingle();
@@ -51,8 +51,12 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
     const { data: options } = ids.length
       ? await supabase.from("quiz_options").select("id, question_id, label, value, score, position").in("question_id", ids).order("position")
       : { data: [] as any[] };
+    const { getPublicPixelId } = await import("@/lib/meta.server");
+    const metaPixelId = await getPublicPixelId(quiz.organization_id as string);
+
     return {
       quiz,
+      metaPixelId,
       schedulingCalendar,
       schedulingTitle: scheduling?.title ?? "Escolha uma data e horário",
       schedulingSubtitle: scheduling?.subtitle ?? "Selecione o melhor momento para a sua reunião.",
@@ -77,6 +81,7 @@ export const submitQuiz = createServerFn({ method: "POST" })
           instagram: z.string().max(80).optional(),
         }),
         tracking: z.record(z.string().max(500)).default({}),
+        eventId: z.string().max(120).optional(),
       })
       .parse(input),
   )
@@ -207,9 +212,30 @@ export const submitQuiz = createServerFn({ method: "POST" })
       });
     }
 
+    // Conversions API com o MESMO event_id usado pelo Pixel do navegador (deduplicação).
+    const eventId = data.eventId ?? `lead-${submission?.id ?? leadId}`;
+    if (data.eventId) {
+      const { sendMetaCapiEvent } = await import("@/lib/meta.server");
+      await sendMetaCapiEvent({
+        orgId,
+        eventName: "Lead",
+        eventId,
+        eventSourceUrl: t["landing_page"] ?? null,
+        user: {
+          email: data.contact.email ?? null,
+          phone: data.contact.whatsapp ?? null,
+          name: data.contact.name,
+          fbp: t["fbp"] ?? null,
+          fbc: t["fbc"] ?? null,
+        },
+        custom: { content_name: "Quiz", score, classification },
+      });
+    }
+
     const settings = (quiz.settings ?? {}) as { resultTitle?: string; resultText?: string };
     return {
       ok: true,
+      eventId,
       score,
       classification,
       submissionId: submission?.id ?? null,

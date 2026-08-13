@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -9,6 +9,8 @@ import { getPublicCalendar } from "@/lib/scheduling.functions";
 import { Textarea } from "@/components/ui/textarea";
 
 import { cn } from "@/lib/utils";
+import { useMetaPixel, useOnceTracker } from "@/hooks/use-pixel";
+import { browserIds, collectTracking, newEventId, trackPixel } from "@/lib/tracking";
 import { RichTextView } from "@/components/rich-text-view";
 
 export const Route = createFileRoute("/q/$slug")({
@@ -71,6 +73,13 @@ function PublicQuizPage() {
   const [answers, setAnswers] = useState<Record<string, { label: string; value: unknown }>>({});
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  useMetaPixel(data.metaPixelId);
+  const once = useOnceTracker();
+  const leadEventId = useRef<string | null>(null);
+
+  /** ViewContent no primeiro contato real com o quiz (uma única vez). */
+  const markStarted = () =>
+    once("view-content", () => trackPixel("ViewContent", { content_name: data.quiz.name as string, content_type: "quiz" }));
 
   const questions = data.questions as {
     id: string;
@@ -108,31 +117,40 @@ function PublicQuizPage() {
 
   const mutation = useMutation({
     mutationFn: () => {
-      const params = new URLSearchParams(window.location.search);
-      const tracking: Record<string, string> = { landing_page: window.location.href };
-      ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "ttclid"].forEach((k) => {
-        const v = params.get(k);
-        if (v) tracking[k] = v;
-      });
-      if (document.referrer) tracking["referrer"] = document.referrer;
+      // UTMs preservadas desde a landing page (primeiro toque vence).
+      const tracking: Record<string, string> = { ...collectTracking(), landing_page: window.location.href };
+      const ids = browserIds();
+      if (ids.fbp) tracking["fbp"] = ids.fbp;
+      if (ids.fbc) tracking["fbc"] = ids.fbc;
+      leadEventId.current = leadEventId.current ?? newEventId("lead");
       return submit({
         data: {
           quizId: data.quiz.id as string,
           answers: Object.entries(answers).map(([questionId, a]) => ({ questionId, label: a.label, value: a.value })),
           contact: contactFrom(),
           tracking,
+          eventId: leadEventId.current,
         },
       });
     },
     onSuccess: (res) => {
       setSubmissionId(res.submissionId ?? null);
       setSent(true);
+      // Lead somente após o lead ser salvo com sucesso no banco, uma única vez.
+      once("lead", () =>
+        trackPixel(
+          "Lead",
+          { content_name: data.quiz.name as string, content_category: res.classification },
+          { eventId: res.eventId ?? leadEventId.current ?? undefined },
+        ),
+      );
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const setAnswer = (question: (typeof questions)[number], label: string) =>
-    setAnswers((a) => ({ ...a, [question.id]: { label: question.label, value: `${label}` } }));
+  const setAnswer = (question: (typeof questions)[number], label: string) => (
+    markStarted(),
+    setAnswers((a) => ({ ...a, [question.id]: { label: question.label, value: `${label}` } })));
 
   const thankYou = ((data.quiz.settings ?? {}) as Record<string, any>)["thankYou"] ?? "Obrigado! Em breve entraremos em contato.";
 
@@ -168,6 +186,8 @@ function PublicQuizPage() {
 
   const advance = () => {
     if (!canAdvance()) return;
+    markStarted();
+    if (mutation.isPending) return;
     if (isLast) mutation.mutate();
     else setStep((s) => s + 1);
   };

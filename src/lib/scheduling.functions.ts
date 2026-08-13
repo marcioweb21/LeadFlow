@@ -340,7 +340,11 @@ export const getPublicCalendar = createServerFn({ method: "GET" })
     const { data: org } = await supabaseAdmin.from("organizations").select("name").eq("id", calendar.organization_id).maybeSingle();
     const { computeSlots } = await import("@/lib/scheduling.server");
     const slots = await computeSlots(calendar.id, 21);
+    const { getPublicPixelId } = await import("@/lib/meta.server");
+    const metaPixelId = await getPublicPixelId(calendar.organization_id);
+
     return {
+      metaPixelId,
       calendar: {
         id: calendar.id,
         name: calendar.name,

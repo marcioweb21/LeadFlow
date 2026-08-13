@@ -6,6 +6,7 @@ import { Loader2, MessageCircle } from "lucide-react";
 import { startConversationForLead } from "@/lib/whatsapp.functions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { trackPixel } from "@/lib/tracking";
 
 export function WhatsappButton({
   leadId,
@@ -30,6 +31,8 @@ export function WhatsappButton({
     e.preventDefault();
     e.stopPropagation();
     setBusy(true);
+    // Contact apenas em clique real do usuário.
+    trackPixel("Contact", { content_name: "WhatsApp" });
     try {
       const res = await start({ data: { leadId } });
       navigate({ to: "/conversas", search: { c: res.conversationId } });
