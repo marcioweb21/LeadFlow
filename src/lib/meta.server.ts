@@ -60,15 +60,22 @@ async function sha256(value: string) {
  */
 export async function sendMetaCapiEvent(params: {
   orgId: string;
-  eventName: "Lead" | "Contact" | "Schedule" | "ViewContent" | "PageView";
+  eventName: "Lead" | "Contact" | "Schedule" | "ViewContent" | "PageView" | "Purchase";
   eventId: string;
+  /** Pixel específico do funil; se ausente, usa o Pixel Global. */
+  pixelId?: string | null;
   eventSourceUrl?: string | null;
   clientIp?: string | null;
   userAgent?: string | null;
+  actionSource?: "website" | "system_generated";
+  /** Valor monetário real da conversão (nunca inventar valor). */
+  value?: number | null;
+  currency?: string | null;
   user?: { email?: string | null; phone?: string | null; name?: string | null; fbp?: string | null; fbc?: string | null };
   custom?: Record<string, unknown>;
 }): Promise<{ sent: boolean; error?: string }> {
-  const { pixelId, accessToken, testEventCode } = await getMetaConfig(params.orgId);
+  const { pixelId: globalPixel, accessToken, testEventCode } = await getMetaConfig(params.orgId);
+  const pixelId = (params.pixelId ?? "").trim() || globalPixel;
   if (!pixelId || !accessToken) return { sent: false, error: "meta_not_configured" };
 
   const user_data: Record<string, unknown> = {};
@@ -80,20 +87,27 @@ export async function sendMetaCapiEvent(params: {
   if (params.clientIp) user_data["client_ip_address"] = params.clientIp;
   if (params.userAgent) user_data["client_user_agent"] = params.userAgent;
 
+  const custom_data: Record<string, unknown> = { ...(params.custom ?? {}) };
+  if (typeof params.value === "number" && Number.isFinite(params.value) && params.value > 0) {
+    custom_data["value"] = params.value;
+    custom_data["currency"] = params.currency ?? "BRL";
+  }
+
   const body: Record<string, unknown> = {
     data: [
       {
         event_name: params.eventName,
         event_time: Math.floor(Date.now() / 1000),
         event_id: params.eventId,
-        action_source: "website",
+        action_source: params.actionSource ?? "website",
         event_source_url: params.eventSourceUrl ?? undefined,
         user_data,
-        custom_data: params.custom ?? {},
+        custom_data,
       },
     ],
   };
   if (testEventCode) body["test_event_code"] = testEventCode;
+
 
   try {
     const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${pixelId}/events?access_token=${encodeURIComponent(accessToken)}`, {
