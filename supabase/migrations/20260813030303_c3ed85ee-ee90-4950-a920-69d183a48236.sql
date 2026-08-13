@@ -1,0 +1,1 @@
+DELETE FROM public.leads WHERE id = '1d658226-1b35-492f-b761-e276165dddcd';
