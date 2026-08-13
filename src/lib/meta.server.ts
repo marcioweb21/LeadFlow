@@ -31,6 +31,21 @@ export async function getPublicPixelId(orgId: string): Promise<string | null> {
   return (await getMetaConfig(orgId)).pixelId;
 }
 
+/**
+ * Resolve o Pixel de uma página pública seguindo a prioridade:
+ * 1) Pixel específico do funil  2) Pixel Global  3) nenhum.
+ * Nunca retorna dois pixels — a página carrega um único fbq('init').
+ */
+export async function resolvePixelId(
+  orgId: string,
+  funnel?: { pixel_mode?: string | null; pixel_id?: string | null } | null,
+): Promise<string | null> {
+  const own = (funnel?.pixel_id ?? "").trim();
+  if (funnel?.pixel_mode === "custom" && own) return own;
+  return getPublicPixelId(orgId);
+}
+
+
 async function sha256(value: string) {
   const bytes = new TextEncoder().encode(value.trim().toLowerCase());
   const digest = await crypto.subtle.digest("SHA-256", bytes);
