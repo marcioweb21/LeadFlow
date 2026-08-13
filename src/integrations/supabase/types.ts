@@ -331,6 +331,155 @@ export type Database = {
           },
         ]
       }
+      conversions: {
+        Row: {
+          created_at: string
+          currency: string
+          fbclid: string | null
+          funnel_id: string | null
+          funnel_name: string | null
+          id: string
+          lead_id: string
+          meta_sent_at: string | null
+          meta_status: string | null
+          occurred_at: string
+          organization_id: string
+          owner_id: string | null
+          pipeline_id: string | null
+          pixel_id: string | null
+          previous_stage_id: string | null
+          quiz_id: string | null
+          revert_reason: string | null
+          revert_stage_id: string | null
+          reverted_at: string | null
+          segment: string | null
+          source: string | null
+          stage_id: string | null
+          status: string
+          updated_at: string
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+          value: number | null
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          fbclid?: string | null
+          funnel_id?: string | null
+          funnel_name?: string | null
+          id?: string
+          lead_id: string
+          meta_sent_at?: string | null
+          meta_status?: string | null
+          occurred_at?: string
+          organization_id: string
+          owner_id?: string | null
+          pipeline_id?: string | null
+          pixel_id?: string | null
+          previous_stage_id?: string | null
+          quiz_id?: string | null
+          revert_reason?: string | null
+          revert_stage_id?: string | null
+          reverted_at?: string | null
+          segment?: string | null
+          source?: string | null
+          stage_id?: string | null
+          status?: string
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+          value?: number | null
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          fbclid?: string | null
+          funnel_id?: string | null
+          funnel_name?: string | null
+          id?: string
+          lead_id?: string
+          meta_sent_at?: string | null
+          meta_status?: string | null
+          occurred_at?: string
+          organization_id?: string
+          owner_id?: string | null
+          pipeline_id?: string | null
+          pixel_id?: string | null
+          previous_stage_id?: string | null
+          quiz_id?: string | null
+          revert_reason?: string | null
+          revert_stage_id?: string | null
+          reverted_at?: string | null
+          segment?: string | null
+          source?: string | null
+          stage_id?: string | null
+          status?: string
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversions_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversions_pipeline_id_fkey"
+            columns: ["pipeline_id"]
+            isOneToOne: false
+            referencedRelation: "pipelines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversions_previous_stage_id_fkey"
+            columns: ["previous_stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversions_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversions_revert_stage_id_fkey"
+            columns: ["revert_stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversions_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           created_at: string
@@ -433,6 +582,9 @@ export type Database = {
           deal_value: number | null
           email: string | null
           fbclid: string | null
+          first_conversion_at: string | null
+          funnel_id: string | null
+          funnel_name: string | null
           gclid: string | null
           id: string
           instagram: string | null
@@ -448,12 +600,14 @@ export type Database = {
           owner_id: string | null
           phone_normalized: string | null
           pipeline_id: string | null
+          pixel_id: string | null
           probability: number | null
           qualified_at: string | null
           quiz_id: string | null
           referrer: string | null
           scheduled_at: string | null
           score: number
+          segment: string | null
           source: string | null
           stage_id: string | null
           status: string
@@ -475,6 +629,9 @@ export type Database = {
           deal_value?: number | null
           email?: string | null
           fbclid?: string | null
+          first_conversion_at?: string | null
+          funnel_id?: string | null
+          funnel_name?: string | null
           gclid?: string | null
           id?: string
           instagram?: string | null
@@ -490,12 +647,14 @@ export type Database = {
           owner_id?: string | null
           phone_normalized?: string | null
           pipeline_id?: string | null
+          pixel_id?: string | null
           probability?: number | null
           qualified_at?: string | null
           quiz_id?: string | null
           referrer?: string | null
           scheduled_at?: string | null
           score?: number
+          segment?: string | null
           source?: string | null
           stage_id?: string | null
           status?: string
@@ -517,6 +676,9 @@ export type Database = {
           deal_value?: number | null
           email?: string | null
           fbclid?: string | null
+          first_conversion_at?: string | null
+          funnel_id?: string | null
+          funnel_name?: string | null
           gclid?: string | null
           id?: string
           instagram?: string | null
@@ -532,12 +694,14 @@ export type Database = {
           owner_id?: string | null
           phone_normalized?: string | null
           pipeline_id?: string | null
+          pixel_id?: string | null
           probability?: number | null
           qualified_at?: string | null
           quiz_id?: string | null
           referrer?: string | null
           scheduled_at?: string | null
           score?: number
+          segment?: string | null
           source?: string | null
           stage_id?: string | null
           status?: string
@@ -699,6 +863,7 @@ export type Database = {
           organization_id: string
           pipeline_id: string
           position: number
+          stage_type: string
         }
         Insert: {
           color?: string
@@ -709,6 +874,7 @@ export type Database = {
           organization_id: string
           pipeline_id: string
           position?: number
+          stage_type?: string
         }
         Update: {
           color?: string
@@ -719,6 +885,7 @@ export type Database = {
           organization_id?: string
           pipeline_id?: string
           position?: number
+          stage_type?: string
         }
         Relationships: [
           {
@@ -1032,7 +1199,10 @@ export type Database = {
           is_demo: boolean
           name: string
           organization_id: string
+          pixel_id: string | null
+          pixel_mode: string
           score_ranges: Json
+          segment: string | null
           settings: Json
           slug: string
           status: Database["public"]["Enums"]["quiz_status"]
@@ -1045,7 +1215,10 @@ export type Database = {
           is_demo?: boolean
           name: string
           organization_id: string
+          pixel_id?: string | null
+          pixel_mode?: string
           score_ranges?: Json
+          segment?: string | null
           settings?: Json
           slug: string
           status?: Database["public"]["Enums"]["quiz_status"]
@@ -1058,7 +1231,10 @@ export type Database = {
           is_demo?: boolean
           name?: string
           organization_id?: string
+          pixel_id?: string | null
+          pixel_mode?: string
           score_ranges?: Json
+          segment?: string | null
           settings?: Json
           slug?: string
           status?: Database["public"]["Enums"]["quiz_status"]
@@ -1115,6 +1291,38 @@ export type Database = {
           },
           {
             foreignKeyName: "reminder_rules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      segments: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "segments_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
