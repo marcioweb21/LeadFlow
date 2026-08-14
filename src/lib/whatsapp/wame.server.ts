@@ -243,7 +243,7 @@ export class WameProvider implements WhatsAppProvider {
     const data = await this.call(`/chat?id=${encodeURIComponent(jid)}&page=1&limit=${amount}`);
     const rows: any[] = Array.isArray(data?.data) ? data.data : [];
     return rows
-      .map((raw) => {
+      .map((raw): ProviderIncomingMessage | null => {
         // formato Baileys retornado pela listagem de mensagens do chat
         const message = raw?.message ?? {};
         const text =
@@ -284,7 +284,7 @@ export class WameProvider implements WhatsAppProvider {
           timestamp: raw?.messageTimestamp
             ? new Date(Number(raw.messageTimestamp) * 1000).toISOString()
             : new Date().toISOString(),
-        } satisfies ProviderIncomingMessage;
+        };
       })
       .filter((m): m is ProviderIncomingMessage => Boolean(m));
   }
