@@ -24,7 +24,7 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
     const supabase = publicClient();
     const { data: quiz } = await supabase
       .from("quizzes")
-      .select("id, name, description, slug, settings, score_ranges, organization_id")
+      .select("id, name, description, slug, settings, score_ranges, organization_id, segment, pixel_mode, pixel_id")
       .eq("slug", data.slug)
       .eq("status", "published")
       .maybeSingle();
@@ -51,8 +51,11 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
     const { data: options } = ids.length
       ? await supabase.from("quiz_options").select("id, question_id, label, value, score, position").in("question_id", ids).order("position")
       : { data: [] as any[] };
-    const { getPublicPixelId } = await import("@/lib/meta.server");
-    const metaPixelId = await getPublicPixelId(quiz.organization_id as string);
+    const { resolvePixelId } = await import("@/lib/meta.server");
+    const metaPixelId = await resolvePixelId(quiz.organization_id as string, {
+      pixel_mode: (quiz as any).pixel_mode,
+      pixel_id: (quiz as any).pixel_id,
+    });
 
     return {
       quiz,
@@ -82,6 +85,8 @@ export const submitQuiz = createServerFn({ method: "POST" })
         }),
         tracking: z.record(z.string().max(500)).default({}),
         eventId: z.string().max(120).optional(),
+        sessionId: z.string().max(80).optional(),
+        firstTouch: z.record(z.string().max(500)).default({}),
       })
       .parse(input),
   )
@@ -90,7 +95,7 @@ export const submitQuiz = createServerFn({ method: "POST" })
 
     const { data: quiz } = await supabaseAdmin
       .from("quizzes")
-      .select("id, organization_id, score_ranges, settings, status")
+      .select("id, name, organization_id, score_ranges, settings, status, segment, pixel_mode, pixel_id")
       .eq("id", data.quizId)
       .maybeSingle();
     if (!quiz || quiz.status !== "published") throw new Error("Quiz indisponível");
@@ -173,10 +178,23 @@ export const submitQuiz = createServerFn({ method: "POST" })
       ttclid: t["ttclid"] ?? null,
       referrer: t["referrer"] ?? null,
       landing_page: t["landing_page"] ?? null,
+      segment: (quiz as any).segment ?? null,
+      funnel_id: quiz.id,
+      funnel_name: (quiz as any).name ?? null,
+      pixel_id: (quiz as any).pixel_mode === "custom" ? ((quiz as any).pixel_id ?? null) : null,
+      session_id: data.sessionId ?? null,
+      first_touch_utm_source: data.firstTouch["first_touch_utm_source"] ?? t["utm_source"] ?? null,
+      first_touch_utm_medium: data.firstTouch["first_touch_utm_medium"] ?? t["utm_medium"] ?? null,
+      first_touch_utm_campaign: data.firstTouch["first_touch_utm_campaign"] ?? t["utm_campaign"] ?? null,
+      first_touch_utm_content: data.firstTouch["first_touch_utm_content"] ?? t["utm_content"] ?? null,
+      first_touch_utm_term: data.firstTouch["first_touch_utm_term"] ?? t["utm_term"] ?? null,
     };
 
     if (leadId) {
-      await supabaseAdmin.from("leads").update(leadPayload as never).eq("id", leadId);
+      // Lead já existente: preserva a primeira origem registrada.
+      const { first_touch_utm_source, first_touch_utm_medium, first_touch_utm_campaign, first_touch_utm_content, first_touch_utm_term, ...update } =
+        leadPayload;
+      await supabaseAdmin.from("leads").update(update as never).eq("id", leadId);
     } else {
       const { data: created, error } = await supabaseAdmin.from("leads").insert(leadPayload).select("id").single();
       if (error) throw new Error(error.message);
@@ -212,6 +230,31 @@ export const submitQuiz = createServerFn({ method: "POST" })
       });
     }
 
+    // Evento FormSubmit (analytics do formulário) — jornada anônima + vínculo com o lead.
+    if (data.sessionId) {
+      const { recordFormEvents } = await import("@/lib/form-analytics.server");
+      await recordFormEvents([
+        {
+          organization_id: orgId,
+          form_id: quiz.id,
+          session_id: data.sessionId,
+          lead_id: leadId,
+          event_name: "FormSubmit",
+          form_name: (quiz as any).name ?? null,
+          segment: (quiz as any).segment ?? null,
+          utm_source: t["utm_source"] ?? null,
+          utm_medium: t["utm_medium"] ?? null,
+          utm_campaign: t["utm_campaign"] ?? null,
+          utm_content: t["utm_content"] ?? null,
+          utm_term: t["utm_term"] ?? null,
+          fbclid: t["fbclid"] ?? null,
+          landing_page: t["landing_page"] ?? null,
+          referrer: t["referrer"] ?? null,
+          metadata: { score, classification, submission_id: submission?.id ?? null },
+        },
+      ]);
+    }
+
     // Conversions API com o MESMO event_id usado pelo Pixel do navegador (deduplicação).
     const eventId = data.eventId ?? `lead-${submission?.id ?? leadId}`;
     if (data.eventId) {
@@ -220,6 +263,7 @@ export const submitQuiz = createServerFn({ method: "POST" })
         orgId,
         eventName: "Lead",
         eventId,
+        pixelId: (quiz as any).pixel_mode === "custom" ? ((quiz as any).pixel_id ?? null) : null,
         eventSourceUrl: t["landing_page"] ?? null,
         user: {
           email: data.contact.email ?? null,

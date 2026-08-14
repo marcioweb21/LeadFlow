@@ -5,7 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ArrowLeft, ExternalLink, GripVertical, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { getQuiz, saveQuiz, setQuizStatus } from "@/lib/quiz.functions";
+import { getQuiz, saveQuiz, setQuizStatus, listSegments } from "@/lib/quiz.functions";
+import { FormAnalyticsPanel } from "@/components/form-analytics-panel";
+import { FormLeadsPanel } from "@/components/form-leads-panel";
 import { listCalendars } from "@/lib/scheduling.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -75,6 +77,10 @@ function QuizEditor() {
   const [thankYou, setThankYou] = useState("");
   const [ranges, setRanges] = useState<{ label: string; min: number; max: number }[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [tab, setTab] = useState<"editor" | "analytics" | "leads">("editor");
+  const [segment, setSegment] = useState("");
+  const [pixelMode, setPixelMode] = useState<"global" | "custom">("global");
+  const [pixelId, setPixelId] = useState("");
   const [scheduling, setScheduling] = useState<{ enabled: boolean; calendarId: string; title: string; subtitle: string }>({
     enabled: false,
     calendarId: "",
@@ -82,6 +88,8 @@ function QuizEditor() {
     subtitle: "Selecione o melhor momento para a sua reunião.",
   });
 
+  const fetchSegments = useServerFn(listSegments);
+  const { data: segments } = useQuery({ queryKey: ["segments"], queryFn: () => fetchSegments() });
   const fetchCalendars = useServerFn(listCalendars);
   const { data: calendars } = useQuery({ queryKey: ["calendars"], queryFn: () => fetchCalendars() });
 
@@ -99,6 +107,9 @@ function QuizEditor() {
       title: sch.title ?? "Escolha uma data e horário",
       subtitle: sch.subtitle ?? "Selecione o melhor momento para a sua reunião.",
     });
+    setSegment(((data.quiz as any).segment as string) ?? "");
+    setPixelMode((((data.quiz as any).pixel_mode as string) === "custom" ? "custom" : "global"));
+    setPixelId(((data.quiz as any).pixel_id as string) ?? "");
     setRanges((data.quiz.score_ranges as { label: string; min: number; max: number }[]) ?? []);
     setQuestions(
       data.questions.map((q, i) => ({
@@ -133,6 +144,9 @@ function QuizEditor() {
               subtitle: scheduling.subtitle,
             },
           },
+          segment: segment || null,
+          pixelMode,
+          pixelId: pixelId || null,
           scoreRanges: ranges,
           questions: questions.map((q, i) => ({
             ...q,
@@ -188,7 +202,25 @@ function QuizEditor() {
         <ArrowLeft className="h-4 w-4" /> Voltar para quizzes
       </Link>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="mb-5 flex gap-1 border-b border-border">
+        {([["editor", "Editor"], ["analytics", "Analytics"], ["leads", "Leads"]] as const).map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={cn(
+              "-mb-px border-b-2 px-4 py-2 text-sm font-medium",
+              tab === key ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "analytics" && <FormAnalyticsPanel formId={quizId} />}
+      {tab === "leads" && <FormLeadsPanel formId={quizId} />}
+
+      <div className={cn("grid gap-6 lg:grid-cols-3", tab !== "editor" && "hidden")}>
         <div className="space-y-4 lg:col-span-2">
           {questions.map((q, index) => (
             <div key={index} className="card-soft p-4">
@@ -479,6 +511,39 @@ function QuizEditor() {
             )}
           </div>
 
+
+          <div className="card-soft space-y-3 p-4">
+            <p className="text-sm font-semibold">Rastreamento</p>
+            <div className="space-y-1.5">
+              <Label>Segmento do funil</Label>
+              <Input list="segment-options" value={segment} placeholder="Ex.: Estética, Imobiliária" onChange={(e) => setSegment(e.target.value)} />
+              <datalist id="segment-options">
+                {(segments ?? []).map((s: any) => (
+                  <option key={s.id} value={s.name} />
+                ))}
+              </datalist>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Meta Pixel</Label>
+              <select
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={pixelMode}
+                onChange={(e) => setPixelMode(e.target.value as "global" | "custom")}
+              >
+                <option value="global">Usar Pixel global (Integrações)</option>
+                <option value="custom">Usar Pixel específico deste funil</option>
+              </select>
+            </div>
+            {pixelMode === "custom" && (
+              <div className="space-y-1.5">
+                <Label>ID do Pixel</Label>
+                <Input value={pixelId} onChange={(e) => setPixelId(e.target.value.replace(/\D/g, ""))} placeholder="123456789012345" />
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+              O evento Lead é disparado apenas após o envio bem-sucedido, com event_id único para deduplicação com a Conversions API.
+            </p>
+          </div>
 
           <div className="card-soft space-y-3 p-4">
             <p className="text-sm font-semibold">Faixas de classificação</p>

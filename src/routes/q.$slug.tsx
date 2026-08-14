@@ -1,10 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CalendarCheck, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { getPublicQuiz, submitQuiz, bookQuizSlot } from "@/lib/public-quiz.functions";
+import { trackFormEvents } from "@/lib/form-analytics.functions";
+import { firstTouch, getSessionId } from "@/lib/form-session";
 import { getPublicCalendar } from "@/lib/scheduling.functions";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -76,10 +78,37 @@ function PublicQuizPage() {
   useMetaPixel(data.metaPixelId);
   const once = useOnceTracker();
   const leadEventId = useRef<string | null>(null);
+  const track = useServerFn(trackFormEvents);
+  const sessionId = useRef<string>("");
+  const started = useRef(false);
+
+  /** Envia eventos de analytics do formulário (silencioso: nunca bloqueia o preenchimento). */
+  const sendEvents = (events: { name: string; stepId?: string | null; stepNumber?: number | null; stepName?: string | null }[]) => {
+    if (typeof window === "undefined" || !events.length) return;
+    if (!sessionId.current) sessionId.current = getSessionId();
+    const tracking: Record<string, string> = { ...collectTracking(), landing_page: window.location.href };
+    track({
+      data: {
+        formId: data.quiz.id as string,
+        sessionId: sessionId.current,
+        events: events.map((e) => ({ ...e, occurredAt: new Date().toISOString() })) as any,
+        tracking,
+      },
+    }).catch(() => undefined);
+  };
+
+  /** Marca o início real do preenchimento (primeira interação com um campo). */
+  const markFormStart = () => {
+    if (started.current) return;
+    started.current = true;
+    sendEvents([{ name: "FormStart" }]);
+  };
 
   /** ViewContent no primeiro contato real com o quiz (uma única vez). */
-  const markStarted = () =>
+  const markStarted = () => {
     once("view-content", () => trackPixel("ViewContent", { content_name: data.quiz.name as string, content_type: "quiz" }));
+    markFormStart();
+  };
 
   const questions = data.questions as {
     id: string;
@@ -96,6 +125,19 @@ function PublicQuizPage() {
 
   const totalSteps = questions.length;
   const current = questions[step];
+
+  // FormView (uma vez por sessão) — deduplicado também no servidor.
+  useEffect(() => {
+    sendEvents([{ name: "FormView" }]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Cada etapa visualizada é registrada individualmente.
+  useEffect(() => {
+    if (!current) return;
+    sendEvents([{ name: "FormStepView", stepId: current.id, stepNumber: step + 1, stepName: current.label || `Etapa ${step + 1}` }]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id]);
   const isLast = step === questions.length - 1;
   const schedulingCalendar = data.schedulingCalendar;
 
@@ -130,6 +172,8 @@ function PublicQuizPage() {
           contact: contactFrom(),
           tracking,
           eventId: leadEventId.current,
+          sessionId: sessionId.current || getSessionId(),
+          firstTouch: firstTouch(tracking),
         },
       });
     },
@@ -188,6 +232,12 @@ function PublicQuizPage() {
     if (!canAdvance()) return;
     markStarted();
     if (mutation.isPending) return;
+    if (current) {
+      sendEvents([
+        { name: "FormStepComplete", stepId: current.id, stepNumber: step + 1, stepName: current.label || `Etapa ${step + 1}` },
+        ...(current.type === "content" ? [{ name: "CTA_Click", stepId: current.id, stepNumber: step + 1 }] : []),
+      ]);
+    }
     if (isLast) mutation.mutate();
     else setStep((s) => s + 1);
   };

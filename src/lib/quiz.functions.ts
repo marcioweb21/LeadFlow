@@ -75,7 +75,7 @@ export const getQuiz = createServerFn({ method: "GET" })
     const { supabase } = context;
     const { data: quiz } = await supabase
       .from("quizzes")
-      .select("id, name, description, slug, status, score_ranges, settings, created_at")
+      .select("id, name, description, slug, status, score_ranges, settings, created_at, segment, pixel_mode, pixel_id")
       .eq("id", data.id)
       .maybeSingle();
     if (!quiz) throw new Error("Quiz não encontrado");
@@ -109,6 +109,9 @@ export const saveQuiz = createServerFn({ method: "POST" })
         description: z.string().nullable().optional(),
         slug: z.string().min(2),
         settings: z.record(z.any()),
+        segment: z.string().max(80).nullable().optional(),
+        pixelMode: z.enum(["global", "custom"]).default("global"),
+        pixelId: z.string().max(40).nullable().optional(),
         scoreRanges: z.array(z.object({ label: z.string(), min: z.number(), max: z.number() })),
         questions: z.array(questionSchema),
       })
@@ -126,6 +129,9 @@ export const saveQuiz = createServerFn({ method: "POST" })
         slug: data.slug,
         settings: data.settings,
         score_ranges: data.scoreRanges,
+        segment: data.segment || null,
+        pixel_mode: data.pixelMode,
+        pixel_id: data.pixelMode === "custom" ? (data.pixelId || null) : null,
       } as never)
       .eq("id", data.id);
     if (quizError) throw new Error(quizError.message);
@@ -246,4 +252,33 @@ export const duplicateQuiz = createServerFn({ method: "POST" })
       }
     }
     return copy;
+  });
+
+/** Segmentos da agência (usados para separar funis por nicho). */
+export const listSegments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const orgId = await orgIdOf(context.supabase, context.userId);
+    const { data } = await context.supabase.from("segments").select("id, name, slug").eq("organization_id", orgId).order("name");
+    return data ?? [];
+  });
+
+export const createSegment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ name: z.string().min(2).max(80) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const orgId = await orgIdOf(context.supabase, context.userId);
+    const slug = data.name
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    const { data: row, error } = await context.supabase
+      .from("segments")
+      .insert({ organization_id: orgId, name: data.name, slug })
+      .select("id, name, slug")
+      .single();
+    if (error) throw new Error(error.message);
+    return row;
   });

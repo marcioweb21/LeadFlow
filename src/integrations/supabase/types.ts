@@ -534,6 +534,103 @@ export type Database = {
           },
         ]
       }
+      form_analytics_events: {
+        Row: {
+          created_at: string
+          event_name: string
+          fbclid: string | null
+          form_id: string
+          form_name: string | null
+          id: string
+          landing_page: string | null
+          lead_id: string | null
+          metadata: Json
+          occurred_at: string
+          organization_id: string
+          referrer: string | null
+          segment: string | null
+          session_id: string
+          step_id: string | null
+          step_name: string | null
+          step_number: number | null
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_name: string
+          fbclid?: string | null
+          form_id: string
+          form_name?: string | null
+          id?: string
+          landing_page?: string | null
+          lead_id?: string | null
+          metadata?: Json
+          occurred_at?: string
+          organization_id: string
+          referrer?: string | null
+          segment?: string | null
+          session_id: string
+          step_id?: string | null
+          step_name?: string | null
+          step_number?: number | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_name?: string
+          fbclid?: string | null
+          form_id?: string
+          form_name?: string | null
+          id?: string
+          landing_page?: string | null
+          lead_id?: string | null
+          metadata?: Json
+          occurred_at?: string
+          organization_id?: string
+          referrer?: string | null
+          segment?: string | null
+          session_id?: string
+          step_id?: string | null
+          step_name?: string | null
+          step_number?: number | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "form_analytics_events_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "form_analytics_events_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "form_analytics_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integrations: {
         Row: {
           config: Json
@@ -583,6 +680,11 @@ export type Database = {
           email: string | null
           fbclid: string | null
           first_conversion_at: string | null
+          first_touch_utm_campaign: string | null
+          first_touch_utm_content: string | null
+          first_touch_utm_medium: string | null
+          first_touch_utm_source: string | null
+          first_touch_utm_term: string | null
           funnel_id: string | null
           funnel_name: string | null
           gclid: string | null
@@ -608,6 +710,7 @@ export type Database = {
           scheduled_at: string | null
           score: number
           segment: string | null
+          session_id: string | null
           source: string | null
           stage_id: string | null
           status: string
@@ -630,6 +733,11 @@ export type Database = {
           email?: string | null
           fbclid?: string | null
           first_conversion_at?: string | null
+          first_touch_utm_campaign?: string | null
+          first_touch_utm_content?: string | null
+          first_touch_utm_medium?: string | null
+          first_touch_utm_source?: string | null
+          first_touch_utm_term?: string | null
           funnel_id?: string | null
           funnel_name?: string | null
           gclid?: string | null
@@ -655,6 +763,7 @@ export type Database = {
           scheduled_at?: string | null
           score?: number
           segment?: string | null
+          session_id?: string | null
           source?: string | null
           stage_id?: string | null
           status?: string
@@ -677,6 +786,11 @@ export type Database = {
           email?: string | null
           fbclid?: string | null
           first_conversion_at?: string | null
+          first_touch_utm_campaign?: string | null
+          first_touch_utm_content?: string | null
+          first_touch_utm_medium?: string | null
+          first_touch_utm_source?: string | null
+          first_touch_utm_term?: string | null
           funnel_id?: string | null
           funnel_name?: string | null
           gclid?: string | null
@@ -702,6 +816,7 @@ export type Database = {
           scheduled_at?: string | null
           score?: number
           segment?: string | null
+          session_id?: string | null
           source?: string | null
           stage_id?: string | null
           status?: string
