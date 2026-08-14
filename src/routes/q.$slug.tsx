@@ -94,7 +94,7 @@ function PublicQuizPage() {
         events: events.map((e) => ({ ...e, occurredAt: new Date().toISOString() })) as any,
         tracking,
       },
-    }).catch((e) => console.error("track-error", (e as Error)?.message));
+    }).catch(() => undefined);
   };
 
   /** Marca o início real do preenchimento (primeira interação com um campo). */
