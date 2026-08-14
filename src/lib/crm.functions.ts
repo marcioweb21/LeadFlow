@@ -78,13 +78,17 @@ export const moveLeadStage = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const orgId = await orgIdOf(supabase, userId);
-    const { data: stage } = await supabase.from("pipeline_stages").select("id, key, name").eq("id", data.stageId).maybeSingle();
+    const { data: stage } = await supabase
+      .from("pipeline_stages")
+      .select("id, key, name, stage_type")
+      .eq("id", data.stageId)
+      .maybeSingle();
     if (!stage) throw new Error("Etapa inválida");
 
     // Histórico: etapa anterior → nova etapa, com responsável e data/hora.
     const { data: leadBefore } = await supabase.from("leads").select("stage_id").eq("id", data.leadId).maybeSingle();
     const { data: previousStage } = leadBefore?.stage_id
-      ? await supabase.from("pipeline_stages").select("key, name").eq("id", leadBefore.stage_id).maybeSingle()
+      ? await supabase.from("pipeline_stages").select("key, name, stage_type").eq("id", leadBefore.stage_id).maybeSingle()
       : { data: null };
     if (leadBefore?.stage_id === stage.id) return { ok: true, unchanged: true };
 
@@ -94,12 +98,14 @@ export const moveLeadStage = createServerFn({ method: "POST" })
       next_action: auto?.nextAction ?? null,
       next_action_at: auto ? new Date(Date.now() + auto.dueInMinutes * 60000).toISOString() : null,
     };
+    const isSaleStage = stage.stage_type === "venda";
+    const wasSaleStage = previousStage?.stage_type === "venda";
     if (stage.key === "qualificado") patch["qualified_at"] = new Date().toISOString();
     if (stage.key === "agendado") patch["scheduled_at"] = new Date().toISOString();
-    if (stage.key === "ganho") {
+    if (isSaleStage) {
       patch["status"] = "won";
-      patch["deal_value"] = data.dealValue ?? null;
-    } else if (stage.key === "perdido") {
+      if (data.dealValue !== undefined && data.dealValue !== null) patch["deal_value"] = data.dealValue;
+    } else if (stage.stage_type === "perdido" || stage.key === "perdido") {
       patch["status"] = "lost";
       patch["loss_reason_id"] = data.lossReasonId ?? null;
     } else {
@@ -137,6 +143,32 @@ export const moveLeadStage = createServerFn({ method: "POST" })
       });
     }
 
+    // Venda: registra a conversão (Purchase + CAPI, deduplicado por conversion_id) ou reverte ao sair da etapa.
+    if (isSaleStage) {
+      const { registerSaleConversion } = await import("@/lib/conversions.server");
+      await registerSaleConversion({
+        supabase,
+        orgId,
+        leadId: data.leadId,
+        stage: { id: stage.id, name: stage.name, stage_type: stage.stage_type },
+        previousStageId: leadBefore?.stage_id ?? null,
+        actorId: userId,
+        dealValue: data.dealValue ?? null,
+      }).catch(() => null);
+    } else if (wasSaleStage) {
+      const { revertSaleConversion } = await import("@/lib/conversions.server");
+      await revertSaleConversion({
+        supabase,
+        orgId,
+        leadId: data.leadId,
+        newStageId: stage.id,
+        newStageName: stage.name,
+        previousStageName: previousStage?.name ?? null,
+        actorId: userId,
+        reason: `Lead movido para ${stage.name}`,
+      }).catch(() => null);
+    }
+
     const { runAutomations, recordEvent } = await import("@/lib/scheduling.server");
     const eventName: Record<string, string> = {
       entrada: "Lead",
@@ -148,7 +180,7 @@ export const moveLeadStage = createServerFn({ method: "POST" })
       proposta: "Proposal",
       ganho: "Purchase",
     };
-    if (eventName[stage.key]) {
+    if (eventName[stage.key] && !(eventName[stage.key] === "Purchase" && !isSaleStage)) {
       await recordEvent(orgId, data.leadId, eventName[stage.key]!, { stage: stage.key, value: data.dealValue ?? null });
     }
     await runAutomations(orgId, data.leadId, "stage_entered", stage.key);
@@ -171,6 +203,7 @@ export const updateLead = createServerFn({ method: "POST" })
           next_action: z.string().nullable().optional(),
           next_action_at: z.string().nullable().optional(),
           meeting_at: z.string().nullable().optional(),
+          deal_value: z.number().nullable().optional(),
         }),
       })
       .parse(input),
@@ -179,14 +212,34 @@ export const updateLead = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const orgId = await orgIdOf(supabase, userId);
     const clean = Object.fromEntries(Object.entries(data.patch).filter(([, v]) => v !== undefined));
-    const { error } = await supabase.from("leads").update(clean as never).eq("id", data.id);
+    const { error } = await supabase.from("leads").update(clean as never).eq("id", data.id).eq("organization_id", orgId);
     if (error) throw new Error(error.message);
+
+    // Valor da venda alterado: mantém a conversão já registrada em sincronia (sem novo Purchase).
+    if (data.patch.deal_value !== undefined) {
+      const { data: lead } = await supabase.from("leads").select("stage_id, status").eq("id", data.id).maybeSingle();
+      const { data: stage } = lead?.stage_id
+        ? await supabase.from("pipeline_stages").select("id, name, stage_type").eq("id", lead.stage_id).maybeSingle()
+        : { data: null };
+      if (stage?.stage_type === "venda") {
+        const { registerSaleConversion } = await import("@/lib/conversions.server");
+        await registerSaleConversion({
+          supabase,
+          orgId,
+          leadId: data.id,
+          stage,
+          actorId: userId,
+          dealValue: data.patch.deal_value ?? null,
+        }).catch(() => null);
+      }
+    }
+
     await supabase.from("activities").insert({
       organization_id: orgId,
       lead_id: data.id,
       actor_id: userId,
       type: "lead_updated",
-      title: "Lead atualizado",
+      title: data.patch.deal_value !== undefined ? "Valor da negociação atualizado" : "Lead atualizado",
     });
     return { ok: true };
   });
@@ -408,4 +461,42 @@ export const getDashboard = createServerFn({ method: "GET" })
       funnel,
       stages: stages ?? [],
     };
+  });
+
+/** Exclusão definitiva de lead — somente administradores. */
+export const deleteLead = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const orgId = await orgIdOf(supabase, userId);
+    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Apenas administradores podem excluir leads");
+
+    const { data: lead } = await supabase
+      .from("leads")
+      .select("id")
+      .eq("id", data.id)
+      .eq("organization_id", orgId)
+      .maybeSingle();
+    if (!lead) throw new Error("Lead não encontrado");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const scoped = (table: string) => supabaseAdmin.from(table as never).delete().eq("lead_id", data.id);
+    await scoped("whatsapp_messages");
+    await supabaseAdmin.from("whatsapp_conversations").update({ lead_id: null }).eq("lead_id", data.id);
+    await supabaseAdmin.from("whatsapp_contacts").update({ lead_id: null }).eq("lead_id", data.id);
+    await scoped("form_analytics_events");
+    await scoped("quiz_submissions");
+    await scoped("conversions");
+    await scoped("proposals");
+    await scoped("appointments");
+    await scoped("notifications");
+    await scoped("events");
+    await scoped("tasks");
+    await scoped("activities");
+
+    const { error } = await supabaseAdmin.from("leads").delete().eq("id", data.id).eq("organization_id", orgId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
   });
