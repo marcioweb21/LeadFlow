@@ -20,10 +20,11 @@ export const connectWhatsapp = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
-        provider: z.enum(["z-api"]).default("z-api"),
+        provider: z.enum(["z-api", "wame"]).default("wame"),
         instanceId: z.string().min(5),
-        token: z.string().min(5),
+        token: z.string().min(1),
         clientToken: z.string().optional(),
+        baseUrl: z.string().url().optional(),
       })
       .parse(input),
   )
@@ -91,6 +92,8 @@ export const markConversationRead = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const orgId = await orgIdOf(context.supabase, context.userId);
     await context.supabase.from("whatsapp_conversations").update({ unread_count: 0 }).eq("id", data.id).eq("organization_id", orgId);
+    const { markReadOnProvider } = await import("@/lib/whatsapp/api.server");
+    await markReadOnProvider(orgId, data.id);
     return { ok: true };
   });
 

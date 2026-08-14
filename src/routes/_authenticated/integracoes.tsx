@@ -127,6 +127,8 @@ function WhatsappCard() {
   });
   const { data: logs } = useQuery({ queryKey: ["wa-logs"], queryFn: () => fetchLogs() });
 
+  const [provider, setProvider] = useState<"wame" | "z-api">("wame");
+  const [baseUrl, setBaseUrl] = useState("https://us.api-wa.me");
   const [instanceId, setInstanceId] = useState("");
   const [token, setToken] = useState("");
   const [clientToken, setClientToken] = useState("");
@@ -165,7 +167,12 @@ function WhatsappCard() {
   const doConnect = async () => {
     setBusy(true);
     try {
-      await connect({ data: { provider: "z-api", instanceId: instanceId.trim(), token: token.trim(), clientToken: clientToken.trim() || undefined } });
+      await connect({
+        data:
+          provider === "wame"
+            ? { provider: "wame", instanceId: instanceId.trim(), token: instanceId.trim(), baseUrl: baseUrl.trim() || undefined }
+            : { provider: "z-api", instanceId: instanceId.trim(), token: token.trim(), clientToken: clientToken.trim() || undefined },
+      });
       invalidate();
       setQrOpen(true);
     } catch (e) {
@@ -180,7 +187,7 @@ function WhatsappCard() {
   return (
     <div className="card-soft mb-4 space-y-4 p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-sm font-semibold">WhatsApp (Z-API)</h2>
+        <h2 className="text-sm font-semibold">WhatsApp {provider === "wame" ? "(WAME API)" : "(Z-API)"}</h2>
         <span
           className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
             connected ? "bg-green-500/15 text-green-600" : connection ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground"
@@ -207,21 +214,53 @@ function WhatsappCard() {
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        {(["wame", "z-api"] as const).map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => setProvider(p)}
+            className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+              provider === p ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"
+            }`}
+          >
+            {p === "wame" ? "WAME API" : "Z-API (legado)"}
+          </button>
+        ))}
+      </div>
+
       <div className="grid gap-3 md:grid-cols-3">
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">Instance ID</Label>
+          <Label className="text-xs text-muted-foreground">{provider === "wame" ? "Chave da instância (key)" : "Instance ID"}</Label>
           <Input value={instanceId} onChange={(e) => setInstanceId(e.target.value)} placeholder="3F78ABDF…" />
         </div>
-        <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">Token da instância</Label>
-          <Input value={token} onChange={(e) => setToken(e.target.value)} placeholder="5CD58148…" />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">Client-Token (opcional)</Label>
-          <Input value={clientToken} onChange={(e) => setClientToken(e.target.value)} placeholder="—" />
-        </div>
+        {provider === "wame" ? (
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Servidor</Label>
+            <Input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://us.api-wa.me" />
+          </div>
+        ) : (
+          <>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Token da instância</Label>
+              <Input value={token} onChange={(e) => setToken(e.target.value)} placeholder="5CD58148…" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Client-Token (opcional)</Label>
+              <Input value={clientToken} onChange={(e) => setClientToken(e.target.value)} placeholder="—" />
+            </div>
+          </>
+        )}
       </div>
-      <Button size="sm" disabled={busy || instanceId.trim().length < 5 || token.trim().length < 5} onClick={doConnect}>
+      <p className="text-xs text-muted-foreground">
+        A chave fica guardada apenas no backend — nunca é enviada ao navegador. Os webhooks são registrados automaticamente
+        no formato Meta Cloud API.
+      </p>
+      <Button
+        size="sm"
+        disabled={busy || instanceId.trim().length < 5 || (provider === "z-api" && token.trim().length < 5)}
+        onClick={doConnect}
+      >
         {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Salvar e conectar
       </Button>
 

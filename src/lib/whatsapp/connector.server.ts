@@ -1,7 +1,8 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { normalizePhone, providerPhone } from "./phone";
-import type { WhatsAppProvider } from "./provider";
+import type { ProviderCredentials, WhatsAppProvider } from "./provider";
 import { ZapiProvider } from "./zapi.server";
+import { WameProvider } from "./wame.server";
 
 /* ------------------------------------------------------------------ */
 /* Provider factory — o CRM nunca conhece o provedor concreto           */
@@ -24,11 +25,13 @@ export async function getCredentials(connectionId: string) {
     .select("credentials")
     .eq("connection_id", connectionId)
     .maybeSingle();
-  return (data?.credentials ?? null) as { instanceId: string; token: string; clientToken?: string } | null;
+  return (data?.credentials ?? null) as ProviderCredentials | null;
 }
 
-export function providerFor(provider: string, creds: { instanceId: string; token: string; clientToken?: string | null | undefined }): WhatsAppProvider {
+export function providerFor(provider: string, creds: ProviderCredentials): WhatsAppProvider {
   switch (provider) {
+    case "wame":
+      return new WameProvider(creds);
     case "z-api":
     default:
       return new ZapiProvider(creds);
@@ -39,7 +42,7 @@ export async function providerForOrg(orgId: string) {
   const connection = await getConnection(orgId);
   if (!connection) throw new Error("Nenhum WhatsApp conectado nesta organização");
   const creds = await getCredentials(connection.id);
-  if (!creds?.instanceId || !creds?.token) throw new Error("Credenciais da conexão não configuradas");
+  if (!creds?.instanceId) throw new Error("Credenciais da conexão não configuradas");
   return { connection, provider: providerFor(connection.provider, creds) };
 }
 
@@ -349,7 +352,11 @@ export async function sendConversationMessage(
   orgId: string,
   userId: string,
   conversationId: string,
-  payload: { text?: string; media?: { kind: "image" | "video" | "audio" | "document"; url: string; fileName?: string; mimeType?: string; fileSize?: number } },
+  payload: {
+    text?: string;
+    replyTo?: string | null;
+    media?: { kind: "image" | "video" | "audio" | "document"; url: string; fileName?: string; mimeType?: string; fileSize?: number };
+  },
 ) {
   const { data: conversation } = await supabaseAdmin
     .from("whatsapp_conversations")
@@ -371,10 +378,10 @@ export async function sendConversationMessage(
         ...(payload.media.fileName ? { fileName: payload.media.fileName } : {}),
         ...(payload.media.mimeType ? { mimeType: payload.media.mimeType } : {}),
         ...(payload.text ? { caption: payload.text } : {}),
-      });
+      }, payload.replyTo ?? null);
       providerMessageId = result.providerMessageId;
     } else {
-      const result = await provider.sendMessage(phone, payload.text ?? "");
+      const result = await provider.sendMessage(phone, payload.text ?? "", payload.replyTo ?? null);
       providerMessageId = result.providerMessageId;
     }
   } catch (e) {

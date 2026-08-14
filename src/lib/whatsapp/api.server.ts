@@ -54,7 +54,13 @@ export async function loadConnectionState(orgId: string) {
 export async function createConnection(
   orgId: string,
   userId: string,
-  input: { provider: "z-api"; instanceId: string; token: string; clientToken?: string | undefined },
+  input: {
+    provider: "z-api" | "wame";
+    instanceId: string;
+    token: string;
+    clientToken?: string | undefined;
+    baseUrl?: string | undefined;
+  },
   origin: string,
 ) {
   const existing = await getConnection(orgId);
@@ -85,7 +91,12 @@ export async function createConnection(
   await supabaseAdmin.from("whatsapp_connection_secrets").upsert({
     connection_id: connectionId!,
     organization_id: orgId,
-    credentials: { instanceId: input.instanceId, token: input.token, clientToken: input.clientToken ?? null } as never,
+    credentials: {
+      instanceId: input.instanceId,
+      token: input.token,
+      clientToken: input.clientToken ?? null,
+      baseUrl: input.baseUrl ?? null,
+    } as never,
     updated_at: new Date().toISOString(),
   });
 
@@ -428,6 +439,23 @@ export async function handleWebhook(connectionId: string, payload: unknown) {
     fromProvider: true,
   });
 
+  // Mídia sem URL pública (WAME): baixa do provedor e guarda no storage privado.
+  let mediaPath: string | null = msg.mediaUrl ?? null;
+  let fileSize: number | null = null;
+  if (!mediaPath && msg.mediaId && provider.downloadMedia) {
+    try {
+      const file = await provider.downloadMedia(msg.mediaId);
+      if (file) {
+        const ext = (file.mimeType.split("/")[1] ?? "bin").split(";")[0];
+        const uploaded = await uploadMedia(orgId, msg.fileName ?? `${msg.type}-${Date.now()}.${ext}`, file.base64, file.mimeType);
+        mediaPath = uploaded.path;
+        fileSize = uploaded.size;
+      }
+    } catch (e) {
+      await logEvent(orgId, connection.id, "media_download_failed", { status: "error", message: (e as Error).message });
+    }
+  }
+
   const { persistMessage } = await import("./connector.server");
   await persistMessage({
     orgId,
@@ -437,9 +465,10 @@ export async function handleWebhook(connectionId: string, payload: unknown) {
     direction: msg.fromMe ? "outgoing" : "incoming",
     messageType: msg.type,
     content: msg.content,
-    mediaUrl: msg.mediaUrl ?? null,
+    mediaUrl: mediaPath,
     fileName: msg.fileName ?? null,
     mimeType: msg.mimeType ?? null,
+    fileSize,
     providerMessageId: msg.providerMessageId,
     status: msg.fromMe ? "sent" : "delivered",
     senderName: msg.senderName ?? null,
@@ -452,6 +481,24 @@ export async function handleWebhook(connectionId: string, payload: unknown) {
     .eq("id", connection.id);
 
   return { ok: true };
+}
+
+/** Marca o chat como lido também no provedor (quando suportado). */
+export async function markReadOnProvider(orgId: string, conversationId: string) {
+  try {
+    const { data: conversation } = await supabaseAdmin
+      .from("whatsapp_conversations")
+      .select("whatsapp_contacts(phone_normalized)")
+      .eq("organization_id", orgId)
+      .eq("id", conversationId)
+      .maybeSingle();
+    const phone = (conversation as any)?.whatsapp_contacts?.phone_normalized as string | undefined;
+    if (!phone) return;
+    const { provider } = await providerForOrg(orgId);
+    if (provider.markRead) await provider.markRead(phone);
+  } catch {
+    /* leitura no provedor é best-effort */
+  }
 }
 
 /* ---------------- Sincronização de histórico ---------------- */
