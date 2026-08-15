@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Check, CheckCheck, Clock, Loader2, Paperclip, Search, RefreshCw, Send, Trash2, UserPlus, X, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
+import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
 import { formatPhone, CONVERSATION_STATUS } from "@/lib/whatsapp/phone";
 import {
   assignConversation,
@@ -564,6 +565,10 @@ function LeadPanel({
           value={lead.meeting_at ? new Date(lead.meeting_at).toLocaleString("pt-BR") : "Não agendada"}
         />
         <Row label="Próxima ação" value={lead.next_action ?? "—"} />
+        <div className="flex items-center justify-between gap-2">
+          <dt className="text-muted-foreground">Valor</dt>
+          <DealValueField leadId={lead.id} value={lead.deal_value} className="text-xs" />
+        </div>
       </dl>
       <div className="space-y-2 pt-1">
         <Link to="/leads" search={{ lead: lead.id } as never}>
@@ -579,6 +584,7 @@ function LeadPanel({
         <Button size="sm" variant="ghost" className="w-full" onClick={() => setLinkOpen(true)}>
           Vincular a outro lead
         </Button>
+        <DeleteLeadButton leadId={lead.id} leadName={lead.name} variant="button" className="w-full" onDeleted={onChanged} />
       </div>
       <LinkLeadDialog open={linkOpen} onOpenChange={setLinkOpen} conversationId={conversationId} onDone={onChanged} />
     </div>
