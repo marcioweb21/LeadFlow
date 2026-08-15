@@ -7,6 +7,7 @@ import { PriorityBadge, formatCurrency } from "@/components/ui-bits";
 import { listLeads, moveLeadStage } from "@/lib/crm.functions";
 import { STAGE_DOT } from "@/lib/pipeline-config";
 import { WhatsappButton } from "@/components/whatsapp-button";
+import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/pipeline")({
@@ -74,8 +75,18 @@ function PipelinePage() {
                     onDragStart={(e) => e.dataTransfer.setData("text/lead", lead.id)}
                     className="card-soft block cursor-grab p-3 active:cursor-grabbing"
                   >
-                    <p className="truncate text-sm font-medium">{lead.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{lead.company ?? lead.source ?? "—"}</p>
+                    <div className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{lead.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">{lead.company ?? lead.source ?? "—"}</p>
+                      </div>
+                      <span onClick={(e) => e.preventDefault()}>
+                        <DeleteLeadButton leadId={lead.id} leadName={lead.name} className="p-1" />
+                      </span>
+                    </div>
+                    <div className="mt-2" onClick={(e) => e.preventDefault()}>
+                      <DealValueField leadId={lead.id} value={lead.deal_value} className="text-xs" />
+                    </div>
                     <div className="mt-2 flex items-center justify-between">
                       <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium">{lead.classification ?? "sem score"}</span>
                       <span className="flex items-center gap-1">
