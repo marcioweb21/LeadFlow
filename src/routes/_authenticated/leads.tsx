@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { WhatsappButton } from "@/components/whatsapp-button";
+import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
 import { cn } from "@/lib/utils";
 
 const searchSchema = z.object({ lead: z.string().optional() });
@@ -120,7 +121,9 @@ function LeadsPage() {
                 <th className="px-4 py-3 font-medium">Score</th>
                 <th className="px-4 py-3 font-medium">Origem</th>
                 <th className="px-4 py-3 font-medium">Próxima ação</th>
+                <th className="px-4 py-3 font-medium">Valor</th>
                 <th className="px-4 py-3 font-medium">Criado</th>
+                <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -142,7 +145,13 @@ function LeadsPage() {
                       <p className="truncate">{l.next_action ?? "—"}</p>
                       {l.next_action_at && <PriorityBadge dueAt={l.next_action_at} />}
                     </td>
+                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                      <DealValueField leadId={l.id} value={l.deal_value} />
+                    </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{relativeTime(l.created_at)}</td>
+                    <td className="px-4 py-3 text-right">
+                      <DeleteLeadButton leadId={l.id} leadName={l.name} />
+                    </td>
                   </tr>
                 );
               })}
@@ -211,6 +220,7 @@ function LeadDrawer({ id, onClose }: { id: string; onClose: () => void }) {
           </div>
           <div className="flex items-center gap-2">
             {lead && <WhatsappButton leadId={lead.id} />}
+            {lead && <DeleteLeadButton leadId={lead.id} leadName={lead.name} onDeleted={onClose} />}
             <button onClick={onClose} className="rounded-md p-2 hover:bg-muted" aria-label="Fechar">
               <X className="h-4 w-4" />
             </button>
@@ -225,7 +235,10 @@ function LeadDrawer({ id, onClose }: { id: string; onClose: () => void }) {
               <Info label="Instagram" value={lead.instagram} />
               <Info label="Origem" value={lead.source} />
               <Info label="Score" value={`${lead.score ?? 0} · ${lead.classification ?? "—"}`} />
-              <Info label="Valor" value={lead.deal_value ? formatCurrency(lead.deal_value) : "—"} />
+              <div>
+                <p className="text-xs text-muted-foreground">Valor</p>
+                <DealValueField leadId={lead.id} value={lead.deal_value} />
+              </div>
               <Info label="Reunião" value={formatDateTime(lead.meeting_at)} />
               <Info label="UTM source" value={lead.utm_source} />
             </div>

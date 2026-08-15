@@ -7,6 +7,7 @@ import { PriorityBadge, formatCurrency } from "@/components/ui-bits";
 import { listLeads, moveLeadStage } from "@/lib/crm.functions";
 import { STAGE_DOT } from "@/lib/pipeline-config";
 import { WhatsappButton } from "@/components/whatsapp-button";
+import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/pipeline")({
