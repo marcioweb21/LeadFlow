@@ -138,17 +138,20 @@ export class WameProvider implements WhatsAppProvider {
 
   async getQRCode() {
     const info = await this.call("/instance").catch(() => null);
-    if (info?.instance?.phoneConnected) return { image: null, connected: true };
+    if (info?.instance?.phoneConnected || info?.instance?.connected) return { image: null, connected: true };
     const data = await this.call("/instance", { method: "POST" });
-    if (data?.phoneConnected) return { image: null, connected: true };
-    const image: string | null = data?.image ?? null;
-    return { image: image && !image.startsWith("data:") ? `data:image/png;base64,${image}` : image, connected: false };
+    if (data?.phoneConnected || data?.connected) return { image: null, connected: true };
+    // A WAME devolve `qrcode` (data URI) e/ou `image` (URL pública do PNG).
+    const raw: string | null = data?.qrcode ?? data?.qrCode ?? data?.image ?? data?.base64 ?? null;
+    if (!raw) return { image: null, connected: false };
+    const image = /^(data:|https?:)/i.test(raw) ? raw : `data:image/png;base64,${raw}`;
+    return { image, connected: false };
   }
 
   async getConnectionStatus(): Promise<ProviderConnectionStatus> {
     const data = await this.call("/instance");
     const instance = data?.instance ?? {};
-    const connected = Boolean(instance?.phoneConnected);
+    const connected = Boolean(instance?.phoneConnected ?? instance?.connected);
     return {
       connected,
       status: connected ? "connected" : "disconnected",
