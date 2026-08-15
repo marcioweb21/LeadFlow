@@ -151,7 +151,7 @@ export class WameProvider implements WhatsAppProvider {
   async getConnectionStatus(): Promise<ProviderConnectionStatus> {
     const data = await this.call("/instance");
     const instance = data?.instance ?? {};
-    const connected = Boolean(instance?.phoneConnected);
+    const connected = Boolean(instance?.phoneConnected ?? instance?.connected);
     return {
       connected,
       status: connected ? "connected" : "disconnected",
