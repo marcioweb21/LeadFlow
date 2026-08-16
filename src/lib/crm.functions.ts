@@ -305,6 +305,9 @@ export const createLead = createServerFn({ method: "POST" })
       type: auto.taskType,
       due_at: new Date(Date.now() + auto.dueInMinutes * 60000).toISOString(),
     });
+    const { triggerAutomation: fireLeadCreated } = await import("@/lib/automation/engine.server");
+    await fireLeadCreated(orgId, "lead_created", { leadId: lead.id, stageId: stage?.id ?? null }).catch(() => null);
+    if (stage?.id) await fireLeadCreated(orgId, "stage_entered", { leadId: lead.id, stageId: stage.id, stageKey: "entrada" }).catch(() => null);
     return lead;
   });
 
