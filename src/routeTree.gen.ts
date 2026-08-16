@@ -33,6 +33,7 @@ import { Route as QSlugRouteImport } from './routes/q.$slug'
 import { Route as AuthenticatedFinanceiroSplatRouteImport } from './routes/_authenticated/financeiro.$'
 import { Route as AuthenticatedQuizzesIndexRouteImport } from './routes/_authenticated/quizzes.index'
 import { Route as AuthenticatedQuizzesQuizIdRouteImport } from './routes/_authenticated/quizzes.$quizId'
+import { Route as AuthenticatedQuizzesQuizIdEditorRouteImport } from './routes/_authenticated/quizzes.$quizId_.editor'
 import { Route as ApiPublicWhatsappConnectionIdRouteImport } from './routes/api/public/whatsapp/$connectionId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -162,6 +163,12 @@ const AuthenticatedQuizzesQuizIdRoute =
     path: '/quizzes/$quizId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedQuizzesQuizIdEditorRoute =
+  AuthenticatedQuizzesQuizIdEditorRouteImport.update({
+    id: '/quizzes/$quizId_/editor',
+    path: '/quizzes/$quizId/editor',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicWhatsappConnectionIdRoute =
   ApiPublicWhatsappConnectionIdRouteImport.update({
     id: '/api/public/whatsapp/$connectionId',
@@ -193,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/quizzes/': typeof AuthenticatedQuizzesIndexRoute
+  '/quizzes/$quizId/editor': typeof AuthenticatedQuizzesQuizIdEditorRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
 }
 export interface FileRoutesByTo {
@@ -219,6 +227,7 @@ export interface FileRoutesByTo {
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/quizzes': typeof AuthenticatedQuizzesIndexRoute
+  '/quizzes/$quizId/editor': typeof AuthenticatedQuizzesQuizIdEditorRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
 }
 export interface FileRoutesById {
@@ -247,6 +256,7 @@ export interface FileRoutesById {
   '/_authenticated/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/_authenticated/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/_authenticated/quizzes/': typeof AuthenticatedQuizzesIndexRoute
+  '/_authenticated/quizzes/$quizId_/editor': typeof AuthenticatedQuizzesQuizIdEditorRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
 }
 export interface FileRouteTypes {
@@ -275,6 +285,7 @@ export interface FileRouteTypes {
     | '/financeiro/$'
     | '/quizzes/$quizId'
     | '/quizzes/'
+    | '/quizzes/$quizId/editor'
     | '/api/public/whatsapp/$connectionId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -301,6 +312,7 @@ export interface FileRouteTypes {
     | '/financeiro/$'
     | '/quizzes/$quizId'
     | '/quizzes'
+    | '/quizzes/$quizId/editor'
     | '/api/public/whatsapp/$connectionId'
   id:
     | '__root__'
@@ -328,6 +340,7 @@ export interface FileRouteTypes {
     | '/_authenticated/financeiro/$'
     | '/_authenticated/quizzes/$quizId'
     | '/_authenticated/quizzes/'
+    | '/_authenticated/quizzes/$quizId_/editor'
     | '/api/public/whatsapp/$connectionId'
   fileRoutesById: FileRoutesById
 }
@@ -510,6 +523,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedQuizzesQuizIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/quizzes/$quizId_/editor': {
+      id: '/_authenticated/quizzes/$quizId_/editor'
+      path: '/quizzes/$quizId/editor'
+      fullPath: '/quizzes/$quizId/editor'
+      preLoaderRoute: typeof AuthenticatedQuizzesQuizIdEditorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/whatsapp/$connectionId': {
       id: '/api/public/whatsapp/$connectionId'
       path: '/api/public/whatsapp/$connectionId'
@@ -540,6 +560,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFinanceiroSplatRoute: typeof AuthenticatedFinanceiroSplatRoute
   AuthenticatedQuizzesQuizIdRoute: typeof AuthenticatedQuizzesQuizIdRoute
   AuthenticatedQuizzesIndexRoute: typeof AuthenticatedQuizzesIndexRoute
+  AuthenticatedQuizzesQuizIdEditorRoute: typeof AuthenticatedQuizzesQuizIdEditorRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -562,6 +583,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFinanceiroSplatRoute: AuthenticatedFinanceiroSplatRoute,
   AuthenticatedQuizzesQuizIdRoute: AuthenticatedQuizzesQuizIdRoute,
   AuthenticatedQuizzesIndexRoute: AuthenticatedQuizzesIndexRoute,
+  AuthenticatedQuizzesQuizIdEditorRoute: AuthenticatedQuizzesQuizIdEditorRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

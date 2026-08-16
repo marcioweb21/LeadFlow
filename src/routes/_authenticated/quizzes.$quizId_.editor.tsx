@@ -99,7 +99,7 @@ function FlowEditor() {
 
   if (workspace.isLoading || !doc) {
     return (
-      <AppShell>
+      <AppShell title="Construtor de funil">
         <p className="p-6 text-sm text-muted-foreground">Carregando construtor…</p>
       </AppShell>
     );
@@ -110,7 +110,7 @@ function FlowEditor() {
   const draft = data.draft as any;
 
   return (
-    <AppShell>
+    <AppShell title={data.quiz.name as string} subtitle="Construtor visual de funil">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -228,7 +228,7 @@ function FlowEditor() {
 
         {tab === "design" && <DesignPanel doc={doc} onChange={change} />}
 
-        {tab === "leads" && <FormLeadsPanel quizId={quizId} />}
+        {tab === "leads" && <FormLeadsPanel formId={quizId} />}
 
         {tab === "settings" && <SettingsPanel doc={doc} onChange={change} calendars={(calendars.data ?? []) as any} slug={data.quiz.slug as string} />}
       </div>
