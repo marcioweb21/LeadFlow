@@ -73,32 +73,32 @@ export interface AnswerOption {
   label: string;
   value: string;
   score: number;
-  tag?: string | null;
-  classification?: string | null;
-  next?: Target;
+  tag?: string | null | undefined;
+  classification?: string | null | undefined;
+  next?: Target | undefined;
 }
 
 interface BaseBlock {
   id: string;
-  next?: Target;
-  tag?: string | null;
-  classification?: string | null;
-  showCalendar?: boolean | null; // null = herdar, true/false = forçar
+  next?: Target | undefined;
+  tag?: string | null | undefined;
+  classification?: string | null | undefined;
+  showCalendar?: boolean | null | undefined; // null = herdar, true/false = forçar
 }
 
 export interface QuestionBlock extends BaseBlock {
   kind: "question";
   key: string;
   label: string;
-  description?: string;
+  description?: string | undefined;
   type: QuestionType;
   required: boolean;
-  placeholder?: string;
-  fieldKey?: string | null; // name / email / whatsapp / company / instagram
+  placeholder?: string | undefined;
+  fieldKey?: string | null | undefined; // name / email / whatsapp / company / instagram
   options: AnswerOption[];
-  min?: number;
-  max?: number;
-  step?: number;
+  min?: number | undefined;
+  max?: number | undefined;
+  step?: number | undefined;
 }
 
 export interface ConditionRule {
@@ -113,31 +113,31 @@ export interface ConditionBlock extends BaseBlock {
   name: string;
   mode: "and" | "or";
   rules: ConditionRule[];
-  thenNext?: Target;
-  elseNext?: Target;
+  thenNext?: Target | undefined;
+  elseNext?: Target | undefined;
 }
 
 export interface MessageBlock extends BaseBlock {
   kind: "message";
   title: string;
   text: string;
-  buttonLabel?: string;
+  buttonLabel?: string | undefined;
   action: "next" | "calendar" | "end" | "redirect";
-  redirectUrl?: string;
-  imageUrl?: string;
-  icon?: string;
+  redirectUrl?: string | undefined;
+  imageUrl?: string | undefined;
+  icon?: string | undefined;
 }
 
 export interface CalendarBlock extends BaseBlock {
   kind: "calendar";
   title: string;
-  calendarSlug?: string | null;
+  calendarSlug?: string | null | undefined;
 }
 
 export interface EndBlock extends BaseBlock {
   kind: "end";
   title: string;
-  text?: string;
+  text?: string | undefined;
 }
 
 export interface IntegrationBlock extends BaseBlock {
@@ -157,12 +157,12 @@ export type FlowBlock =
 export interface FlowStep {
   id: string;
   name: string;
-  icon?: string;
+  icon?: string | undefined;
   blocks: FlowBlock[];
 }
 
 export interface FlowDesign {
-  logoUrl?: string;
+  logoUrl?: string | undefined;
   primary: string;
   background: string;
   surface: string;
@@ -180,12 +180,12 @@ export interface FlowDoc {
   steps: FlowStep[];
   design: FlowDesign;
   settings: {
-    calendarSlug?: string | null;
+    calendarSlug?: string | null | undefined;
     calendarByDefault: boolean;
     finalTitle: string;
     finalText: string;
   };
-  positions?: Record<string, { x: number; y: number }>;
+  positions?: Record<string, { x: number | undefined; y: number }>;
 }
 
 export const DEFAULT_DESIGN: FlowDesign = {
@@ -326,12 +326,12 @@ export function docFromQuestions(
     id: string;
     type: string;
     label: string;
-    description?: string | null;
-    placeholder?: string | null;
-    field_key?: string | null;
+    description?: string | null | undefined;
+    placeholder?: string | null | undefined;
+    field_key?: string | null | undefined;
     required: boolean;
-    config?: Record<string, unknown> | null;
-    options?: { id: string; label: string; value: string; score: number }[];
+    config?: Record<string, unknown> | null | undefined;
+    options?: { id: string | undefined; label: string; value: string; score: number }[];
   }[],
   settings: Record<string, unknown> = {},
 ): FlowDoc {
