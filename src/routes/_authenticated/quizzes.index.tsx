@@ -81,7 +81,7 @@ function QuizzesPage() {
               <p className="mt-2 flex-1 text-sm text-muted-foreground">{quiz.description ?? "Sem descrição"}</p>
               <p className="mt-3 text-xs text-muted-foreground">Criado {relativeTime(quiz.created_at)}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link to="/quizzes/$quizId" params={{ quizId: quiz.id }}>
+                <Link to="/quizzes/$quizId/editor" params={{ quizId: quiz.id }}>
                   <Button size="sm">Editar</Button>
                 </Link>
                 <Button
