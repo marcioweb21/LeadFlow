@@ -17,6 +17,7 @@ import {
   Save,
   Square,
   Trash2,
+  UserPlus,
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -40,6 +41,8 @@ import {
   saveStageAutomation,
   movePipelineLead,
   controlLeadAutomation,
+  searchPipelineLeads,
+  addLeadToStage,
 } from "@/lib/pipelines.functions";
 import {
   DEFAULT_STAGE_AUTOMATION,
@@ -85,6 +88,8 @@ function FunnelsPage() {
   const doSaveAutomation = useServerFn(saveStageAutomation);
   const doMoveLead = useServerFn(movePipelineLead);
   const doControl = useServerFn(controlLeadAutomation);
+  const doSearchLeads = useServerFn(searchPipelineLeads);
+  const doAddLead = useServerFn(addLeadToStage);
 
   const pipelines = useQuery({ queryKey: ["pipelines-full"], queryFn: () => fetchPipelines({}) });
   const list = pipelines.data?.pipelines ?? [];
@@ -92,6 +97,7 @@ function FunnelsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<TabKey>("editor");
   const [openStageId, setOpenStageId] = useState<string | null>(null);
+  const [addToStageId, setAddToStageId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedId && list.length) setSelectedId(list[0]!.id);
@@ -100,6 +106,12 @@ function FunnelsPage() {
   const pipeline = list.find((p) => p.id === selectedId) ?? null;
   const stages = pipeline?.stages ?? [];
   const openStage = stages.find((s) => s.id === openStageId) ?? null;
+
+  /** Todas as etapas de todos os funis — permite puxar leads de um funil para outro. */
+  const allGroups = useMemo(
+    () => list.map((p: any) => ({ id: p.id, name: p.name, stages: (p.stages ?? []) as any[] })),
+    [list],
+  );
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["pipelines-full"] });
   const run = async (fn: Promise<unknown>, msg: string) => {
@@ -280,6 +292,13 @@ function FunnelsPage() {
               )}
 
               {tab === "kanban" && (
+                <>
+                <div className="mb-3 flex items-center gap-2">
+                  <Button size="sm" variant="outline" onClick={() => setAddToStageId(stages[0]?.id ?? null)} disabled={!stages.length}>
+                    <UserPlus className="mr-1 h-4 w-4" /> Adicionar contato ao funil
+                  </Button>
+                  <span className="text-xs text-muted-foreground">Use para testar as automações com um contato real ou fictício.</span>
+                </div>
                 <div className="flex gap-4 overflow-x-auto pb-4">
                   {stages.map((stage) => (
                     <div
@@ -295,6 +314,9 @@ function FunnelsPage() {
                         <span className={cn("h-2 w-2 rounded-full", STAGE_DOT[stage.color] ?? "bg-slate-400")} />
                         <p className="text-sm font-medium">{stage.name}</p>
                         <span className="ml-auto rounded-full bg-card px-2 py-0.5 text-xs tabular-nums">{stage.leads.length}</span>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" title="Adicionar contato nesta etapa" onClick={() => setAddToStageId(stage.id)}>
+                          <UserPlus className="h-3.5 w-3.5" />
+                        </Button>
                       </div>
                       <div className="space-y-2">
                         {stage.leads.map((lead: any) => (
@@ -306,6 +328,27 @@ function FunnelsPage() {
                           >
                             <p className="truncate text-sm font-medium">{lead.name}</p>
                             <p className="truncate text-xs text-muted-foreground">{lead.company ?? lead.whatsapp ?? "—"}</p>
+                            <select
+                              className="mt-2 h-7 w-full rounded-md border bg-background px-1 text-[11px]"
+                              value=""
+                              onChange={(e) => {
+                                const stageId = e.target.value;
+                                if (stageId) run(doMoveLead({ data: { leadId: lead.id, stageId } }), "Lead transferido — automação da nova etapa iniciada");
+                              }}
+                            >
+                              <option value="">Puxar para outro funil / etapa…</option>
+                              {allGroups.map((g) => (
+                                <optgroup key={g.id} label={g.name}>
+                                  {g.stages
+                                    .filter((s: any) => s.id !== stage.id)
+                                    .map((s: any) => (
+                                      <option key={s.id} value={s.id}>
+                                        {s.name}
+                                      </option>
+                                    ))}
+                                </optgroup>
+                              ))}
+                            </select>
                             <div className="mt-2 flex gap-1">
                               <Button variant="ghost" size="icon" className="h-6 w-6" title="Pausar automações" onClick={() => run(doControl({ data: { leadId: lead.id, action: "pause" } }), "Automações pausadas")}>
                                 <Pause className="h-3.5 w-3.5" />
@@ -327,6 +370,7 @@ function FunnelsPage() {
                     </div>
                   ))}
                 </div>
+                </>
               )}
             </div>
           )}
@@ -338,12 +382,29 @@ function FunnelsPage() {
           key={openStage.id}
           stage={openStage}
           stages={stages}
+          groups={allGroups}
           onClose={() => setOpenStageId(null)}
           onSaveStage={(payload) => run(doSaveStage({ data: { id: openStage.id, pipelineId: pipeline.id, ...payload } }), "Etapa atualizada")}
           onSaveAutomation={(doc, active) =>
             run(
               doSaveAutomation({ data: { pipelineId: pipeline.id, stageId: openStage.id, doc: doc as never, isActive: active } }),
               "Automação da etapa salva",
+            )
+          }
+        />
+      )}
+
+      {addToStageId && (
+        <AddContactDialog
+          groups={allGroups}
+          stageId={addToStageId}
+          onStageChange={setAddToStageId}
+          onClose={() => setAddToStageId(null)}
+          search={(term) => doSearchLeads({ data: { search: term } }) as any}
+          onSubmit={(payload) =>
+            run(
+              doAddLead({ data: { stageId: addToStageId, ...payload } }).then(() => setAddToStageId(null)),
+              "Contato adicionado ao funil — automação da etapa iniciada",
             )
           }
         />
@@ -405,15 +466,51 @@ function PipelineConfig({ pipeline, onSave }: { pipeline: any; onSave: (p: any) 
 
 /* ------------------------- painel lateral da etapa --------------------- */
 
+type StageGroup = { id: string; name: string; stages: any[] };
+
+/** Select agrupado por funil — permite escolher etapas de qualquer pipeline. */
+function StageSelect({
+  groups,
+  excludeId,
+  value,
+  onChange,
+  className,
+}: {
+  groups: StageGroup[];
+  excludeId?: string | undefined;
+  value: string;
+  onChange: (v: string) => void;
+  className?: string | undefined;
+}) {
+  return (
+    <select className={cn("h-9 w-full rounded-md border bg-background px-2 text-sm", className)} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Escolha a etapa</option>
+      {groups.map((g) => (
+        <optgroup key={g.id} label={g.name}>
+          {g.stages
+            .filter((s) => s.id !== excludeId)
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
+
 function StagePanel({
   stage,
   stages,
+  groups,
   onClose,
   onSaveStage,
   onSaveAutomation,
 }: {
   stage: any;
   stages: any[];
+  groups: StageGroup[];
   onClose: () => void;
   onSaveStage: (p: { name: string; description: string | null; color: string; isActive: boolean }) => void;
   onSaveAutomation: (doc: StageAutomation, active: boolean) => void;
@@ -430,7 +527,6 @@ function StagePanel({
     onComplete: stage.automation?.onComplete ?? DEFAULT_STAGE_AUTOMATION.onComplete,
   });
 
-  const others = useMemo(() => stages.filter((s) => s.id !== stage.id), [stages, stage.id]);
   const patchStep = (id: string, patch: Partial<StageStep>) =>
     setDoc((d) => ({ ...d, steps: d.steps.map((s) => (s.id === id ? ({ ...s, ...patch } as StageStep) : s)) }));
 
@@ -587,18 +683,13 @@ function StagePanel({
               )}
 
               {step.type === "move" && (
-                <select
-                  className="mt-2 h-9 w-full rounded-md border bg-background px-2 text-sm"
+                <StageSelect
+                  className="mt-2"
+                  groups={groups}
+                  excludeId={stage.id}
                   value={step.stageId}
-                  onChange={(e) => patchStep(step.id, { stageId: e.target.value } as never)}
-                >
-                  <option value="">Escolha a etapa</option>
-                  {others.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => patchStep(step.id, { stageId: v } as never)}
+                />
               )}
 
               {step.type === "notify" && (
@@ -631,13 +722,15 @@ function StagePanel({
           <ActionPicker
             title="Se o lead responder"
             value={doc.onReply}
-            stages={others}
+            groups={groups}
+            excludeId={stage.id}
             onChange={(a) => setDoc((d) => ({ ...d, onReply: a }))}
           />
           <ActionPicker
             title="Ao concluir a sequência"
             value={doc.onComplete}
-            stages={others}
+            groups={groups}
+            excludeId={stage.id}
             onChange={(a) => setDoc((d) => ({ ...d, onComplete: a }))}
           />
         </div>
@@ -653,12 +746,14 @@ function StagePanel({
 function ActionPicker({
   title,
   value,
-  stages,
+  groups,
+  excludeId,
   onChange,
 }: {
   title: string;
   value: StageAction;
-  stages: any[];
+  groups: StageGroup[];
+  excludeId?: string | undefined;
   onChange: (a: StageAction) => void;
 }) {
   return (
@@ -672,22 +767,17 @@ function ActionPicker({
         <option value="stop">Parar automação (SDR assume)</option>
         <option value="stay">Permanecer na etapa</option>
         <option value="next_stage">Ir para a próxima etapa</option>
-        <option value="stage">Mover para etapa específica</option>
+        <option value="stage">Mover para etapa específica (qualquer funil)</option>
         <option value="task">Criar tarefa para o SDR</option>
       </select>
       {value?.type === "stage" && (
-        <select
-          className="mt-2 h-9 w-full rounded-md border bg-background px-2 text-sm"
+        <StageSelect
+          className="mt-2"
+          groups={groups}
+          excludeId={excludeId}
           value={value.stageId ?? ""}
-          onChange={(e) => onChange({ ...value, stageId: e.target.value })}
-        >
-          <option value="">Escolha a etapa</option>
-          {stages.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => onChange({ ...value, stageId: v })}
+        />
       )}
       {value?.type === "task" && (
         <Input
@@ -697,6 +787,113 @@ function ActionPicker({
           onChange={(e) => onChange({ ...value, taskTitle: e.target.value })}
         />
       )}
+    </div>
+  );
+}
+
+/* ------------------------ adicionar contato ao funil ------------------------ */
+
+type FoundLead = { id: string; name: string; company: string | null; whatsapp: string | null; pipelineName: string | null; stageName: string | null };
+
+function AddContactDialog({
+  groups,
+  stageId,
+  onStageChange,
+  onClose,
+  search,
+  onSubmit,
+}: {
+  groups: StageGroup[];
+  stageId: string;
+  onStageChange: (id: string) => void;
+  onClose: () => void;
+  search: (term: string) => Promise<FoundLead[]>;
+  onSubmit: (payload: { leadId?: string | null; name?: string | null; whatsapp?: string | null; email?: string | null }) => void;
+}) {
+  const [mode, setMode] = useState<"existing" | "new">("existing");
+  const [term, setTerm] = useState("");
+  const [results, setResults] = useState<FoundLead[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [email, setEmail] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    const t = setTimeout(() => {
+      search(term)
+        .then((r) => alive && setResults(r))
+        .catch(() => alive && setResults([]));
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [term]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div className="w-full max-w-lg space-y-4 rounded-xl bg-background p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Adicionar contato ao funil</h2>
+          <Button variant="ghost" size="icon" onClick={onClose}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <div className="space-y-1">
+          <Label>Etapa de destino</Label>
+          <StageSelect groups={groups} value={stageId} onChange={onStageChange} />
+        </div>
+
+        <div className="flex gap-2">
+          {(["existing", "new"] as const).map((m) => (
+            <button
+              key={m}
+              onClick={() => setMode(m)}
+              className={cn("rounded-md px-3 py-1.5 text-sm", mode === m ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
+            >
+              {m === "existing" ? "Contato existente" : "Novo contato (teste)"}
+            </button>
+          ))}
+        </div>
+
+        {mode === "existing" ? (
+          <div className="space-y-2">
+            <Input placeholder="Buscar por nome, empresa, e-mail ou WhatsApp" value={term} onChange={(e) => setTerm(e.target.value)} />
+            <div className="max-h-64 space-y-1 overflow-y-auto">
+              {results.map((l) => (
+                <button
+                  key={l.id}
+                  onClick={() => setSelected(l.id)}
+                  className={cn("w-full rounded-lg border p-2 text-left text-sm", selected === l.id ? "border-primary bg-primary/5" : "hover:bg-muted")}
+                >
+                  <p className="font-medium">{l.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {[l.company, l.whatsapp].filter(Boolean).join(" · ") || "—"}
+                    {l.pipelineName ? ` · hoje em ${l.pipelineName}${l.stageName ? ` / ${l.stageName}` : ""}` : ""}
+                  </p>
+                </button>
+              ))}
+              {!results.length && <p className="py-4 text-center text-xs text-muted-foreground">Nenhum contato encontrado.</p>}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <Input placeholder="Nome do contato" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input placeholder="WhatsApp (ex: 5511999999999)" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
+            <Input placeholder="E-mail (opcional)" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+        )}
+
+        <Button
+          className="w-full"
+          disabled={!stageId || (mode === "existing" ? !selected : !name.trim())}
+          onClick={() => (mode === "existing" ? onSubmit({ leadId: selected }) : onSubmit({ name, whatsapp, email }))}
+        >
+          <UserPlus className="mr-1 h-4 w-4" /> Adicionar e iniciar automação
+        </Button>
+      </div>
     </div>
   );
 }

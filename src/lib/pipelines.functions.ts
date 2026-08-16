@@ -120,6 +120,36 @@ export const saveStageAutomation = createServerFn({ method: "POST" })
     return mod.persistStageAutomation(orgId, data.pipelineId, data.stageId, data.doc as never, data.isActive);
   });
 
+/** Busca contatos para adicionar manualmente a um funil. */
+export const searchPipelineLeads = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ search: z.string().default("") }).parse(input ?? {}))
+  .handler(async ({ data, context }) => {
+    const orgId = await orgIdOf(context.supabase, context.userId);
+    const { searchLeadsForPipeline } = await import("@/lib/pipelines/enroll.server");
+    return searchLeadsForPipeline(orgId, data.search);
+  });
+
+/** Adiciona um contato (existente ou novo) numa etapa de qualquer funil. */
+export const addLeadToStage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        leadId: z.string().uuid().nullable().optional(),
+        stageId: z.string().uuid(),
+        name: z.string().nullable().optional(),
+        whatsapp: z.string().nullable().optional(),
+        email: z.string().nullable().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const orgId = await orgIdOf(context.supabase, context.userId);
+    const { enrollLeadInStage } = await import("@/lib/pipelines/enroll.server");
+    return enrollLeadInStage(orgId, data, context.userId);
+  });
+
 /** Move um lead entre etapas do funil de follow-up (dispara a automação da nova etapa). */
 export const movePipelineLead = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -132,6 +162,7 @@ export const movePipelineLead = createServerFn({ method: "POST" })
       reason: "Movido manualmente no funil",
     });
   });
+
 
 /** Pausa / retoma / encerra as automações do lead dentro do funil. */
 export const controlLeadAutomation = createServerFn({ method: "POST" })
