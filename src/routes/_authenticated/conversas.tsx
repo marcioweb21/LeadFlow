@@ -74,11 +74,17 @@ function InboxPage() {
   const [term, setTerm] = useState("");
   const selected = search.c ?? null;
 
-  const connection = useQuery({ queryKey: ["wa-connection"], queryFn: () => fetchConnection() });
+  const connection = useQuery({
+    queryKey: ["wa-connection"],
+    queryFn: () => fetchConnection(),
+    staleTime: 5 * 60_000,
+  });
   const conversations = useQuery({
     queryKey: ["wa-conversations", filter, term],
     queryFn: () => fetchList({ data: { filter, search: term } }),
-    refetchInterval: 20000,
+    // Realtime (whatsapp_messages/conversations) já invalida esta query.
+    // Polling longo serve apenas como rede de segurança.
+    refetchInterval: 120000,
   });
 
   useEffect(() => {
