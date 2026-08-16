@@ -315,6 +315,13 @@ export const setAppointmentStatus = createServerFn({ method: "POST" })
       await supabase.from("tasks").update({ status: "cancelled" }).eq("lead_id", appointment.lead_id).eq("status", "pending").in("type", ["reminder", "confirm"]);
     }
 
+    const { triggerAutomation, pauseRunsForLead } = await import("@/lib/automation/engine.server");
+    if (data.status === "cancelled") {
+      await pauseRunsForLead(orgId, appointment.lead_id, "meeting_cancelled", userId);
+      await triggerAutomation(orgId, "meeting_cancelled", { leadId: appointment.lead_id, appointmentId: appointment.id });
+    }
+    if (data.status === "no_show") await triggerAutomation(orgId, "no_show", { leadId: appointment.lead_id, appointmentId: appointment.id });
+
     await supabase.from("activities").insert({
       organization_id: orgId,
       lead_id: appointment.lead_id,
