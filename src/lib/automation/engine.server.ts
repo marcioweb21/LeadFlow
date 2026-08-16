@@ -396,7 +396,7 @@ export async function enrollLead(
 
   if (existing) {
     if (existing.status === "active" || existing.status === "paused") return null;
-    if (!flow.allow_reentry) return null;
+    if (existing.status !== "cancelled" && !flow.allow_reentry) return null;
     await supabaseAdmin.from("automation_runs").delete().eq("id", existing.id);
   }
 
