@@ -64,7 +64,7 @@ export async function fetchPipelines(orgId: string) {
 
 export async function savePipeline(
   orgId: string,
-  input: { id?: string | null; name: string; description?: string | null; isActive: boolean; entryRules: string[] },
+  input: { id?: string | null | undefined; name: string; description?: string | null | undefined; isActive: boolean; entryRules: string[] },
 ) {
   const patch = {
     name: input.name,
@@ -183,10 +183,10 @@ function remapStageIds(doc: StageAutomation, map: Map<string, string>): StageAut
 export async function saveStage(
   orgId: string,
   input: {
-    id?: string | null;
+    id?: string | null | undefined;
     pipelineId: string;
     name: string;
-    description?: string | null;
+    description?: string | null | undefined;
     color: string;
     isActive: boolean;
   },
