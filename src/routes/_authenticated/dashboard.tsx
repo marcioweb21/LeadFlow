@@ -1,22 +1,43 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-import { toast } from "sonner";
+import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip as RTooltip, CartesianGrid } from "recharts";
+import { ArrowRight } from "lucide-react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "@/components/app-shell";
-import { StatCard, formatCurrency, PriorityBadge, formatDateTime, EmptyState } from "@/components/ui-bits";
-import { getDashboard, completeTask } from "@/lib/crm.functions";
+import { formatCurrency } from "@/components/ui-bits";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { getDashboard } from "@/lib/crm.functions";
+import { listAppointments } from "@/lib/scheduling.functions";
+import {
+  AgendaEmpty,
+  AgendaRow,
+  BlockSkeleton,
+  Card,
+  CardTitle,
+  FunnelStep,
+  KpiCard,
+  KpiSkeleton,
+  LiveDot,
+  PeriodFilter,
+  PrioritiesEmpty,
+  PriorityRow,
+  RateRow,
+  SourceRow,
+  TicketRow,
+  WidgetError,
+  type AgendaItemData,
+  type PriorityItemData,
+} from "@/components/dashboard/widgets";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Visão do negócio — Operação Comercial" },
-      { name: "description", content: "Indicadores comerciais e operacionais da sua agência: leads, agendamentos, receita e ações prioritárias." },
-      { property: "og:title", content: "Visão do negócio" },
-      { property: "og:description", content: "Indicadores comerciais e operacionais da sua operação." },
+      { title: "Dashboard comercial — LeadFlow" },
+      { name: "description", content: "Central de comando comercial: leads, prioridades do dia, agenda, funil e performance da sua operação." },
+      { property: "og:title", content: "Dashboard comercial" },
+      { property: "og:description", content: "Acompanhe sua operação comercial e saiba onde agir agora." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -24,192 +45,305 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
 });
 
-const PERIODS = [
-  { label: "Hoje", days: 1 },
-  { label: "7 dias", days: 7 },
-  { label: "30 dias", days: 30 },
-  { label: "90 dias", days: 90 },
-];
-
 function delta(current: number, previous: number) {
   if (!previous) return current > 0 ? 100 : null;
   return ((current - previous) / previous) * 100;
 }
 
+function rate(a?: number, b?: number) {
+  if (!b) return 0;
+  return Math.round(((a ?? 0) / b) * 100);
+}
+
+const timeFmt = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const dayTimeFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+function lateLabel(diffMs: number) {
+  const mins = Math.round(diffMs / 60000);
+  if (mins < 60) return `Atrasado há ${mins} min`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `Atrasado há ${hours}h`;
+  return `Atrasado há ${Math.round(hours / 24)} dia(s)`;
+}
+
 function DashboardPage() {
   const [days, setDays] = useState(30);
-  const queryClient = useQueryClient();
   const fetchDashboard = useServerFn(getDashboard);
-  const complete = useServerFn(completeTask);
+  const fetchAppointments = useServerFn(listAppointments);
 
-  const { data, isLoading } = useQuery({
+  const dashboard = useQuery({
     queryKey: ["dashboard", days],
     queryFn: () => fetchDashboard({ data: { days } }),
   });
 
-  const doneMutation = useMutation({
-    mutationFn: (id: string) => complete({ data: { id } }),
-    onSuccess: () => {
-      toast.success("Ação concluída");
-      queryClient.invalidateQueries();
-    },
-    onError: (e: Error) => toast.error(e.message),
+  const todayRange = useMemo(() => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setHours(23, 59, 59, 999);
+    return { from: start.toISOString(), to: end.toISOString() };
+  }, []);
+
+  const agenda = useQuery({
+    queryKey: ["dashboard-agenda", todayRange.from],
+    queryFn: () => fetchAppointments({ data: todayRange }),
   });
 
+  const data = dashboard.data;
   const c = data?.current;
   const p = data?.previous;
-  const rate = (a?: number, b?: number) => (b ? `${Math.round(((a ?? 0) / b) * 100)}%` : "0%");
+
+  const priorities = useMemo<PriorityItemData[]>(() => {
+    if (!data) return [];
+    const now = Date.now();
+    const endOfDay = new Date();
+    endOfDay.setHours(23, 59, 59, 999);
+    return data.nextActions
+      .map((lead) => {
+        const due = lead.next_action_at ? new Date(lead.next_action_at).getTime() : null;
+        const severity: PriorityItemData["severity"] =
+          due === null ? "next" : due < now ? "overdue" : due <= now + 3600000 ? "now" : due <= endOfDay.getTime() ? "today" : "next";
+        return {
+          id: lead.id,
+          leadId: lead.id,
+          name: lead.name,
+          company: lead.company,
+          action: lead.next_action ?? "Ação pendente",
+          when: due ? `Prazo: ${dayTimeFmt.format(new Date(due))}` : null,
+          severity,
+          note: severity === "overdue" && due ? lateLabel(now - due) : null,
+        } satisfies PriorityItemData;
+      })
+      .sort((a, b) => {
+        const rank = { overdue: 0, now: 1, today: 2, next: 3 };
+        return rank[a.severity] - rank[b.severity];
+      });
+  }, [data]);
+
+  const visiblePriorities = priorities.slice(0, 6);
+
+  const agendaItems = useMemo<AgendaItemData[]>(() => {
+    const rows = agenda.data ?? [];
+    const now = Date.now();
+    const next = rows.find((r) => new Date(r.starts_at).getTime() >= now);
+    return rows.map((r) => {
+      const startsMs = new Date(r.starts_at).getTime();
+      const diffMin = Math.round((startsMs - now) / 60000);
+      const lead = (r as { leads?: { name?: string | null; company?: string | null } | null }).leads;
+      return {
+        id: r.id,
+        time: timeFmt.format(new Date(r.starts_at)),
+        title: r.notes?.trim() || "Reunião comercial",
+        who: lead?.name ?? "Sem lead vinculado",
+        status: r.status,
+        highlight: next && next.id === r.id && diffMin >= 0 && diffMin <= 180 ? `Próxima em ${diffMin} min` : null,
+      } satisfies AgendaItemData;
+    });
+  }, [agenda.data]);
+
+  const funnel = data?.funnel ?? [];
+  const funnelBase = funnel[0]?.value ?? 0;
+  const totalSources = (data?.bySource ?? []).reduce((sum, s) => sum + s.value, 0);
 
   return (
-    <AppShell title="Visão do negócio" subtitle="Indicadores comerciais e operacionais da sua operação.">
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> Dados ao vivo
-        </span>
-        <div className="ml-auto flex rounded-lg border border-border bg-card p-1">
-          {PERIODS.map((period) => (
-            <button
-              key={period.days}
-              onClick={() => setDays(period.days)}
-              className={cn(
-                "rounded-md px-3 py-1 text-xs font-medium transition-colors",
-                days === period.days ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {period.label}
-            </button>
-          ))}
+    <TooltipProvider delayDuration={150}>
+      <AppShell title="Dashboard" subtitle="Acompanhe sua operação comercial e saiba onde agir agora.">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <LiveDot />
+          <PeriodFilter days={days} onChange={setDays} />
         </div>
-      </div>
 
-      {isLoading || !c || !p ? (
-        <p className="text-sm text-muted-foreground">Carregando indicadores…</p>
-      ) : (
-        <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Novos leads" value={c.leads} delta={delta(c.leads, p.leads)} hint="vs. período anterior" />
-            <StatCard label="Leads qualificados" value={c.qualified} hint={rate(c.qualified, c.leads) + " do total"} delta={delta(c.qualified, p.qualified)} />
-            <StatCard label="Agendamentos" value={c.scheduled} delta={delta(c.scheduled, p.scheduled)} hint="vs. período anterior" />
-            <StatCard label="Reuniões realizadas" value={c.held} delta={delta(c.held, p.held)} hint="vs. período anterior" />
-            <StatCard label="No-shows" value={c.noShow} hint={rate(c.noShow, c.scheduled) + " dos agendamentos"} />
-            <StatCard label="Propostas" value={c.proposals} delta={delta(c.proposals, p.proposals)} />
-            <StatCard label="Clientes ganhos" value={c.won} delta={delta(c.won, p.won)} />
-            <StatCard label="Receita" value={formatCurrency(c.revenue)} delta={delta(c.revenue, p.revenue)} />
-            <StatCard label="Taxa de agendamento" value={rate(c.scheduled, c.leads)} hint="agendados / leads" />
-            <StatCard label="Taxa de comparecimento" value={rate(c.held, c.scheduled)} hint="realizadas / agendadas" />
-            <StatCard label="Taxa de fechamento" value={rate(c.won, c.held)} hint="ganhos / reuniões" />
-            <StatCard label="Ticket médio" value={formatCurrency(c.won ? c.revenue / c.won : 0)} />
+        <div className="flex flex-col gap-5">
+          {/* NÍVEL 1 — Resumo */}
+          <div className="order-2 grid grid-cols-2 gap-3 lg:order-1 lg:grid-cols-4">
+            {dashboard.isLoading || !c || !p ? (
+              Array.from({ length: 4 }).map((_, i) => <KpiSkeleton key={i} />)
+            ) : (
+              <>
+                <KpiCard label="Novos leads" value={c.leads} delta={delta(c.leads, p.leads)} />
+                <KpiCard label="Agendamentos" value={c.scheduled} delta={delta(c.scheduled, p.scheduled)} />
+                <KpiCard label="Clientes ganhos" value={c.won} delta={delta(c.won, p.won)} />
+                <KpiCard label="Receita" value={formatCurrency(c.revenue)} delta={delta(c.revenue, p.revenue)} />
+              </>
+            )}
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-4">
-            {[
-              { label: "Ações atrasadas", value: data.todayActivity.overdue, dot: "bg-rose-500" },
-              { label: "Ações para agora", value: data.todayActivity.now, dot: "bg-orange-500" },
-              { label: "Ações para hoje", value: data.todayActivity.today, dot: "bg-amber-500" },
-              { label: "Reuniões hoje", value: data.todayActivity.meetings, dot: "bg-emerald-500" },
-            ].map((item) => (
-              <Link
-                key={item.label}
-                to="/tarefas"
-                className="card-soft flex items-center gap-3 p-4 transition-colors hover:border-primary/40"
-              >
-                <span className={cn("h-2.5 w-2.5 rounded-full", item.dot)} />
-                <span className="text-2xl font-semibold tabular-nums">{item.value}</span>
-                <span className="text-sm text-muted-foreground">{item.label}</span>
-              </Link>
-            ))}
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="card-soft p-5 lg:col-span-2">
-              <h2 className="text-sm font-semibold">Próximas ações</h2>
-              <p className="text-xs text-muted-foreground">Leads que exigem atenção do SDR agora.</p>
-              <div className="mt-4 divide-y divide-border">
-                {data.nextActions.length === 0 && <p className="py-6 text-sm text-muted-foreground">Nenhuma ação pendente.</p>}
-                {data.nextActions.map((lead) => (
-                  <div key={lead.id} className="flex flex-wrap items-center gap-3 py-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{lead.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {lead.company ?? "Sem empresa"}
-                        {lead.meeting_at ? ` · 📅 ${formatDateTime(lead.meeting_at)}` : ""}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm">{lead.next_action}</p>
-                      <p className="text-xs text-muted-foreground">Prazo: {formatDateTime(lead.next_action_at)}</p>
-                    </div>
-                    <PriorityBadge dueAt={lead.next_action_at} />
-                    <Link to="/leads" search={{ lead: lead.id }}>
-                      <Button size="sm" variant="outline">Abrir lead</Button>
+          {/* NÍVEL 2 — Ação */}
+          <div className="order-1 grid gap-4 lg:order-2 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <CardTitle
+                title="Prioridades"
+                subtitle={
+                  dashboard.isLoading
+                    ? "Carregando itens…"
+                    : priorities.length > 0
+                      ? `${priorities.length} ${priorities.length === 1 ? "item precisa" : "itens precisam"} da sua atenção`
+                      : "Itens que precisam da sua atenção agora."
+                }
+                action={
+                  priorities.length > visiblePriorities.length ? (
+                    <Link to="/tarefas">
+                      <Button size="sm" variant="ghost" className="gap-1 text-xs">
+                        Ver todas <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
                     </Link>
-                  </div>
-                ))}
-              </div>
-            </div>
+                  ) : undefined
+                }
+              />
+              {dashboard.isLoading ? (
+                <BlockSkeleton lines={5} />
+              ) : dashboard.isError ? (
+                <WidgetError message="Não foi possível carregar as prioridades." onRetry={() => dashboard.refetch()} />
+              ) : visiblePriorities.length === 0 ? (
+                <PrioritiesEmpty />
+              ) : (
+                <ul className="divide-y divide-border">
+                  {visiblePriorities.map((item) => (
+                    <PriorityRow key={item.id} item={item} />
+                  ))}
+                </ul>
+              )}
+            </Card>
 
-            <div className="card-soft p-5">
-              <h2 className="text-sm font-semibold">Conversão do funil</h2>
-              <div className="mt-4 space-y-3">
-                {data.funnel.map((step, i) => {
-                  const base = data.funnel[0]?.value || 1;
-                  return (
-                    <div key={step.label}>
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">{step.label}</span>
-                        <span className="font-medium tabular-nums">{step.value}</span>
-                      </div>
-                      <div className="mt-1 h-2 rounded-full bg-muted">
-                        <div
-                          className="h-2 rounded-full bg-primary"
-                          style={{ width: `${Math.max(4, (step.value / base) * 100)}%`, opacity: 1 - i * 0.12 }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <Card>
+              <CardTitle
+                title="Agenda de hoje"
+                subtitle={agendaItems.length > 0 ? `${agendaItems.length} reunião(ões) hoje` : "Compromissos do dia"}
+              />
+              {agenda.isLoading ? (
+                <BlockSkeleton lines={3} />
+              ) : agenda.isError ? (
+                <WidgetError message="Não foi possível carregar a agenda." onRetry={() => agenda.refetch()} />
+              ) : agendaItems.length === 0 ? (
+                <AgendaEmpty />
+              ) : (
+                <>
+                  <ul className="divide-y divide-border">
+                    {agendaItems.map((item) => (
+                      <AgendaRow key={item.id} item={item} />
+                    ))}
+                  </ul>
+                  <Link to="/calendario" className="mt-3 inline-flex">
+                    <Button size="sm" variant="ghost" className="gap-1 text-xs">
+                      Ver calendário <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </Link>
+                </>
+              )}
+            </Card>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="card-soft p-5 lg:col-span-2">
-              <h2 className="text-sm font-semibold">Evolução de leads</h2>
-              <div className="mt-4 h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={data.chart}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                    <XAxis dataKey="date" tickFormatter={(d: string) => d.slice(8) + "/" + d.slice(5, 7)} fontSize={11} stroke="var(--color-muted-foreground)" />
-                    <YAxis allowDecimals={false} fontSize={11} stroke="var(--color-muted-foreground)" width={24} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="value" stroke="var(--color-primary)" strokeWidth={2} dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-            <div className="card-soft p-5">
-              <h2 className="text-sm font-semibold">Origem dos leads</h2>
-              <div className="mt-4 space-y-3">
-                {data.bySource.length === 0 && <p className="text-sm text-muted-foreground">Sem dados no período.</p>}
-                {data.bySource.map((s) => (
-                  <div key={s.name} className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">{s.name}</span>
-                    <span className="font-medium tabular-nums">{s.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+          {/* NÍVEL 3 — Pipeline */}
+          <div className="order-3 grid gap-4 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <CardTitle title="Funil comercial" subtitle="Volume por etapa no período selecionado." />
+              {dashboard.isLoading ? (
+                <BlockSkeleton lines={5} />
+              ) : funnelBase === 0 && funnel.every((s) => s.value === 0) ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">Nenhum lead encontrado neste período.</p>
+              ) : (
+                <div className="space-y-3">
+                  {funnel.map((step, i) => {
+                    const prev = funnel[i - 1];
+                    const conversion = prev && prev.value > 0 ? `${Math.round((step.value / prev.value) * 100)}%` : null;
+                    return (
+                      <FunnelStep
+                        key={step.label}
+                        label={step.label}
+                        value={step.value}
+                        base={funnelBase}
+                        conversion={i === 0 ? null : conversion}
+                        to={{ search: {} }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </Card>
+
+            <Card>
+              <CardTitle title="Performance comercial" subtitle="Taxas de conversão do período." />
+              {dashboard.isLoading || !c ? (
+                <BlockSkeleton lines={4} />
+              ) : (
+                <div className="space-y-4">
+                  <RateRow
+                    label="Taxa de agendamento"
+                    pct={rate(c.scheduled, c.leads)}
+                    hint="Percentual de leads que avançaram para um agendamento no período selecionado."
+                  />
+                  <RateRow
+                    label="Taxa de comparecimento"
+                    pct={rate(c.held, c.scheduled)}
+                    hint="Percentual de reuniões realizadas em relação aos agendamentos."
+                  />
+                  <RateRow
+                    label="Taxa de fechamento"
+                    pct={rate(c.won, c.held)}
+                    hint="Percentual de clientes ganhos em relação às reuniões realizadas."
+                  />
+                  <TicketRow value={c.won ? c.revenue / c.won : 0} hint="Valor médio das vendas fechadas no período selecionado." />
+                  <p className="border-t border-border pt-3 text-[11px] text-muted-foreground">
+                    {c.scheduled} agendamentos · {c.held} realizadas · {c.noShow} no-shows · {c.qualified} qualificados · {c.proposals} propostas
+                  </p>
+                </div>
+              )}
+            </Card>
           </div>
 
-          {data.nextActions.length === 0 && c.leads === 0 && (
-            <EmptyState title="Sem dados ainda" description="Publique um quiz ou cadastre um lead para começar." />
-          )}
-          <p className="text-xs text-muted-foreground">
-            Ações concluídas somem daqui automaticamente.{" "}
-            <button className="underline" onClick={() => doneMutation.mutate(data.nextActions[0]?.id ?? "")} hidden />
-          </p>
+          {/* NÍVEL 4 — Análise */}
+          <div className="order-4 grid gap-4 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <CardTitle title="Evolução de leads" subtitle="Novos leads por dia no período." />
+              {dashboard.isLoading || !data ? (
+                <BlockSkeleton lines={5} />
+              ) : (
+                <div className="h-56">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={data.chart} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                      <CartesianGrid stroke="var(--color-border)" vertical={false} />
+                      <XAxis
+                        dataKey="date"
+                        tickFormatter={(d: string) => `${d.slice(8)}/${d.slice(5, 7)}`}
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                        minTickGap={24}
+                        stroke="var(--color-muted-foreground)"
+                      />
+                      <YAxis allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} width={24} stroke="var(--color-muted-foreground)" />
+                      <RTooltip
+                        contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", fontSize: 12 }}
+                        labelFormatter={(d: string) => `${d.slice(8)}/${d.slice(5, 7)}`}
+                        formatter={(value: number) => [`${value} novos leads`, ""]}
+                      />
+                      <Line type="monotone" dataKey="value" stroke="var(--color-primary)" strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </Card>
+
+            <Card>
+              <CardTitle title="Origem dos leads" subtitle="Distribuição por fonte no período." />
+              {dashboard.isLoading ? (
+                <BlockSkeleton lines={3} />
+              ) : (data?.bySource.length ?? 0) === 0 ? (
+                <p className="py-6 text-sm text-muted-foreground">Ainda não existem dados suficientes para identificar a origem dos leads.</p>
+              ) : (
+                <div className="space-y-3">
+                  {(data?.bySource ?? [])
+                    .slice()
+                    .sort((a, b) => b.value - a.value)
+                    .map((s) => (
+                      <SourceRow key={s.name} name={s.name} value={s.value} total={totalSources} />
+                    ))}
+                </div>
+              )}
+            </Card>
+          </div>
         </div>
-      )}
-    </AppShell>
+      </AppShell>
+    </TooltipProvider>
   );
 }
