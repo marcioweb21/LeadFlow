@@ -34,7 +34,13 @@ export async function searchLeadsForPipeline(orgId: string, search: string) {
  */
 export async function enrollLeadInStage(
   orgId: string,
-  input: { leadId?: string | null; stageId: string; name?: string | null; whatsapp?: string | null; email?: string | null },
+  input: {
+    leadId?: string | null | undefined;
+    stageId: string;
+    name?: string | null | undefined;
+    whatsapp?: string | null | undefined;
+    email?: string | null | undefined;
+  },
   actorId: string,
 ) {
   let leadId = input.leadId ?? null;
