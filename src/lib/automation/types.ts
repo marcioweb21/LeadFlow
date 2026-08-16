@@ -32,6 +32,8 @@ export type FlowNode = {
   onFalse?: string | null | undefined;
   /** move_stage */
   stageKey?: string;
+  /** move_stage por id (usado pelos funis de follow-up) */
+  stageId?: string;
   /** assign_owner */
   ownerId?: string | null;
   /** create_task */
