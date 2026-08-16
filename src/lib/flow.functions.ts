@@ -43,7 +43,7 @@ export const ensureFlowWorkspace = createServerFn({ method: "POST" })
 
     if (!draft) {
       let doc: FlowDoc;
-      if (published) doc = published.doc as FlowDoc;
+      if (published) doc = published.doc as unknown as FlowDoc;
       else {
         const { data: questions } = await supabase
           .from("quiz_questions")
