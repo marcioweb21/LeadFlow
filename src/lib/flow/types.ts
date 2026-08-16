@@ -185,7 +185,7 @@ export interface FlowDoc {
     finalTitle: string;
     finalText: string;
   };
-  positions?: Record<string, { x: number | undefined; y: number }>;
+  positions?: Record<string, { x: number; y: number }> | undefined;
 }
 
 export const DEFAULT_DESIGN: FlowDesign = {
@@ -331,7 +331,7 @@ export function docFromQuestions(
     field_key?: string | null | undefined;
     required: boolean;
     config?: Record<string, unknown> | null | undefined;
-    options?: { id: string | undefined; label: string; value: string; score: number }[];
+    options?: { id: string; label: string; value: string; score: number }[] | undefined;
   }[],
   settings: Record<string, unknown> = {},
 ): FlowDoc {
