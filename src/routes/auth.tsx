@@ -35,12 +35,30 @@ function AuthPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const credentials = { email: email.trim().toLowerCase(), password };
+      let result = await supabase.auth.signInWithPassword(credentials);
+
+      // One bounded retry covers a brief backend/network reconnection without
+      // creating a polling loop or duplicating valid login attempts.
+      if (result.error?.message === "Failed to fetch") {
+        await new Promise((resolve) => window.setTimeout(resolve, 800));
+        result = await supabase.auth.signInWithPassword(credentials);
+      }
+
+      const { error } = result;
       if (error) throw error;
-      const { data } = await supabase.auth.getSession();
-      if (data.session) navigate({ to: "/dashboard" });
+      const { data, error: userError } = await supabase.auth.getUser();
+      if (userError || !data.user) throw userError ?? new Error("Não foi possível validar o acesso");
+      navigate({ to: "/dashboard", replace: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível autenticar");
+      const message = err instanceof Error ? err.message : "Não foi possível autenticar";
+      toast.error(
+        message === "Failed to fetch"
+          ? "Não foi possível conectar ao login. Verifique sua internet e tente novamente."
+          : message === "Invalid login credentials"
+            ? "E-mail ou senha inválidos."
+            : message,
+      );
     } finally {
       setLoading(false);
     }
@@ -80,13 +98,21 @@ function AuthPage() {
 
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
-            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Senha</Label>
             <Input
               id="password"
               type="password"
+              autoComplete="current-password"
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
