@@ -25,6 +25,7 @@ import {
   UserMinus,
   History,
   CheckSquare,
+  FolderKanban,
   CalendarDays,
   Zap,
   Plug,
