@@ -51,6 +51,13 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
     const { data: options } = ids.length
       ? await supabase.from("quiz_options").select("id, question_id, label, value, score, position").in("question_id", ids).order("position")
       : { data: [] as any[] };
+    const { data: flowVersion } = await supabase
+      .from("quiz_flow_versions")
+      .select("doc, version, published_at")
+      .eq("quiz_id", quiz.id)
+      .eq("status", "published")
+      .maybeSingle();
+
     const { resolvePixelId } = await import("@/lib/meta.server");
     const metaPixelId = await resolvePixelId(quiz.organization_id as string, {
       pixel_mode: (quiz as any).pixel_mode,
@@ -59,6 +66,8 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
 
     return {
       quiz,
+      flow: (flowVersion?.doc as unknown) ?? null,
+      flowVersion: flowVersion?.version ?? null,
       metaPixelId,
       schedulingCalendar,
       schedulingTitle: scheduling?.title ?? "Escolha uma data e horário",
@@ -75,7 +84,17 @@ export const submitQuiz = createServerFn({ method: "POST" })
     z
       .object({
         quizId: z.string().uuid(),
-        answers: z.array(z.object({ questionId: z.string().uuid(), label: z.string(), value: z.any() })),
+        answers: z.array(z.object({ questionId: z.string().uuid().optional(), label: z.string(), value: z.any() })),
+        // Nova camada (construtor de funil). Quando ausente, o comportamento é
+        // exatamente o do quiz atual em produção.
+        flow: z
+          .object({
+            answers: z.record(z.any()).default({}),
+            tags: z.array(z.string().max(60)).default([]),
+            classification: z.string().max(60).nullable().optional(),
+            calendar: z.boolean().default(false),
+          })
+          .optional(),
         contact: z.object({
           name: z.string().min(1).max(120),
           whatsapp: z.string().max(40).optional(),
@@ -110,14 +129,29 @@ export const submitQuiz = createServerFn({ method: "POST" })
 
     let score = 0;
     for (const answer of data.answers) {
+      if (!answer.questionId) continue;
       const values = Array.isArray(answer.value) ? answer.value : [answer.value];
       for (const v of values) {
         const match = (options ?? []).find((o) => o.question_id === answer.questionId && o.value === String(v));
         if (match) score += match.score;
       }
     }
+
+    // Pontuação do construtor visual: recalculada no servidor a partir da versão publicada.
+    if (data.flow) {
+      const { data: flowVersion } = await supabaseAdmin
+        .from("quiz_flow_versions")
+        .select("doc")
+        .eq("quiz_id", quiz.id)
+        .eq("status", "published")
+        .maybeSingle();
+      if (flowVersion?.doc) {
+        const { computeScore } = await import("@/lib/flow/engine");
+        score = computeScore(flowVersion.doc as never, data.flow.answers);
+      }
+    }
     const ranges = (quiz.score_ranges as { label: string; min: number; max: number }[]) ?? [];
-    const classification = classify(score, ranges);
+    const classification = data.flow?.classification || classify(score, ranges);
     const stageKey = stageForClassification(classification);
 
     const { data: pipeline } = await supabaseAdmin
