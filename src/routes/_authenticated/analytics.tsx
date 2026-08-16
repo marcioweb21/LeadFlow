@@ -169,7 +169,7 @@ function BusinessViewPage() {
               title="Ainda não existem lançamentos financeiros no período."
               description="Registre receitas e despesas em Financeiro → Lançamentos para acompanhar a evolução."
               action={
-                <Link to="/financeiro/lancamentos" className="text-xs font-medium text-primary underline">
+                <Link to="/financeiro/$" params={{ _splat: "lancamentos" }} className="text-xs font-medium text-primary underline">
                   Ir para lançamentos
                 </Link>
               }
@@ -339,7 +339,7 @@ function BusinessViewPage() {
               title="Nenhuma meta definida para este mês."
               description="Defina metas de receita e MRR no Overview financeiro."
               action={
-                <Link to="/financeiro/overview" className="text-xs font-medium text-primary underline">
+                <Link to="/financeiro/$" params={{ _splat: "overview" }} className="text-xs font-medium text-primary underline">
                   Definir metas
                 </Link>
               }
