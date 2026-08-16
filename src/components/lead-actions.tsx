@@ -174,3 +174,34 @@ export function DealValueField({ leadId, value, className }: { leadId: string; v
     </div>
   );
 }
+
+/** Intervenção manual: pausa as automações e marca o SDR como responsável pelo atendimento. */
+export function TakeOverButton({ leadId, className }: { leadId: string; className?: string }) {
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className={className}
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          const { pauseLeadAutomations } = await import("@/lib/automations.functions");
+          await pauseLeadAutomations({ data: { leadId, takeover: true } });
+          toast.success("Automações pausadas — você assumiu o atendimento");
+          queryClient.invalidateQueries();
+        } catch (e) {
+          toast.error((e as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {busy ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : null}
+      Assumir atendimento
+    </Button>
+  );
+}
