@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, ExternalLink, GripVertical, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, GripVertical, Plus, Trash2, Workflow } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { getQuiz, saveQuiz, setQuizStatus, listSegments } from "@/lib/quiz.functions";
 import { FormAnalyticsPanel } from "@/components/form-analytics-panel";
@@ -180,9 +180,13 @@ function QuizEditor() {
       subtitle="Perguntas, pontuação e classificação automática de leads."
       actions={
         <>
+          <Link to="/quizzes/$quizId/editor" params={{ quizId }}>
+            <Button size="sm"><Workflow className="mr-1.5 h-4 w-4" /> Construtor de funil</Button>
+          </Link>
           <a href={`/q/${slug}`} target="_blank" rel="noreferrer">
             <Button size="sm" variant="outline"><ExternalLink className="mr-1.5 h-4 w-4" /> Ver página</Button>
           </a>
+
           <Button
             size="sm"
             variant="outline"

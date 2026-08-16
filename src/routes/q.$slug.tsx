@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { useMetaPixel, useOnceTracker } from "@/hooks/use-pixel";
 import { browserIds, collectTracking, newEventId, trackPixel } from "@/lib/tracking";
 import { RichTextView } from "@/components/rich-text-view";
+import { FlowRunner, type FlowResult } from "@/components/flow/runner";
+import { flatBlocks, type FlowDoc } from "@/lib/flow/types";
 
 export const Route = createFileRoute("/q/$slug")({
   loader: async ({ params }) => {
@@ -51,7 +53,7 @@ export const Route = createFileRoute("/q/$slug")({
       <p className="text-sm text-muted-foreground">Não foi possível carregar este quiz.</p>
     </div>
   ),
-  component: PublicQuizPage,
+  component: PublicQuizRoute,
 });
 
 const LETTERS = "ABCDEFGHIJ".split("");
@@ -67,6 +69,103 @@ function RichText({ text }: { text: string }) {
   );
 }
 
+
+/**
+ * Dispatcher: se existir uma versão publicada do construtor visual, o funil novo
+ * é renderizado. Caso contrário, o quiz atual (em produção) segue intacto.
+ */
+function PublicQuizRoute() {
+  const data = Route.useLoaderData();
+  if ((data as any).flow) return <PublicFlowPage />;
+  return <PublicQuizPage />;
+}
+
+function PublicFlowPage() {
+  const data = Route.useLoaderData();
+  const doc = (data as any).flow as FlowDoc;
+  const submit = useServerFn(submitQuiz);
+  const [submissionId, setSubmissionId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useMetaPixel(data.metaPixelId);
+  const once = useOnceTracker();
+  const leadEventId = useRef<string | null>(null);
+
+  const complete = async (result: FlowResult) => {
+    if (submissionId || busy) return;
+    setBusy(true);
+    const tracking: Record<string, string> = { ...collectTracking(), landing_page: window.location.href };
+    const ids = browserIds();
+    if (ids.fbp) tracking["fbp"] = ids.fbp;
+    if (ids.fbc) tracking["fbc"] = ids.fbc;
+    leadEventId.current = leadEventId.current ?? newEventId("lead");
+
+    const pick = (key: string) => {
+      for (const { block } of flatBlocks(doc)) {
+        if (block.kind === "question" && block.fieldKey === key) {
+          const v = result.answers[block.key];
+          if (typeof v === "string" && v.trim()) return v.trim();
+        }
+      }
+      return undefined;
+    };
+
+    try {
+      const res = await submit({
+        data: {
+          quizId: data.quiz.id as string,
+          answers: Object.entries(result.answers).map(([key, value]) => ({ label: key, value })),
+          contact: {
+            name: pick("name") ?? "Lead do formulário",
+            whatsapp: pick("whatsapp"),
+            email: pick("email"),
+            company: pick("company"),
+            instagram: pick("instagram"),
+          },
+          tracking,
+          eventId: leadEventId.current,
+          sessionId: getSessionId(),
+          firstTouch: firstTouch(tracking),
+          flow: {
+            answers: result.answers as Record<string, unknown>,
+            tags: result.tags,
+            classification: result.classification ?? null,
+            calendar: result.calendar,
+          },
+        },
+      });
+      setSubmissionId(res.submissionId ?? null);
+      once("lead", () =>
+        trackPixel("Lead", { content_name: data.quiz.name as string, content_category: res.classification }, { eventId: res.eventId ?? undefined }),
+      );
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const calendarSlug = doc.settings.calendarSlug ?? data.schedulingCalendar?.slug ?? null;
+
+  return (
+    <div className="min-h-screen">
+      <FlowRunner
+        doc={doc}
+        busy={busy}
+        onComplete={complete}
+        calendarSlot={(result) =>
+          calendarSlug && submissionId && result.calendar ? (
+            <SchedulingStep calendarSlug={calendarSlug} submissionId={submissionId} title={data.schedulingTitle} subtitle={data.schedulingSubtitle} />
+          ) : (
+            <div className="text-center">
+              <h1 className="text-2xl font-semibold">{result.finalMessage?.title}</h1>
+              <p className="mt-3 text-sm opacity-70">{result.finalMessage?.text}</p>
+            </div>
+          )
+        }
+      />
+    </div>
+  );
+}
 
 function PublicQuizPage() {
   const data = Route.useLoaderData();
