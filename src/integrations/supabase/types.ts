@@ -789,6 +789,7 @@ export type Database = {
           client_id: string
           created_at: string
           description: string | null
+          ended_at: string | null
           id: string
           name: string
           organization_id: string
@@ -801,6 +802,7 @@ export type Database = {
           client_id: string
           created_at?: string
           description?: string | null
+          ended_at?: string | null
           id?: string
           name: string
           organization_id: string
@@ -813,6 +815,7 @@ export type Database = {
           client_id?: string
           created_at?: string
           description?: string | null
+          ended_at?: string | null
           id?: string
           name?: string
           organization_id?: string
@@ -840,10 +843,13 @@ export type Database = {
       clients: {
         Row: {
           archived_at: string | null
+          churn_notes: string | null
+          churn_reason: string | null
           company: string | null
           created_at: string
           document: string | null
           email: string | null
+          end_type: string | null
           ended_at: string | null
           id: string
           lead_id: string | null
@@ -858,10 +864,13 @@ export type Database = {
         }
         Insert: {
           archived_at?: string | null
+          churn_notes?: string | null
+          churn_reason?: string | null
           company?: string | null
           created_at?: string
           document?: string | null
           email?: string | null
+          end_type?: string | null
           ended_at?: string | null
           id?: string
           lead_id?: string | null
@@ -876,10 +885,13 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          churn_notes?: string | null
+          churn_reason?: string | null
           company?: string | null
           created_at?: string
           document?: string | null
           email?: string | null
+          end_type?: string | null
           ended_at?: string | null
           id?: string
           lead_id?: string | null
@@ -1105,6 +1117,202 @@ export type Database = {
           },
           {
             foreignKeyName: "events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_categories: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          is_system: boolean
+          kind: string
+          name: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          kind?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          kind?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_categories_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_entries: {
+        Row: {
+          amount: number
+          approved_at: string | null
+          approved_by: string | null
+          category_id: string | null
+          client_id: string | null
+          competence_date: string
+          created_at: string
+          created_by: string | null
+          description: string
+          due_date: string | null
+          id: string
+          is_recurring: boolean
+          notes: string | null
+          organization_id: string
+          owner_id: string | null
+          paid_at: string | null
+          project_id: string | null
+          recurrence: string | null
+          recurrence_ended_at: string | null
+          service_id: string | null
+          status: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          approved_at?: string | null
+          approved_by?: string | null
+          category_id?: string | null
+          client_id?: string | null
+          competence_date?: string
+          created_at?: string
+          created_by?: string | null
+          description: string
+          due_date?: string | null
+          id?: string
+          is_recurring?: boolean
+          notes?: string | null
+          organization_id: string
+          owner_id?: string | null
+          paid_at?: string | null
+          project_id?: string | null
+          recurrence?: string | null
+          recurrence_ended_at?: string | null
+          service_id?: string | null
+          status?: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          approved_at?: string | null
+          approved_by?: string | null
+          category_id?: string | null
+          client_id?: string | null
+          competence_date?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          due_date?: string | null
+          id?: string
+          is_recurring?: boolean
+          notes?: string | null
+          organization_id?: string
+          owner_id?: string | null
+          paid_at?: string | null
+          project_id?: string | null
+          recurrence?: string | null
+          recurrence_ended_at?: string | null
+          service_id?: string | null
+          status?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_entries_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "finance_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_entries_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_entries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_entries_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_entries_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "client_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_goals: {
+        Row: {
+          created_at: string
+          id: string
+          month: string
+          mrr_goal: number | null
+          new_clients_goal: number | null
+          organization_id: string
+          revenue_goal: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          month: string
+          mrr_goal?: number | null
+          new_clients_goal?: number | null
+          organization_id: string
+          revenue_goal?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          month?: string
+          mrr_goal?: number | null
+          new_clients_goal?: number | null
+          organization_id?: string
+          revenue_goal?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_goals_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
