@@ -440,6 +440,9 @@ export async function bookAppointment(params: {
   });
   await notifyOrg(params.orgId, "Nova reunião agendada", new Date(params.startsAt).toISOString(), "appointment", params.leadId);
 
+  const { triggerAutomation } = await import("@/lib/automation/engine.server");
+  await triggerAutomation(params.orgId, "meeting_scheduled", { leadId: params.leadId, appointmentId: appointment.id });
+
   return appointment;
 }
 
