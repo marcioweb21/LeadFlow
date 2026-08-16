@@ -296,7 +296,8 @@ function ConversationView({ conversationId, onDelete }: { conversationId: string
   const { data, isLoading, error } = useQuery({
     queryKey: ["wa-conversation", conversationId],
     queryFn: () => fetchConversation({ data: { id: conversationId } }),
-    refetchInterval: 15000,
+    // Mensagens chegam por realtime; polling apenas como fallback espaçado.
+    refetchInterval: 120000,
     retry: false,
   });
 
