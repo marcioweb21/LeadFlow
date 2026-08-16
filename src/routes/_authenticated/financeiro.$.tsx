@@ -153,7 +153,7 @@ function Overview({ data }: { data: any }) {
                 <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
                 <YAxis tickFormatter={(v) => brlShort(Number(v))} tickLine={false} axisLine={false} fontSize={11} width={70} />
                 <RTooltip formatter={(v: any, n: any) => [brl(Number(v)), n === "revenue" ? "Receita" : "Despesas"]} />
-                <Bar dataKey="revenue" name="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="revenue" name="revenue" fill="var(--primary)" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="expenses" name="expenses" fill="#dc2626" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -352,7 +352,7 @@ function CashFlow({ data }: { data: any }) {
               <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
               <YAxis tickFormatter={(v) => brlShort(Number(v))} tickLine={false} axisLine={false} fontSize={11} width={70} />
               <RTooltip formatter={(v: any, n: any) => [brl(Number(v)), n === "realized" ? "Realizado" : "Projetado"]} />
-              <Line type="monotone" dataKey="realized" name="realized" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="realized" name="realized" stroke="var(--primary)" strokeWidth={2} dot={false} />
               <Line type="monotone" dataKey="projected" name="projected" stroke="#94a3b8" strokeDasharray="4 4" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>

@@ -182,7 +182,7 @@ function BusinessViewPage() {
                   <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
                   <YAxis tickFormatter={(v) => brlShort(Number(v))} tickLine={false} axisLine={false} fontSize={11} width={70} />
                   <RTooltip formatter={(v: any) => brl(Number(v))} />
-                  <Line type="monotone" dataKey="mrr" name="MRR" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="mrr" name="MRR" stroke="var(--primary)" strokeWidth={2} dot={false} />
                 </LineChart>
               ) : serie === "result" ? (
                 <BarChart data={d.series.map((s) => ({ ...s, label: monthLabel(s.month) }))}>
@@ -190,7 +190,7 @@ function BusinessViewPage() {
                   <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
                   <YAxis tickFormatter={(v) => brlShort(Number(v))} tickLine={false} axisLine={false} fontSize={11} width={70} />
                   <RTooltip formatter={(v: any, n: any) => [brl(Number(v)), n === "result" ? "Resultado" : n]} />
-                  <Bar dataKey="result" name="Resultado" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="result" name="Resultado" fill="var(--primary)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               ) : (
                 <AreaChart data={d.series.map((s) => ({ ...s, label: monthLabel(s.month) }))}>
@@ -200,7 +200,7 @@ function BusinessViewPage() {
                   <RTooltip
                     formatter={(v: any, n: any) => [brl(Number(v)), n === "revenue" ? "Receita" : n === "expenses" ? "Despesas" : "Resultado"]}
                   />
-                  <Area type="monotone" dataKey="revenue" name="revenue" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.12} strokeWidth={2} />
+                  <Area type="monotone" dataKey="revenue" name="revenue" stroke="var(--primary)" fill="var(--primary)" fillOpacity={0.12} strokeWidth={2} />
                   <Area type="monotone" dataKey="expenses" name="expenses" stroke="#dc2626" fill="#dc2626" fillOpacity={0.06} strokeWidth={1.5} />
                 </AreaChart>
               )}
@@ -253,7 +253,7 @@ function BusinessViewPage() {
                   <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
                   <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={11} width={30} />
                   <RTooltip formatter={(v: any) => [`${v} clientes`, "Base ativa"]} />
-                  <Bar dataKey="count" name="Clientes" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" name="Clientes" fill="var(--primary)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </>
