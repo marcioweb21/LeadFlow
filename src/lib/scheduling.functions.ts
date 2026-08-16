@@ -269,6 +269,10 @@ export const rescheduleMeeting = createServerFn({ method: "POST" })
 
     await supabase.from("appointments").update({ starts_at: data.startsAt, ends_at: ends, status: "scheduled" }).eq("id", data.appointmentId);
     const { moveLeadToStageKey, rebuildMeetingTasks } = await import("@/lib/scheduling.server");
+    const { cancelRunsForAppointment, triggerAutomation: fireAutomation } = await import("@/lib/automation/engine.server");
+    // remarcação: cancela lembretes da reunião antiga e recalcula com a nova data
+    await cancelRunsForAppointment(orgId, appointment.id, "Reunião remarcada");
+    await fireAutomation(orgId, "meeting_scheduled", { leadId: appointment.lead_id, appointmentId: appointment.id });
     await moveLeadToStageKey(orgId, appointment.lead_id, "agendado", { meeting_at: data.startsAt });
     await rebuildMeetingTasks(orgId, appointment.lead_id, appointment.calendar_id, data.startsAt);
     await supabase.from("activities").insert({
@@ -317,6 +321,8 @@ export const setAppointmentStatus = createServerFn({ method: "POST" })
 
     const { triggerAutomation, pauseRunsForLead } = await import("@/lib/automation/engine.server");
     if (data.status === "cancelled") {
+      const { cancelRunsForAppointment } = await import("@/lib/automation/engine.server");
+      await cancelRunsForAppointment(orgId, appointment.id, "Reunião cancelada");
       await pauseRunsForLead(orgId, appointment.lead_id, "meeting_cancelled", userId);
       await triggerAutomation(orgId, "meeting_cancelled", { leadId: appointment.lead_id, appointmentId: appointment.id });
     }
