@@ -1140,6 +1140,63 @@ export type Database = {
           },
         ]
       }
+      quiz_flow_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          doc: Json
+          id: string
+          label: string | null
+          organization_id: string
+          published_at: string | null
+          quiz_id: string
+          status: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          doc?: Json
+          id?: string
+          label?: string | null
+          organization_id: string
+          published_at?: string | null
+          quiz_id: string
+          status?: string
+          updated_at?: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          doc?: Json
+          id?: string
+          label?: string | null
+          organization_id?: string
+          published_at?: string | null
+          quiz_id?: string
+          status?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_flow_versions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_flow_versions_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quiz_options: {
         Row: {
           id: string
