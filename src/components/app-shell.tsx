@@ -28,6 +28,7 @@ import {
   FolderKanban,
   CalendarDays,
   Zap,
+  Workflow,
   Plug,
   Settings,
   LogOut,
