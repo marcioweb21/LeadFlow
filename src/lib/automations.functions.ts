@@ -22,6 +22,7 @@ const nodeSchema = z.object({
   onTrue: z.string().nullable().optional(),
   onFalse: z.string().nullable().optional(),
   stageKey: z.string().optional(),
+  stageId: z.string().optional(),
   ownerId: z.string().nullable().optional(),
   taskTitle: z.string().optional(),
   taskType: z.string().optional(),

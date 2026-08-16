@@ -156,6 +156,7 @@ export type Database = {
         Row: {
           allow_reentry: boolean
           business_hours: Json
+          config: Json
           created_at: string
           created_by: string | null
           description: string | null
@@ -164,6 +165,9 @@ export type Database = {
           is_active: boolean
           name: string
           organization_id: string
+          pipeline_id: string | null
+          scope: string
+          stage_id: string | null
           stop_on_reply: boolean
           trigger_config: Json
           trigger_type: string
@@ -172,6 +176,7 @@ export type Database = {
         Insert: {
           allow_reentry?: boolean
           business_hours?: Json
+          config?: Json
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -180,6 +185,9 @@ export type Database = {
           is_active?: boolean
           name: string
           organization_id: string
+          pipeline_id?: string | null
+          scope?: string
+          stage_id?: string | null
           stop_on_reply?: boolean
           trigger_config?: Json
           trigger_type?: string
@@ -188,6 +196,7 @@ export type Database = {
         Update: {
           allow_reentry?: boolean
           business_hours?: Json
+          config?: Json
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -196,6 +205,9 @@ export type Database = {
           is_active?: boolean
           name?: string
           organization_id?: string
+          pipeline_id?: string | null
+          scope?: string
+          stage_id?: string | null
           stop_on_reply?: boolean
           trigger_config?: Json
           trigger_type?: string
@@ -207,6 +219,20 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_flows_pipeline_id_fkey"
+            columns: ["pipeline_id"]
+            isOneToOne: false
+            referencedRelation: "pipelines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_flows_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
             referencedColumns: ["id"]
           },
         ]
@@ -1446,6 +1472,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          is_active: boolean
           key: string
           name: string
           organization_id: string
@@ -1459,6 +1486,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_active?: boolean
           key: string
           name: string
           organization_id: string
@@ -1472,6 +1500,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_active?: boolean
           key?: string
           name?: string
           organization_id?: string
@@ -1501,32 +1530,38 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          entry_rules: Json
           id: string
           is_active: boolean
           is_default: boolean
           name: string
           organization_id: string
           position: number
+          updated_at: string
         }
         Insert: {
           created_at?: string
           description?: string | null
+          entry_rules?: Json
           id?: string
           is_active?: boolean
           is_default?: boolean
           name: string
           organization_id: string
           position?: number
+          updated_at?: string
         }
         Update: {
           created_at?: string
           description?: string | null
+          entry_rules?: Json
           id?: string
           is_active?: boolean
           is_default?: boolean
           name?: string
           organization_id?: string
           position?: number
+          updated_at?: string
         }
         Relationships: [
           {

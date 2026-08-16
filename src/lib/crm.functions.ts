@@ -80,7 +80,7 @@ export const moveLeadStage = createServerFn({ method: "POST" })
     const orgId = await orgIdOf(supabase, userId);
     const { data: stage } = await supabase
       .from("pipeline_stages")
-      .select("id, key, name, stage_type")
+      .select("id, key, name, stage_type, pipeline_id")
       .eq("id", data.stageId)
       .maybeSingle();
     if (!stage) throw new Error("Etapa inválida");
@@ -95,6 +95,7 @@ export const moveLeadStage = createServerFn({ method: "POST" })
     const auto = stageAutomation(stage.key);
     const patch: Record<string, unknown> = {
       stage_id: stage.id,
+      pipeline_id: stage.pipeline_id,
       next_action: auto?.nextAction ?? null,
       next_action_at: auto ? new Date(Date.now() + auto.dueInMinutes * 60000).toISOString() : null,
     };
@@ -185,7 +186,7 @@ export const moveLeadStage = createServerFn({ method: "POST" })
     }
     await runAutomations(orgId, data.leadId, "stage_entered", stage.key);
     const { triggerAutomation } = await import("@/lib/automation/engine.server");
-    await triggerAutomation(orgId, "stage_entered", { leadId: data.leadId, stageKey: stage.key });
+    await triggerAutomation(orgId, "stage_entered", { leadId: data.leadId, stageId: stage.id, stageKey: stage.key });
     if (stage.key === "no_show") await triggerAutomation(orgId, "no_show", { leadId: data.leadId });
     return { ok: true };
   });

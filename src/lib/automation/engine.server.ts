@@ -114,13 +114,24 @@ async function templateVars(orgId: string, leadId: string, appointmentId: string
   const fmt = (opts: Intl.DateTimeFormatOptions) =>
     starts ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", ...opts }).format(starts) : "";
   const name = (lead as any)?.name ?? "";
+  const pipelineName = await (async () => {
+    const pid = (lead as any)?.pipeline_id;
+    if (!pid) return "";
+    const { data } = await supabaseAdmin.from("pipelines").select("name").eq("id", pid).maybeSingle();
+    return data?.name ?? "";
+  })();
   return {
     lead,
     appointment,
     vars: {
       nome: name,
       primeiro_nome: name.split(" ")[0] ?? "",
+      telefone: (lead as any)?.whatsapp ?? "",
+      email: (lead as any)?.email ?? "",
       empresa: (lead as any)?.company ?? "",
+      nome_sdr: (lead as any)?.profiles?.full_name ?? "nosso time",
+      nome_pipeline: pipelineName,
+      nome_etapa: (lead as any)?.pipeline_stages?.name ?? "",
       sdr: (lead as any)?.profiles?.full_name ?? "nosso time",
       data_reuniao: fmt({ day: "2-digit", month: "2-digit" }),
       hora_reuniao: fmt({ hour: "2-digit", minute: "2-digit" }),
@@ -304,6 +315,12 @@ async function executeNode(flow: Flow, run: Run, node: FlowNode): Promise<string
         return (result ? node.onTrue : node.onFalse) ?? null;
       }
       case "move_stage": {
+        if (node.stageId) {
+          const { moveLeadToStageId } = await import("@/lib/pipelines/move.server");
+          await moveLeadToStageId(orgId, run.lead_id, node.stageId, { reason: `Automação ${flow.name}` });
+          await log(orgId, run, "move_stage", "ok", node.stageId, node.id);
+          break;
+        }
         if (node.stageKey) {
           const { moveLeadToStageKey } = await import("@/lib/scheduling.server");
           await moveLeadToStageKey(orgId, run.lead_id, node.stageKey);
@@ -405,7 +422,7 @@ export async function enrollLead(flow: Flow, leadId: string, appointmentId: stri
 export async function triggerAutomation(
   orgId: string,
   event: string,
-  params: { leadId: string; stageKey?: string | null; appointmentId?: string | null },
+  params: { leadId: string; stageKey?: string | null; stageId?: string | null; appointmentId?: string | null },
 ) {
   const { data: flows } = await supabaseAdmin
     .from("automation_flows")
@@ -415,9 +432,14 @@ export async function triggerAutomation(
     .eq("trigger_type", event);
 
   for (const flow of (flows ?? []) as Flow[]) {
-    const wantedStage = (flow.trigger_config ?? {}).stageKey as string | undefined;
-    if (event === "stage_entered" && wantedStage && wantedStage !== params.stageKey) continue;
-    const dedupe = params.appointmentId ?? (event === "stage_entered" ? `${params.stageKey}` : "default");
+    const stageId = (flow as any).stage_id as string | null | undefined;
+    if (event === "stage_entered" && stageId) {
+      if (stageId !== params.stageId) continue;
+    } else {
+      const wantedStage = (flow.trigger_config ?? {}).stageKey as string | undefined;
+      if (event === "stage_entered" && wantedStage && wantedStage !== params.stageKey) continue;
+    }
+    const dedupe = params.appointmentId ?? (event === "stage_entered" ? `${params.stageId ?? params.stageKey}` : "default");
     try {
       await enrollLead(flow, params.leadId, params.appointmentId ?? null, dedupe);
     } catch (e) {

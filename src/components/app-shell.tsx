@@ -28,6 +28,7 @@ import {
   FolderKanban,
   CalendarDays,
   Zap,
+  Workflow,
   Plug,
   Settings,
   LogOut,
@@ -89,7 +90,8 @@ const GROUPS: NavGroup[] = [
       { to: "/conversas", label: "Conversas", icon: MessageSquare, roles: COMMERCIAL },
       { to: "/quizzes", label: "Formulários", icon: ClipboardList, roles: LEADERSHIP },
       { to: "/agendamentos", label: "Agendamentos", icon: Calendar, roles: COMMERCIAL },
-      { to: "/pipeline", label: "Funis", icon: GitBranch, roles: COMMERCIAL },
+      { to: "/pipeline", label: "Pipeline", icon: GitBranch, roles: COMMERCIAL },
+      { to: "/funis", label: "Funis de follow-up", icon: Workflow, roles: COMMERCIAL },
     ],
   },
   {
