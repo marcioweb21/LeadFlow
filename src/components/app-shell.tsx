@@ -5,23 +5,40 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   LayoutDashboard,
   Users,
-  KanbanSquare,
+  Home,
+  Contact,
+  MessageSquare,
+  ClipboardList,
+  Calendar,
+  GitBranch,
+  Briefcase,
+  UserCog,
+  LifeBuoy,
+  TrendingDown,
+  Wallet,
+  CheckCircle2,
+  FileText,
+  Receipt,
+  AlertTriangle,
+  ArrowLeftRight,
+  CreditCard,
+  UserMinus,
+  History,
   CheckSquare,
-  FileQuestion,
+  CalendarDays,
+  Zap,
+  Plug,
   Settings,
   LogOut,
   PanelLeftClose,
   PanelLeft,
   Menu,
   Building2,
-  
-  CalendarClock,
-  CalendarDays,
-  Zap,
-  BarChart3,
-  Plug,
-
-  MessageCircle,
+  ChevronDown,
+  ChevronsUpDown,
+  HelpCircle,
+  User,
+  SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +46,13 @@ import { getWorkspace, bootstrapOrganization } from "@/lib/org.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 export const workspaceQuery = {
@@ -36,21 +60,78 @@ export const workspaceQuery = {
   queryFn: () => getWorkspace(),
 };
 
-const NAV = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/leads", label: "Leads", icon: Users },
-  { to: "/pipeline", label: "Pipeline", icon: KanbanSquare },
-  { to: "/conversas", label: "Conversas", icon: MessageCircle },
-  { to: "/tarefas", label: "Tarefas", icon: CheckSquare },
-  { to: "/agendamentos", label: "Agendamentos", icon: CalendarClock },
-  { to: "/calendario", label: "Calendário", icon: CalendarDays },
-  { to: "/quizzes", label: "Quizzes", icon: FileQuestion },
-  { to: "/automacoes", label: "Automações", icon: Zap },
-  { to: "/analytics", label: "Visão do negócio", icon: BarChart3 },
-  { to: "/integracoes", label: "Integrações", icon: Plug },
-  { to: "/configuracoes", label: "Configurações", icon: Settings },
-] as const;
+type Role = "admin" | "manager" | "sdr" | "viewer";
+type NavItem = { to: string; label: string; icon: typeof Home; roles?: Role[] };
+type NavGroup = { id: string; label: string; items: NavItem[]; collapsible: boolean };
 
+const ALL: Role[] = ["admin", "manager", "sdr", "viewer"];
+const LEADERSHIP: Role[] = ["admin", "manager"];
+const COMMERCIAL: Role[] = ["admin", "manager", "sdr", "viewer"];
+
+const GROUPS: NavGroup[] = [
+  {
+    id: "principal",
+    label: "Menu principal",
+    collapsible: false,
+    items: [
+      { to: "/inicio", label: "Início", icon: Home, roles: ALL },
+      { to: "/clientes", label: "Clientes", icon: Users, roles: LEADERSHIP },
+    ],
+  },
+  {
+    id: "comercial",
+    label: "Comercial",
+    collapsible: true,
+    items: [
+      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: COMMERCIAL },
+      { to: "/leads", label: "CRM", icon: Contact, roles: COMMERCIAL },
+      { to: "/conversas", label: "Conversas", icon: MessageSquare, roles: COMMERCIAL },
+      { to: "/quizzes", label: "Formulários", icon: ClipboardList, roles: LEADERSHIP },
+      { to: "/agendamentos", label: "Agendamentos", icon: Calendar, roles: COMMERCIAL },
+      { to: "/pipeline", label: "Funis", icon: GitBranch, roles: COMMERCIAL },
+    ],
+  },
+  {
+    id: "operacao",
+    label: "Operação",
+    collapsible: true,
+    items: [
+      { to: "/tarefas", label: "Tarefas", icon: CheckSquare, roles: COMMERCIAL },
+      { to: "/calendario", label: "Calendário", icon: CalendarDays, roles: COMMERCIAL },
+      { to: "/automacoes", label: "Automações", icon: Zap, roles: LEADERSHIP },
+      { to: "/integracoes", label: "Integrações", icon: Plug, roles: LEADERSHIP },
+      { to: "/configuracoes", label: "Configurações", icon: Settings, roles: LEADERSHIP },
+    ],
+  },
+  {
+    id: "gestao",
+    label: "Gestão",
+    collapsible: true,
+    items: [
+      { to: "/analytics", label: "Visão do Negócio", icon: Briefcase, roles: LEADERSHIP },
+      { to: "/gestao-pessoas", label: "Gestão de Pessoas", icon: UserCog, roles: LEADERSHIP },
+      { to: "/sos", label: "SOS", icon: LifeBuoy, roles: LEADERSHIP },
+      { to: "/receita-em-risco", label: "Receita em Risco", icon: TrendingDown, roles: LEADERSHIP },
+    ],
+  },
+  {
+    id: "financeiro",
+    label: "Financeiro",
+    collapsible: true,
+    items: [
+      { to: "/financeiro/overview", label: "Overview", icon: Wallet, roles: LEADERSHIP },
+      { to: "/financeiro/aprovacoes", label: "Aprovações", icon: CheckCircle2, roles: LEADERSHIP },
+      { to: "/financeiro/lancamentos", label: "Lançamentos", icon: FileText, roles: LEADERSHIP },
+      { to: "/financeiro/a-receber", label: "A Receber", icon: Receipt, roles: LEADERSHIP },
+      { to: "/financeiro/inadimplencia", label: "Inadimplência", icon: AlertTriangle, roles: LEADERSHIP },
+      { to: "/financeiro/fluxo-de-caixa", label: "Fluxo de Caixa", icon: ArrowLeftRight, roles: LEADERSHIP },
+      { to: "/financeiro/despesas", label: "Despesas", icon: CreditCard, roles: LEADERSHIP },
+      { to: "/financeiro/clientes", label: "Clientes", icon: Users, roles: LEADERSHIP },
+      { to: "/financeiro/churn", label: "Churn", icon: UserMinus, roles: LEADERSHIP },
+      { to: "/financeiro/timeline", label: "Timeline", icon: History, roles: LEADERSHIP },
+    ],
+  },
+];
 
 function OnboardingCard({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
@@ -97,6 +178,7 @@ function OnboardingCard({ onDone }: { onDone: () => void }) {
 export function AppShell({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -112,39 +194,73 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
     return <OnboardingCard onDone={() => refetch()} />;
   }
 
+  const role = (data.role ?? "viewer") as Role;
+  const isActive = (to: string) => pathname === to || pathname.startsWith(to + "/");
+
   const signOut = async () => {
     await supabase.auth.signOut();
     queryClient.clear();
     navigate({ to: "/auth" });
   };
 
+  const visibleGroups = GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => !i.roles || i.roles.includes(role)),
+  })).filter((g) => g.items.length > 0);
+
+  const renderItem = (item: NavItem) => {
+    const active = isActive(item.to);
+    return (
+      <Link
+        key={item.to}
+        to={item.to}
+        title={collapsed ? item.label : undefined}
+        onClick={() => setMobileOpen(false)}
+        className={cn(
+          "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+          collapsed && "justify-center px-2",
+          active
+            ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+            : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+        )}
+      >
+        <item.icon className={cn("h-4 w-4 shrink-0", active && "text-foreground")} />
+        {!collapsed && <span className="truncate">{item.label}</span>}
+      </Link>
+    );
+  };
+
   const sidebar = (
     <aside
       className={cn(
         "flex h-full flex-col border-r border-sidebar-border bg-sidebar transition-all",
-        collapsed ? "w-[72px]" : "w-64",
+        collapsed ? "w-[76px]" : "w-[288px]",
       )}
     >
-      <div className={cn("flex h-16 items-center px-4", collapsed ? "justify-center gap-0" : "gap-3")}>
+      <div className={cn("flex h-16 items-center px-4", collapsed ? "justify-center" : "gap-3")}>
         {collapsed ? (
           <img src="/leadflow-icon.png" alt="LeadFlow" className="h-8 w-8 shrink-0 object-contain" />
         ) : (
-          <img src="/leadflow-logo.png" alt="LeadFlow" className="h-7 w-auto max-w-[150px] shrink-0 object-contain" />
+          <>
+            <img src="/leadflow-icon.png" alt="LeadFlow" className="h-8 w-8 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold leading-tight">{data.organization.name}</p>
+              <p className="text-xs text-muted-foreground">Sistema</p>
+            </div>
+            <button
+              className="ml-auto hidden rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent lg:block"
+              onClick={() => setCollapsed(true)}
+              aria-label="Recolher menu"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          </>
         )}
-        <button
-          className={cn(
-            "rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent lg:block",
-            collapsed ? "hidden" : "ml-auto hidden",
-          )}
-          onClick={() => setCollapsed((c) => !c)}
-          aria-label="Recolher menu"
-        >
-          {collapsed ? <PanelLeft className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-        </button>
       </div>
+
       {collapsed && (
         <button
-          className="mx-auto mb-1 hidden rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent lg:block"
+          className="mx-auto mb-2 hidden rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent lg:block"
           onClick={() => setCollapsed(false)}
           aria-label="Expandir menu"
         >
@@ -152,46 +268,89 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
         </button>
       )}
 
+      {!collapsed && (
+        <div className="px-3 pb-2">
+          <div className="flex w-full items-center gap-2 rounded-lg border border-sidebar-border bg-background/60 px-3 py-2 text-sm">
+            <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="truncate font-medium">{data.organization.name}</span>
+            <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
+          </div>
+        </div>
+      )}
 
-      <nav className="flex-1 space-y-1 px-3 py-2">
-        {NAV.map((item) => {
-          const active = pathname.startsWith(item.to);
+      <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-2">
+        {visibleGroups.map((group) => {
+          const groupActive = group.items.some((i) => isActive(i.to));
+          const open = !group.collapsible || groupActive || !closedGroups[group.id];
           return (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={() => setMobileOpen(false)}
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-                active
-                  ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                  : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-              )}
-            >
-              <item.icon className="h-4 w-4 shrink-0" />
-              {!collapsed && item.label}
-            </Link>
+            <div key={group.id} className="space-y-1">
+              {!collapsed &&
+                (group.collapsible ? (
+                  <button
+                    onClick={() => setClosedGroups((s) => ({ ...s, [group.id]: !s[group.id] }))}
+                    className="flex w-full items-center px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80 hover:text-foreground"
+                  >
+                    {group.label}
+                    <ChevronDown className={cn("ml-auto h-3.5 w-3.5 transition-transform", !open && "-rotate-90")} />
+                  </button>
+                ) : (
+                  <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+                    {group.label}
+                  </p>
+                ))}
+              {(collapsed || open) && <div className="space-y-0.5">{group.items.map(renderItem)}</div>}
+            </div>
           );
         })}
       </nav>
 
       <div className="border-t border-sidebar-border p-3">
-        <div className={cn("flex items-center gap-3 rounded-lg px-2 py-2", collapsed && "justify-center")}>
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
-            {(data.profile?.full_name ?? "U").slice(0, 1).toUpperCase()}
-          </span>
-          {!collapsed && (
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{data.profile?.full_name ?? data.profile?.email}</p>
-              <p className="truncate text-xs text-muted-foreground">{data.organization.name}</p>
-            </div>
+        <Link
+          to="/configuracoes"
+          onClick={() => setMobileOpen(false)}
+          title={collapsed ? "Central de Ajuda" : undefined}
+          className={cn(
+            "mb-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+            collapsed && "justify-center px-2",
           )}
-          {!collapsed && (
-            <button onClick={signOut} className="rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent" aria-label="Sair">
-              <LogOut className="h-4 w-4" />
+        >
+          <HelpCircle className="h-4 w-4 shrink-0" />
+          {!collapsed && "Central de Ajuda"}
+        </Link>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className={cn("flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-sidebar-accent/60", collapsed && "justify-center")}>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
+                {(data.profile?.full_name ?? data.profile?.email ?? "U").slice(0, 1).toUpperCase()}
+              </span>
+              {!collapsed && (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{data.profile?.full_name ?? data.profile?.email}</p>
+                    <p className="truncate text-xs text-muted-foreground">{data.profile?.email}</p>
+                  </div>
+                  <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </>
+              )}
             </button>
-          )}
-        </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" side="top" className="w-56">
+            <DropdownMenuItem onSelect={() => navigate({ to: "/configuracoes" })}>
+              <User className="mr-2 h-4 w-4" /> Meu perfil
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate({ to: "/configuracoes" })}>
+              <Settings className="mr-2 h-4 w-4" /> Configurações
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate({ to: "/configuracoes" })}>
+              <SlidersHorizontal className="mr-2 h-4 w-4" /> Preferências
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void signOut()}>
+              <LogOut className="mr-2 h-4 w-4" /> Sair
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </aside>
   );
@@ -202,7 +361,7 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="h-full">{sidebar}</div>
-          <div className="flex-1 bg-foreground/20" onClick={() => setMobileOpen(false)} />
+          <div className="flex-1 bg-foreground/40 backdrop-blur-[1px]" onClick={() => setMobileOpen(false)} />
         </div>
       )}
 
