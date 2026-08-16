@@ -73,8 +73,14 @@ export function EntryDialog({
   const categories = (meta.data?.categories ?? []).filter((c: any) => c.kind === (form.type ?? "income"));
 
   const submit = () => {
-    if (!form.description || form.description.trim().length < 2) return toast.error("Informe uma descrição");
-    if (!form.amount || form.amount <= 0) return toast.error("Informe um valor maior que zero");
+    if (!form.description || form.description.trim().length < 2) {
+      toast.error("Informe uma descrição");
+      return;
+    }
+    if (!form.amount || form.amount <= 0) {
+      toast.error("Informe um valor maior que zero");
+      return;
+    }
     mutation.mutate({
       ...(form.id ? { id: form.id } : {}),
       type: form.type ?? "income",
@@ -128,7 +134,7 @@ export function EntryDialog({
               <select
                 id="status"
                 value={form.status ?? "pending"}
-                onChange={(e) => set({ status: e.target.value as EntryDraft["status"] })}
+                onChange={(e) => set({ status: e.target.value as NonNullable<EntryDraft["status"]> })}
                 className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
               >
                 <option value="pending">Pendente</option>
