@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, ExternalLink, GripVertical, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, GripVertical, Plus, Trash2, Workflow } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { getQuiz, saveQuiz, setQuizStatus, listSegments } from "@/lib/quiz.functions";
 import { FormAnalyticsPanel } from "@/components/form-analytics-panel";
