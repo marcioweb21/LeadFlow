@@ -434,6 +434,9 @@ export async function handleWebhook(connectionId: string, payload: unknown) {
     .maybeSingle();
   if (existing) return { ok: true, duplicated: true };
 
+  await logRaw();
+
+
   const { conversation, contact } = await ensureConversation(orgId, msg.phone, {
     name: msg.fromMe ? null : (msg.senderName ?? null),
     connectionId: connection.id,
