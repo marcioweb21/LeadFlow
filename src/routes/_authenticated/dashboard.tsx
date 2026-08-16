@@ -153,9 +153,9 @@ function DashboardPage() {
           <PeriodFilter days={days} onChange={setDays} />
         </div>
 
-        <div className="space-y-5">
+        <div className="flex flex-col gap-5">
           {/* NÍVEL 1 — Resumo */}
-          <div className="order-3 grid grid-cols-2 gap-3 lg:order-none lg:grid-cols-4">
+          <div className="order-2 grid grid-cols-2 gap-3 lg:order-1 lg:grid-cols-4">
             {dashboard.isLoading || !c || !p ? (
               Array.from({ length: 4 }).map((_, i) => <KpiSkeleton key={i} />)
             ) : (
@@ -169,7 +169,7 @@ function DashboardPage() {
           </div>
 
           {/* NÍVEL 2 — Ação */}
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="order-1 grid gap-4 lg:order-2 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardTitle
                 title="Prioridades"
@@ -234,7 +234,7 @@ function DashboardPage() {
           </div>
 
           {/* NÍVEL 3 — Pipeline */}
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="order-3 grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardTitle title="Funil comercial" subtitle="Volume por etapa no período selecionado." />
               {dashboard.isLoading ? (
@@ -292,7 +292,7 @@ function DashboardPage() {
           </div>
 
           {/* NÍVEL 4 — Análise */}
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="order-4 grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardTitle title="Evolução de leads" subtitle="Novos leads por dia no período." />
               {dashboard.isLoading || !data ? (
