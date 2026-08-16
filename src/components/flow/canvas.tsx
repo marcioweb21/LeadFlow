@@ -93,7 +93,7 @@ interface Props {
 }
 
 export function FlowCanvas({ doc, onChange, selectedId, onSelect }: Props) {
-  const [zoom, setZoom] = useState(0.85);
+  const [zoom, setZoom] = useState(0.6);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ id: string; dx: number; dy: number } | null>(null);
   const panRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);

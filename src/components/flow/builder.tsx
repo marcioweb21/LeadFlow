@@ -190,7 +190,7 @@ export function FlowBuilder({ doc, onChange, selectedId, onSelect, calendars }: 
       <div className="space-y-4">
         {doc.steps.map((step, si) => (
           <section key={step.id} className="rounded-2xl border bg-card p-4">
-            <header className="mb-3 flex items-center justify-between">
+            <header className="mb-3 space-y-2">
               <h3 className="text-sm font-semibold">{step.name}</h3>
               <div className="flex flex-wrap gap-1">
                 {(Object.keys(BLOCK_LABELS) as FlowBlock["kind"][]).map((kind) => {
