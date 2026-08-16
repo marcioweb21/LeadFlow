@@ -180,9 +180,13 @@ function QuizEditor() {
       subtitle="Perguntas, pontuação e classificação automática de leads."
       actions={
         <>
+          <Link to="/quizzes/$quizId/editor" params={{ quizId }}>
+            <Button size="sm"><Workflow className="mr-1.5 h-4 w-4" /> Construtor de funil</Button>
+          </Link>
           <a href={`/q/${slug}`} target="_blank" rel="noreferrer">
             <Button size="sm" variant="outline"><ExternalLink className="mr-1.5 h-4 w-4" /> Ver página</Button>
           </a>
+
           <Button
             size="sm"
             variant="outline"
