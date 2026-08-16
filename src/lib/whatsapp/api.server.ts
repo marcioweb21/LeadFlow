@@ -389,13 +389,14 @@ export async function handleWebhook(connectionId: string, payload: unknown) {
   const parsed = provider.parseWebhook(payload);
   const orgId = connection.organization_id;
 
-  if (parsed.kind === "message") {
-    await logEvent(orgId, connection.id, "webhook_raw", {
+  // O log bruto acontece só depois da checagem de idempotência (ver abaixo),
+  // para que reentregas do provedor não gerem eventos duplicados.
+  const logRaw = () =>
+    logEvent(orgId, connection.id, "webhook_raw", {
       status: parsed.message?.content || parsed.message?.mediaUrl ? "ok" : "warn",
       message: "Payload recebido",
       payload,
     });
-  }
 
 
 
@@ -432,6 +433,9 @@ export async function handleWebhook(connectionId: string, payload: unknown) {
     .eq("provider_message_id", msg.providerMessageId)
     .maybeSingle();
   if (existing) return { ok: true, duplicated: true };
+
+  await logRaw();
+
 
   const { conversation, contact } = await ensureConversation(orgId, msg.phone, {
     name: msg.fromMe ? null : (msg.senderName ?? null),
