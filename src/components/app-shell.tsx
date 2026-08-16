@@ -25,6 +25,7 @@ import {
   UserMinus,
   History,
   CheckSquare,
+  FolderKanban,
   CalendarDays,
   Zap,
   Plug,
@@ -96,6 +97,7 @@ const GROUPS: NavGroup[] = [
     label: "Operação",
     collapsible: true,
     items: [
+      { to: "/projetos", label: "Projetos", icon: FolderKanban, roles: COMMERCIAL },
       { to: "/tarefas", label: "Tarefas", icon: CheckSquare, roles: COMMERCIAL },
       { to: "/calendario", label: "Calendário", icon: CalendarDays, roles: COMMERCIAL },
       { to: "/automacoes", label: "Automações", icon: Zap, roles: LEADERSHIP },
