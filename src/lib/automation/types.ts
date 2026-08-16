@@ -20,6 +20,8 @@ export type FlowNode = {
   next?: string | null | undefined;
   /** wait */
   minutes?: number;
+  /** wait em segundos (tem prioridade sobre minutes) */
+  seconds?: number;
   /** wait_until_meeting: minutos ANTES da reunião (ex.: 1440 = 24h antes) */
   beforeMinutes?: number;
   /** send_whatsapp */

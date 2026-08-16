@@ -163,9 +163,12 @@ export type Database = {
           graph: Json
           id: string
           is_active: boolean
+          kind: string
+          messages: Json
           name: string
           organization_id: string
           pipeline_id: string | null
+          rules: Json
           scope: string
           stage_id: string | null
           stop_on_reply: boolean
@@ -183,9 +186,12 @@ export type Database = {
           graph?: Json
           id?: string
           is_active?: boolean
+          kind?: string
+          messages?: Json
           name: string
           organization_id: string
           pipeline_id?: string | null
+          rules?: Json
           scope?: string
           stage_id?: string | null
           stop_on_reply?: boolean
@@ -203,9 +209,12 @@ export type Database = {
           graph?: Json
           id?: string
           is_active?: boolean
+          kind?: string
+          messages?: Json
           name?: string
           organization_id?: string
           pipeline_id?: string | null
+          rules?: Json
           scope?: string
           stage_id?: string | null
           stop_on_reply?: boolean
@@ -494,6 +503,83 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_triggers: {
+        Row: {
+          config: Json
+          created_at: string
+          created_by: string | null
+          delay_seconds: number
+          event: string
+          flow_id: string
+          id: string
+          is_active: boolean
+          name: string
+          organization_id: string
+          pipeline_id: string | null
+          stage_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          created_by?: string | null
+          delay_seconds?: number
+          event?: string
+          flow_id: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          organization_id: string
+          pipeline_id?: string | null
+          stage_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          created_by?: string | null
+          delay_seconds?: number
+          event?: string
+          flow_id?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          organization_id?: string
+          pipeline_id?: string | null
+          stage_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_triggers_flow_id_fkey"
+            columns: ["flow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_flows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_triggers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_triggers_pipeline_id_fkey"
+            columns: ["pipeline_id"]
+            isOneToOne: false
+            referencedRelation: "pipelines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_triggers_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
             referencedColumns: ["id"]
           },
         ]

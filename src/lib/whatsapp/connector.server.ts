@@ -331,8 +331,9 @@ async function applyPipelineIntelligence(
     await addTimeline(orgId, leadId, "first_contact_sent", "💬 Primeiro contato realizado pelo WhatsApp");
   }
   if (direction === "incoming") {
-    const { pauseRunsForLead, triggerAutomation } = await import("@/lib/automation/engine.server");
+    const { pauseRunsForLead, applyReplyRules, triggerAutomation } = await import("@/lib/automation/engine.server");
     await pauseRunsForLead(orgId, leadId, "lead_replied");
+    await applyReplyRules(orgId, leadId).catch(() => null);
     await triggerAutomation(orgId, "lead_replied", { leadId });
     await supabaseAdmin
       .from("tasks")

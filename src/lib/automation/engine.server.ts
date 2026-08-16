@@ -206,7 +206,8 @@ async function advance(flow: Flow, run: Run, nodeId: string | null | undefined) 
     }
 
     if (current.type === "wait") {
-      const when = new Date(Date.now() + (current.minutes ?? 60) * 60000);
+      const waitSeconds = current.seconds ?? (current.minutes ?? 60) * 60;
+      const when = new Date(Date.now() + waitSeconds * 1000);
       await scheduleNode(flow, run, nodeById(graph, current.next) ?? current, when);
       if (!nodeById(graph, current.next)) await finishRun(run, "completed", "Fluxo concluído");
       return;
@@ -378,7 +379,13 @@ async function executeNode(flow: Flow, run: Run, node: FlowNode): Promise<string
 /* Inscrição (triggers)                                                 */
 /* ------------------------------------------------------------------ */
 
-export async function enrollLead(flow: Flow, leadId: string, appointmentId: string | null, dedupeKey = "default") {
+export async function enrollLead(
+  flow: Flow,
+  leadId: string,
+  appointmentId: string | null,
+  dedupeKey = "default",
+  delaySeconds = 0,
+) {
   const { data: existing } = await supabaseAdmin
     .from("automation_runs")
     .select("id, status")
@@ -414,7 +421,17 @@ export async function enrollLead(flow: Flow, leadId: string, appointmentId: stri
     type: "automation",
     title: `🤖 Automação iniciada: ${flow.name}`,
   });
-  await advance(flow, run as Run, graphOf(flow).startId);
+  const startId = graphOf(flow).startId;
+  if (delaySeconds > 0 && startId) {
+    await scheduleNode(
+      flow,
+      run as Run,
+      { id: `__start_${run.id}`, type: "noop" as never, next: startId },
+      new Date(Date.now() + delaySeconds * 1000),
+    );
+  } else {
+    await advance(flow, run as Run, startId);
+  }
   return run as Run;
 }
 
@@ -445,6 +462,105 @@ export async function triggerAutomation(
     } catch (e) {
       await log(orgId, null, "enroll_error", "error", (e as Error).message);
     }
+  }
+
+  await runTriggers(orgId, event, params);
+}
+
+/** Gatilhos configuráveis (Automações → Gatilhos): pipeline/etapa + evento + espera. */
+async function runTriggers(
+  orgId: string,
+  event: string,
+  params: { leadId: string; stageKey?: string | null; stageId?: string | null; appointmentId?: string | null },
+) {
+  const events = event === "stage_entered" ? ["stage_entered", "pipeline_entered"] : [event];
+  const { data: triggers } = await supabaseAdmin
+    .from("automation_triggers")
+    .select("*, automation_flows(*)")
+    .eq("organization_id", orgId)
+    .eq("is_active", true)
+    .in("event", events);
+
+  if (!triggers?.length) return;
+
+  let stagePipelineId: string | null = null;
+  if (params.stageId) {
+    const { data: stage } = await supabaseAdmin.from("pipeline_stages").select("pipeline_id").eq("id", params.stageId).maybeSingle();
+    stagePipelineId = stage?.pipeline_id ?? null;
+  }
+
+  for (const trigger of triggers as any[]) {
+    const flow = trigger.automation_flows as Flow | null;
+    if (!flow || !flow.is_active) continue;
+
+    if (trigger.event === "stage_entered" && trigger.stage_id && trigger.stage_id !== params.stageId) continue;
+    if (trigger.event === "pipeline_entered") {
+      if (!trigger.pipeline_id || trigger.pipeline_id !== stagePipelineId) continue;
+    } else if (trigger.pipeline_id && stagePipelineId && trigger.pipeline_id !== stagePipelineId) continue;
+
+    const scope = params.appointmentId ?? params.stageId ?? params.stageKey ?? "default";
+    const dedupe = `trg:${trigger.id}:${scope}`;
+    try {
+      await enrollLead(flow, params.leadId, params.appointmentId ?? null, dedupe, trigger.delay_seconds ?? 0);
+    } catch (e) {
+      await log(orgId, null, "enroll_error", "error", (e as Error).message);
+    }
+  }
+}
+
+/** Aplica as regras "se o lead responder" configuradas nos funis de mensagens. */
+export async function applyReplyRules(orgId: string, leadId: string) {
+  const { data: runs } = await supabaseAdmin
+    .from("automation_runs")
+    .select("*, automation_flows(id, name, rules, kind)")
+    .eq("organization_id", orgId)
+    .eq("lead_id", leadId)
+    .in("status", ["active", "paused"]);
+
+  for (const run of (runs ?? []) as any[]) {
+    const rules = (run.automation_flows?.rules ?? {}) as any;
+    const onReply = rules?.onReply;
+    if (!onReply?.enabled) continue;
+    if (run.status === "active" && onReply.action === "stop") {
+      await cancelRun(orgId, run.id, null, "Lead respondeu");
+    }
+
+    if (onReply.moveStageId) {
+      const { moveLeadToStageId } = await import("@/lib/pipelines/move.server");
+      await moveLeadToStageId(orgId, leadId, onReply.moveStageId, { reason: "Lead respondeu" }).catch(() => null);
+    }
+    if (onReply.assignOwnerId) {
+      await supabaseAdmin.from("leads").update({ owner_id: onReply.assignOwnerId }).eq("id", leadId);
+    }
+    if (onReply.createTask) {
+      const { data: lead } = await supabaseAdmin.from("leads").select("owner_id").eq("id", leadId).maybeSingle();
+      await supabaseAdmin.from("tasks").insert({
+        organization_id: orgId,
+        lead_id: leadId,
+        assigned_to: onReply.assignOwnerId ?? lead?.owner_id ?? null,
+        title: onReply.taskTitle || "Assumir atendimento",
+        type: "follow_up",
+        due_at: new Date(Date.now() + 15 * 60000).toISOString(),
+      });
+    }
+    if (onReply.startFlowId) {
+      const { data: nextFlow } = await supabaseAdmin.from("automation_flows").select("*").eq("id", onReply.startFlowId).maybeSingle();
+      if (nextFlow?.is_active) await enrollLead(nextFlow as Flow, leadId, null, `reply:${run.id}`).catch(() => null);
+    }
+    await log(orgId, run, "reply_rules", "ok", `Regra de resposta aplicada (${onReply.action})`);
+  }
+}
+
+/** Cancela execuções vinculadas a uma reunião (cancelamento ou remarcação). */
+export async function cancelRunsForAppointment(orgId: string, appointmentId: string, reason = "Reunião cancelada") {
+  const { data: runs } = await supabaseAdmin
+    .from("automation_runs")
+    .select("id")
+    .eq("organization_id", orgId)
+    .eq("appointment_id", appointmentId)
+    .in("status", ["active", "paused"]);
+  for (const run of runs ?? []) {
+    await cancelRun(orgId, run.id, null, reason).catch(() => null);
   }
 }
 
