@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ArrowLeft, Clock, GitBranch, Pause, Play, Plus, Save, Trash2, X, Zap } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { FunnelsTab, TriggersTab } from "@/components/automations/funnel-manager";
 import { EmptyState, formatDateTime } from "@/components/ui-bits";
 import {
   listFlows,
@@ -53,10 +54,12 @@ export const Route = createFileRoute("/_authenticated/automacoes")({
   component: AutomationsPage,
 });
 
-type TabKey = "flows" | "runs" | "queue" | "logs" | "events";
+type TabKey = "funnels" | "triggers" | "flows" | "runs" | "queue" | "logs" | "events";
 
 const TABS: { key: TabKey; label: string }[] = [
-  { key: "flows", label: "Fluxos" },
+  { key: "funnels", label: "Funis de mensagens" },
+  { key: "triggers", label: "Gatilhos" },
+  { key: "flows", label: "Fluxos avançados" },
   { key: "runs", label: "Execuções" },
   { key: "queue", label: "Fila" },
   { key: "logs", label: "Histórico" },
@@ -92,7 +95,7 @@ const WEEK = ["D", "S", "T", "Q", "Q", "S", "S"];
 
 function AutomationsPage() {
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<TabKey>("flows");
+  const [tab, setTab] = useState<TabKey>("funnels");
   const [draft, setDraft] = useState<Draft | null>(null);
 
   const fetchFlows = useServerFn(listFlows);
@@ -202,6 +205,9 @@ function AutomationsPage() {
           </Button>
         )}
       </div>
+
+      {tab === "funnels" && <FunnelsTab />}
+      {tab === "triggers" && <TriggersTab />}
 
       {tab === "flows" && (
         <div className="space-y-3">
