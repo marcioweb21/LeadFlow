@@ -120,10 +120,14 @@ function WhatsappCard() {
   const updateSettings = useServerFn(updateWhatsappSettings);
   const fetchLogs = useServerFn(listWhatsappLogs);
 
+  const [qrOpen, setQrOpen] = useState(false);
+
   const { data: connection, isLoading } = useQuery({
     queryKey: ["wa-connection"],
     queryFn: () => fetchConnection(),
-    refetchInterval: 30000,
+    staleTime: 5 * 60_000,
+    // Só acompanha o status em tempo real enquanto o QR está aberto.
+    refetchInterval: qrOpen ? 30000 : false,
   });
   const { data: logs } = useQuery({ queryKey: ["wa-logs"], queryFn: () => fetchLogs() });
 
@@ -132,7 +136,6 @@ function WhatsappCard() {
   const [instanceId, setInstanceId] = useState("");
   const [token, setToken] = useState("");
   const [clientToken, setClientToken] = useState("");
-  const [qrOpen, setQrOpen] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [followUp, setFollowUp] = useState<number | null>(null);
@@ -142,18 +145,28 @@ function WhatsappCard() {
   useEffect(() => {
     if (!qrOpen) return;
     let stop = false;
+    let running = false;
+    let notified = false;
     const tick = async () => {
+      if (running) return; // evita chamadas sobrepostas
+      running = true;
       try {
         const res = await fetchQr();
         if (stop) return;
         setQr(res.image ?? null);
+        notified = false;
         if (res.connected) {
           setQrOpen(false);
           toast.success("WhatsApp conectado");
           invalidate();
         }
       } catch (e) {
-        if (!stop) toast.error((e as Error).message);
+        if (!stop && !notified) {
+          notified = true; // um aviso por falha contínua, sem spam a cada ciclo
+          toast.error((e as Error).message);
+        }
+      } finally {
+        running = false;
       }
     };
     tick();
