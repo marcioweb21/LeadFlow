@@ -477,10 +477,10 @@ function StageSelect({
   className,
 }: {
   groups: StageGroup[];
-  excludeId?: string;
+  excludeId?: string | undefined;
   value: string;
   onChange: (v: string) => void;
-  className?: string;
+  className?: string | undefined;
 }) {
   return (
     <select className={cn("h-9 w-full rounded-md border bg-background px-2 text-sm", className)} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -753,7 +753,7 @@ function ActionPicker({
   title: string;
   value: StageAction;
   groups: StageGroup[];
-  excludeId?: string;
+  excludeId?: string | undefined;
   onChange: (a: StageAction) => void;
 }) {
   return (
