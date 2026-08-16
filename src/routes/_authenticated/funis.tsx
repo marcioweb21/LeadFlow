@@ -527,7 +527,6 @@ function StagePanel({
     onComplete: stage.automation?.onComplete ?? DEFAULT_STAGE_AUTOMATION.onComplete,
   });
 
-  const others = useMemo(() => stages.filter((s) => s.id !== stage.id), [stages, stage.id]);
   const patchStep = (id: string, patch: Partial<StageStep>) =>
     setDoc((d) => ({ ...d, steps: d.steps.map((s) => (s.id === id ? ({ ...s, ...patch } as StageStep) : s)) }));
 
