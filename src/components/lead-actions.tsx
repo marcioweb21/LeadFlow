@@ -6,6 +6,7 @@ import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { workspaceQuery } from "@/components/app-shell";
 import { formatCurrency } from "@/components/ui-bits";
 import { deleteLead, updateLead } from "@/lib/crm.functions";
+import { pauseLeadAutomations } from "@/lib/automations.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -189,7 +190,6 @@ export function TakeOverButton({ leadId, className }: { leadId: string; classNam
       onClick={async () => {
         setBusy(true);
         try {
-          const { pauseLeadAutomations } = await import("@/lib/automations.functions");
           await pauseLeadAutomations({ data: { leadId, takeover: true } });
           toast.success("Automações pausadas — você assumiu o atendimento");
           queryClient.invalidateQueries();
