@@ -17,6 +17,7 @@ import {
   Save,
   Square,
   Trash2,
+  UserPlus,
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -40,6 +41,8 @@ import {
   saveStageAutomation,
   movePipelineLead,
   controlLeadAutomation,
+  searchPipelineLeads,
+  addLeadToStage,
 } from "@/lib/pipelines.functions";
 import {
   DEFAULT_STAGE_AUTOMATION,
@@ -85,6 +88,8 @@ function FunnelsPage() {
   const doSaveAutomation = useServerFn(saveStageAutomation);
   const doMoveLead = useServerFn(movePipelineLead);
   const doControl = useServerFn(controlLeadAutomation);
+  const doSearchLeads = useServerFn(searchPipelineLeads);
+  const doAddLead = useServerFn(addLeadToStage);
 
   const pipelines = useQuery({ queryKey: ["pipelines-full"], queryFn: () => fetchPipelines({}) });
   const list = pipelines.data?.pipelines ?? [];
@@ -92,6 +97,7 @@ function FunnelsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<TabKey>("editor");
   const [openStageId, setOpenStageId] = useState<string | null>(null);
+  const [addToStageId, setAddToStageId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedId && list.length) setSelectedId(list[0]!.id);
@@ -100,6 +106,12 @@ function FunnelsPage() {
   const pipeline = list.find((p) => p.id === selectedId) ?? null;
   const stages = pipeline?.stages ?? [];
   const openStage = stages.find((s) => s.id === openStageId) ?? null;
+
+  /** Todas as etapas de todos os funis — permite puxar leads de um funil para outro. */
+  const allGroups = useMemo(
+    () => list.map((p: any) => ({ id: p.id, name: p.name, stages: (p.stages ?? []) as any[] })),
+    [list],
+  );
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["pipelines-full"] });
   const run = async (fn: Promise<unknown>, msg: string) => {
@@ -280,6 +292,13 @@ function FunnelsPage() {
               )}
 
               {tab === "kanban" && (
+                <>
+                <div className="mb-3 flex items-center gap-2">
+                  <Button size="sm" variant="outline" onClick={() => setAddToStageId(stages[0]?.id ?? null)} disabled={!stages.length}>
+                    <UserPlus className="mr-1 h-4 w-4" /> Adicionar contato ao funil
+                  </Button>
+                  <span className="text-xs text-muted-foreground">Use para testar as automações com um contato real ou fictício.</span>
+                </div>
                 <div className="flex gap-4 overflow-x-auto pb-4">
                   {stages.map((stage) => (
                     <div
@@ -295,6 +314,9 @@ function FunnelsPage() {
                         <span className={cn("h-2 w-2 rounded-full", STAGE_DOT[stage.color] ?? "bg-slate-400")} />
                         <p className="text-sm font-medium">{stage.name}</p>
                         <span className="ml-auto rounded-full bg-card px-2 py-0.5 text-xs tabular-nums">{stage.leads.length}</span>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" title="Adicionar contato nesta etapa" onClick={() => setAddToStageId(stage.id)}>
+                          <UserPlus className="h-3.5 w-3.5" />
+                        </Button>
                       </div>
                       <div className="space-y-2">
                         {stage.leads.map((lead: any) => (
@@ -306,6 +328,27 @@ function FunnelsPage() {
                           >
                             <p className="truncate text-sm font-medium">{lead.name}</p>
                             <p className="truncate text-xs text-muted-foreground">{lead.company ?? lead.whatsapp ?? "—"}</p>
+                            <select
+                              className="mt-2 h-7 w-full rounded-md border bg-background px-1 text-[11px]"
+                              value=""
+                              onChange={(e) => {
+                                const stageId = e.target.value;
+                                if (stageId) run(doMoveLead({ data: { leadId: lead.id, stageId } }), "Lead transferido — automação da nova etapa iniciada");
+                              }}
+                            >
+                              <option value="">Puxar para outro funil / etapa…</option>
+                              {allGroups.map((g) => (
+                                <optgroup key={g.id} label={g.name}>
+                                  {g.stages
+                                    .filter((s: any) => s.id !== stage.id)
+                                    .map((s: any) => (
+                                      <option key={s.id} value={s.id}>
+                                        {s.name}
+                                      </option>
+                                    ))}
+                                </optgroup>
+                              ))}
+                            </select>
                             <div className="mt-2 flex gap-1">
                               <Button variant="ghost" size="icon" className="h-6 w-6" title="Pausar automações" onClick={() => run(doControl({ data: { leadId: lead.id, action: "pause" } }), "Automações pausadas")}>
                                 <Pause className="h-3.5 w-3.5" />
@@ -327,6 +370,7 @@ function FunnelsPage() {
                     </div>
                   ))}
                 </div>
+                </>
               )}
             </div>
           )}
@@ -338,12 +382,29 @@ function FunnelsPage() {
           key={openStage.id}
           stage={openStage}
           stages={stages}
+          groups={allGroups}
           onClose={() => setOpenStageId(null)}
           onSaveStage={(payload) => run(doSaveStage({ data: { id: openStage.id, pipelineId: pipeline.id, ...payload } }), "Etapa atualizada")}
           onSaveAutomation={(doc, active) =>
             run(
               doSaveAutomation({ data: { pipelineId: pipeline.id, stageId: openStage.id, doc: doc as never, isActive: active } }),
               "Automação da etapa salva",
+            )
+          }
+        />
+      )}
+
+      {addToStageId && (
+        <AddContactDialog
+          groups={allGroups}
+          stageId={addToStageId}
+          onStageChange={setAddToStageId}
+          onClose={() => setAddToStageId(null)}
+          search={(term) => doSearchLeads({ data: { search: term } }) as any}
+          onSubmit={(payload) =>
+            run(
+              doAddLead({ data: { stageId: addToStageId, ...payload } }).then(() => setAddToStageId(null)),
+              "Contato adicionado ao funil — automação da etapa iniciada",
             )
           }
         />
