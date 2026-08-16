@@ -188,6 +188,11 @@ export const moveLeadStage = createServerFn({ method: "POST" })
     const { triggerAutomation } = await import("@/lib/automation/engine.server");
     await triggerAutomation(orgId, "stage_entered", { leadId: data.leadId, stageId: stage.id, stageKey: stage.key });
     if (stage.key === "no_show") await triggerAutomation(orgId, "no_show", { leadId: data.leadId });
+    if (isSaleStage) await triggerAutomation(orgId, "lead_won", { leadId: data.leadId, stageId: stage.id, stageKey: stage.key });
+    if (stage.stage_type === "perdido" || stage.key === "perdido")
+      await triggerAutomation(orgId, "lead_lost", { leadId: data.leadId, stageId: stage.id, stageKey: stage.key });
+    if (previousStage && (previousStage as any).id !== stage.id)
+      await triggerAutomation(orgId, "stage_left", { leadId: data.leadId, stageId: (previousStage as any).id ?? null });
     return { ok: true };
   });
 
@@ -300,6 +305,9 @@ export const createLead = createServerFn({ method: "POST" })
       type: auto.taskType,
       due_at: new Date(Date.now() + auto.dueInMinutes * 60000).toISOString(),
     });
+    const { triggerAutomation: fireLeadCreated } = await import("@/lib/automation/engine.server");
+    await fireLeadCreated(orgId, "lead_created", { leadId: lead.id, stageId: stage?.id ?? null }).catch(() => null);
+    if (stage?.id) await fireLeadCreated(orgId, "stage_entered", { leadId: lead.id, stageId: stage.id, stageKey: "entrada" }).catch(() => null);
     return lead;
   });
 

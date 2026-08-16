@@ -249,6 +249,10 @@ export const submitQuiz = createServerFn({ method: "POST" })
       .select("id")
       .single();
 
+    const { triggerAutomation } = await import("@/lib/automation/engine.server");
+    await triggerAutomation(orgId, "form_submitted", { leadId }).catch(() => null);
+    await triggerAutomation(orgId, "lead_created", { leadId }).catch(() => null);
+
     await supabaseAdmin.from("activities").insert([
       { organization_id: orgId, lead_id: leadId, type: "quiz_completed", title: "Quiz concluído", description: `Score ${score} — ${classification}` },
       { organization_id: orgId, lead_id: leadId, type: "stage_changed", title: `Lead entrou na pipeline` },
