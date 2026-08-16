@@ -20,6 +20,9 @@ import { ensureFlowWorkspace, listFlowCalendars, publishFlowDraft, restoreFlowVe
 import { validateFlow } from "@/lib/flow/engine";
 import { DEFAULT_DESIGN, flatBlocks, type FlowDoc } from "@/lib/flow/types";
 import { FormLeadsPanel } from "@/components/form-leads-panel";
+import { FormAnalyticsPanel } from "@/components/form-analytics-panel";
+import { getQuiz, listSegments, setQuizStatus, updateQuizMeta } from "@/lib/quiz.functions";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/quizzes/$quizId_/editor")({
   head: () => ({
@@ -35,12 +38,13 @@ export const Route = createFileRoute("/_authenticated/quizzes/$quizId_/editor")(
   component: FlowEditor,
 });
 
-type Tab = "builder" | "flow" | "design" | "leads" | "settings";
+type Tab = "builder" | "flow" | "design" | "analytics" | "leads" | "settings";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "builder", label: "Construtor" },
   { id: "flow", label: "Fluxo" },
   { id: "design", label: "Design" },
+  { id: "analytics", label: "Analytics" },
   { id: "leads", label: "Leads" },
   { id: "settings", label: "Configurações" },
 ];
@@ -228,9 +232,11 @@ function FlowEditor() {
 
         {tab === "design" && <DesignPanel doc={doc} onChange={change} />}
 
+        {tab === "analytics" && <FormAnalyticsPanel formId={quizId} />}
+
         {tab === "leads" && <FormLeadsPanel formId={quizId} />}
 
-        {tab === "settings" && <SettingsPanel doc={doc} onChange={change} calendars={(calendars.data ?? []) as any} slug={data.quiz.slug as string} />}
+        {tab === "settings" && <SettingsPanel doc={doc} onChange={change} calendars={(calendars.data ?? []) as any} slug={data.quiz.slug as string} quizId={quizId} />}
       </div>
 
       {/* Testador */}
@@ -372,15 +378,18 @@ function SettingsPanel({
   onChange,
   calendars,
   slug,
+  quizId,
 }: {
   doc: FlowDoc;
   onChange: (d: FlowDoc) => void;
   calendars: { id: string; name: string; slug: string }[];
   slug: string;
+  quizId: string;
 }) {
   const set = (patch: Partial<FlowDoc["settings"]>) => onChange({ ...doc, settings: { ...doc.settings, ...patch } });
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <QuizMetaCard quizId={quizId} />
       <div className="space-y-3 rounded-2xl border bg-card p-4">
         <h3 className="text-sm font-semibold">Agendamento</h3>
         <label className="flex items-center justify-between rounded-lg border p-2 text-sm">
@@ -423,6 +432,113 @@ function SettingsPanel({
           <code className="text-[11px]">/q/{slug}</code>
         </div>
       </div>
+    </div>
+  );
+}
+
+function QuizMetaCard({ quizId }: { quizId: string }) {
+  const queryClient = useQueryClient();
+  const fetchQuiz = useServerFn(getQuiz);
+  const fetchSegments = useServerFn(listSegments);
+  const saveMeta = useServerFn(updateQuizMeta);
+  const changeStatus = useServerFn(setQuizStatus);
+
+  const quiz = useQuery({ queryKey: ["quiz", quizId], queryFn: () => fetchQuiz({ data: { id: quizId } }) });
+
+  const segments = useQuery({ queryKey: ["segments"], queryFn: () => fetchSegments() });
+
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [segment, setSegment] = useState("");
+  const [pixelMode, setPixelMode] = useState<"global" | "custom">("global");
+  const [pixelId, setPixelId] = useState("");
+
+  useEffect(() => {
+    const q = quiz.data?.quiz as any;
+    if (!q) return;
+    setName(q.name ?? "");
+    setDescription(q.description ?? "");
+    setSegment(q.segment ?? "");
+    setPixelMode(q.pixel_mode === "custom" ? "custom" : "global");
+    setPixelId(q.pixel_id ?? "");
+  }, [quiz.data]);
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      saveMeta({ data: { id: quizId, name, description: description || null, segment: segment || null, pixelMode, pixelId: pixelId || null } }),
+    onSuccess: () => {
+      toast.success("Configurações do quiz salvas");
+      queryClient.invalidateQueries({ queryKey: ["quiz", quizId] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const status = (quiz.data?.quiz as any)?.status as string | undefined;
+
+  return (
+    <div className="space-y-3 rounded-2xl border bg-card p-4 lg:col-span-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Informações do quiz</h3>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={async () => {
+            await changeStatus({ data: { id: quizId, status: status === "published" ? "draft" : "published" } });
+            toast.success(status === "published" ? "Quiz despublicado" : "Quiz publicado");
+            queryClient.invalidateQueries({ queryKey: ["quiz", quizId] });
+          }}
+        >
+          {status === "published" ? "Despublicar quiz" : "Publicar quiz"}
+        </Button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label className="text-xs">Nome</Label>
+          <Input value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs">Segmento</Label>
+          <select
+            value={segment}
+            onChange={(e) => setSegment(e.target.value)}
+            className="h-9 w-full rounded-lg border bg-background px-2 text-sm"
+          >
+            <option value="">Sem segmento</option>
+            {(segments.data ?? []).map((s: any) => (
+              <option key={s.id} value={s.slug ?? s.name}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="space-y-1">
+        <Label className="text-xs">Descrição</Label>
+        <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label className="text-xs">Meta Pixel</Label>
+          <select
+            value={pixelMode}
+            onChange={(e) => setPixelMode(e.target.value as "global" | "custom")}
+            className="h-9 w-full rounded-lg border bg-background px-2 text-sm"
+          >
+            <option value="global">Usar pixel global da conta</option>
+            <option value="custom">Pixel específico deste funil</option>
+          </select>
+        </div>
+        {pixelMode === "custom" && (
+          <div className="space-y-1">
+            <Label className="text-xs">ID do Pixel</Label>
+            <Input value={pixelId} onChange={(e) => setPixelId(e.target.value)} placeholder="123456789012345" />
+          </div>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">A URL pública do quiz não é alterada por aqui.</p>
+      <Button size="sm" onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+        Salvar informações
+      </Button>
     </div>
   );
 }
