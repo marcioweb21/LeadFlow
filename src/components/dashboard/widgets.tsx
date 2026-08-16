@@ -142,7 +142,7 @@ export function PriorityRow({ item }: { item: PriorityItemData }) {
       </div>
       <div className="min-w-0 sm:flex-1">
         <p className="truncate text-sm">{item.action}</p>
-        <p className="truncate text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {item.when}
           {item.note ? ` · ` : ""}
           {item.note && <span className={s.text}>{item.note}</span>}
