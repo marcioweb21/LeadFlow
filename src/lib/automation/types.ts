@@ -17,7 +17,7 @@ export type FlowNode = {
   type: FlowNodeType;
   label?: string;
   /** próximo nó (padrão) */
-  next?: string | null;
+  next?: string | null | undefined;
   /** wait */
   minutes?: number;
   /** wait_until_meeting: minutos ANTES da reunião (ex.: 1440 = 24h antes) */
@@ -28,8 +28,8 @@ export type FlowNode = {
   field?: string;
   op?: string;
   value?: string;
-  onTrue?: string | null;
-  onFalse?: string | null;
+  onTrue?: string | null | undefined;
+  onFalse?: string | null | undefined;
   /** move_stage */
   stageKey?: string;
   /** assign_owner */
