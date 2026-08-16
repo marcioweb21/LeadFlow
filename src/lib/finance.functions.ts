@@ -138,7 +138,7 @@ export const setFinanceEntryStatus = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const orgId = await orgIdOf(context.supabase, context.userId);
     await requireLeadership(context.supabase, context.userId);
-    const patch: Record<string, unknown> = {
+    const patch: any = {
       status: data.status,
       paid_at: data.status === "paid" ? (data.paidAt ?? new Date().toISOString().slice(0, 10)) : null,
     };
