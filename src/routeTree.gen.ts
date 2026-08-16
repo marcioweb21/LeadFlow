@@ -19,6 +19,7 @@ import { Route as AuthenticatedCalendarioRouteImport } from './routes/_authentic
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedConversasRouteImport } from './routes/_authenticated/conversas'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedFunisRouteImport } from './routes/_authenticated/funis'
 import { Route as AuthenticatedGestaoPessoasRouteImport } from './routes/_authenticated/gestao-pessoas'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedIntegracoesRouteImport } from './routes/_authenticated/integracoes'
@@ -89,6 +90,11 @@ const AuthenticatedConversasRoute = AuthenticatedConversasRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFunisRoute = AuthenticatedFunisRouteImport.update({
+  id: '/funis',
+  path: '/funis',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedGestaoPessoasRoute =
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/conversas': typeof AuthenticatedConversasRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/funis': typeof AuthenticatedFunisRoute
   '/gestao-pessoas': typeof AuthenticatedGestaoPessoasRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/integracoes': typeof AuthenticatedIntegracoesRoute
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/conversas': typeof AuthenticatedConversasRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/funis': typeof AuthenticatedFunisRoute
   '/gestao-pessoas': typeof AuthenticatedGestaoPessoasRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/integracoes': typeof AuthenticatedIntegracoesRoute
@@ -279,6 +287,7 @@ export interface FileRoutesById {
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/_authenticated/conversas': typeof AuthenticatedConversasRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/funis': typeof AuthenticatedFunisRoute
   '/_authenticated/gestao-pessoas': typeof AuthenticatedGestaoPessoasRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/integracoes': typeof AuthenticatedIntegracoesRoute
@@ -312,6 +321,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/conversas'
     | '/dashboard'
+    | '/funis'
     | '/gestao-pessoas'
     | '/inicio'
     | '/integracoes'
@@ -343,6 +353,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/conversas'
     | '/dashboard'
+    | '/funis'
     | '/gestao-pessoas'
     | '/inicio'
     | '/integracoes'
@@ -375,6 +386,7 @@ export interface FileRouteTypes {
     | '/_authenticated/configuracoes'
     | '/_authenticated/conversas'
     | '/_authenticated/dashboard'
+    | '/_authenticated/funis'
     | '/_authenticated/gestao-pessoas'
     | '/_authenticated/inicio'
     | '/_authenticated/integracoes'
@@ -477,6 +489,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/funis': {
+      id: '/_authenticated/funis'
+      path: '/funis'
+      fullPath: '/funis'
+      preLoaderRoute: typeof AuthenticatedFunisRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/gestao-pessoas': {
@@ -630,6 +649,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
   AuthenticatedConversasRoute: typeof AuthenticatedConversasRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedFunisRoute: typeof AuthenticatedFunisRoute
   AuthenticatedGestaoPessoasRoute: typeof AuthenticatedGestaoPessoasRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedIntegracoesRoute: typeof AuthenticatedIntegracoesRoute
@@ -656,6 +676,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
   AuthenticatedConversasRoute: AuthenticatedConversasRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedFunisRoute: AuthenticatedFunisRoute,
   AuthenticatedGestaoPessoasRoute: AuthenticatedGestaoPessoasRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedIntegracoesRoute: AuthenticatedIntegracoesRoute,
