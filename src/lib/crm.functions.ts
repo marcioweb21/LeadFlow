@@ -184,6 +184,9 @@ export const moveLeadStage = createServerFn({ method: "POST" })
       await recordEvent(orgId, data.leadId, eventName[stage.key]!, { stage: stage.key, value: data.dealValue ?? null });
     }
     await runAutomations(orgId, data.leadId, "stage_entered", stage.key);
+    const { triggerAutomation } = await import("@/lib/automation/engine.server");
+    await triggerAutomation(orgId, "stage_entered", { leadId: data.leadId, stageKey: stage.key });
+    if (stage.key === "no_show") await triggerAutomation(orgId, "no_show", { leadId: data.leadId });
     return { ok: true };
   });
 

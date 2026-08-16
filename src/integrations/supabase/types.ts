@@ -152,6 +152,326 @@ export type Database = {
           },
         ]
       }
+      automation_flows: {
+        Row: {
+          allow_reentry: boolean
+          business_hours: Json
+          created_at: string
+          created_by: string | null
+          description: string | null
+          graph: Json
+          id: string
+          is_active: boolean
+          name: string
+          organization_id: string
+          stop_on_reply: boolean
+          trigger_config: Json
+          trigger_type: string
+          updated_at: string
+        }
+        Insert: {
+          allow_reentry?: boolean
+          business_hours?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          graph?: Json
+          id?: string
+          is_active?: boolean
+          name: string
+          organization_id: string
+          stop_on_reply?: boolean
+          trigger_config?: Json
+          trigger_type?: string
+          updated_at?: string
+        }
+        Update: {
+          allow_reentry?: boolean
+          business_hours?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          graph?: Json
+          id?: string
+          is_active?: boolean
+          name?: string
+          organization_id?: string
+          stop_on_reply?: boolean
+          trigger_config?: Json
+          trigger_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_flows_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_jobs: {
+        Row: {
+          attempts: number
+          created_at: string
+          executed_at: string | null
+          flow_id: string
+          id: string
+          idempotency_key: string
+          kind: string
+          last_error: string | null
+          lead_id: string
+          max_attempts: number
+          node_id: string
+          organization_id: string
+          payload: Json
+          provider_message_id: string | null
+          run_id: string
+          scheduled_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          executed_at?: string | null
+          flow_id: string
+          id?: string
+          idempotency_key: string
+          kind: string
+          last_error?: string | null
+          lead_id: string
+          max_attempts?: number
+          node_id: string
+          organization_id: string
+          payload?: Json
+          provider_message_id?: string | null
+          run_id: string
+          scheduled_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          executed_at?: string | null
+          flow_id?: string
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          last_error?: string | null
+          lead_id?: string
+          max_attempts?: number
+          node_id?: string
+          organization_id?: string
+          payload?: Json
+          provider_message_id?: string | null
+          run_id?: string
+          scheduled_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_jobs_flow_id_fkey"
+            columns: ["flow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_flows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_jobs_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_jobs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_jobs_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "automation_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_logs: {
+        Row: {
+          action: string
+          created_at: string
+          flow_id: string | null
+          id: string
+          lead_id: string | null
+          message: string | null
+          node_id: string | null
+          organization_id: string
+          payload: Json
+          run_id: string | null
+          status: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          flow_id?: string | null
+          id?: string
+          lead_id?: string | null
+          message?: string | null
+          node_id?: string | null
+          organization_id: string
+          payload?: Json
+          run_id?: string | null
+          status?: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          flow_id?: string | null
+          id?: string
+          lead_id?: string | null
+          message?: string | null
+          node_id?: string | null
+          organization_id?: string
+          payload?: Json
+          run_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_logs_flow_id_fkey"
+            columns: ["flow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_flows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_logs_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_logs_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "automation_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_runs: {
+        Row: {
+          appointment_id: string | null
+          context: Json
+          created_at: string
+          current_node_id: string | null
+          dedupe_key: string
+          end_reason: string | null
+          ended_at: string | null
+          ended_by: string | null
+          flow_id: string
+          id: string
+          last_action: string | null
+          last_action_at: string | null
+          lead_id: string
+          organization_id: string
+          pause_reason: string | null
+          paused_at: string | null
+          paused_by: string | null
+          started_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          appointment_id?: string | null
+          context?: Json
+          created_at?: string
+          current_node_id?: string | null
+          dedupe_key?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          flow_id: string
+          id?: string
+          last_action?: string | null
+          last_action_at?: string | null
+          lead_id: string
+          organization_id: string
+          pause_reason?: string | null
+          paused_at?: string | null
+          paused_by?: string | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          appointment_id?: string | null
+          context?: Json
+          created_at?: string
+          current_node_id?: string | null
+          dedupe_key?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          flow_id?: string
+          id?: string
+          last_action?: string | null
+          last_action_at?: string | null
+          lead_id?: string
+          organization_id?: string
+          pause_reason?: string | null
+          paused_at?: string | null
+          paused_by?: string | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_runs_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_runs_flow_id_fkey"
+            columns: ["flow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_flows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_runs_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_runs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       automations: {
         Row: {
           actions: Json
@@ -860,6 +1180,8 @@ export type Database = {
           source: string | null
           stage_id: string | null
           status: string
+          takeover_at: string | null
+          takeover_by: string | null
           ttclid: string | null
           updated_at: string
           utm_campaign: string | null
@@ -913,6 +1235,8 @@ export type Database = {
           source?: string | null
           stage_id?: string | null
           status?: string
+          takeover_at?: string | null
+          takeover_by?: string | null
           ttclid?: string | null
           updated_at?: string
           utm_campaign?: string | null
@@ -966,6 +1290,8 @@ export type Database = {
           source?: string | null
           stage_id?: string | null
           status?: string
+          takeover_at?: string | null
+          takeover_by?: string | null
           ttclid?: string | null
           updated_at?: string
           utm_campaign?: string | null
@@ -1118,34 +1444,40 @@ export type Database = {
         Row: {
           color: string
           created_at: string
+          description: string | null
           id: string
           key: string
           name: string
           organization_id: string
           pipeline_id: string
           position: number
+          sla_hours: number | null
           stage_type: string
         }
         Insert: {
           color?: string
           created_at?: string
+          description?: string | null
           id?: string
           key: string
           name: string
           organization_id: string
           pipeline_id: string
           position?: number
+          sla_hours?: number | null
           stage_type?: string
         }
         Update: {
           color?: string
           created_at?: string
+          description?: string | null
           id?: string
           key?: string
           name?: string
           organization_id?: string
           pipeline_id?: string
           position?: number
+          sla_hours?: number | null
           stage_type?: string
         }
         Relationships: [
@@ -1170,25 +1502,31 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          is_active: boolean
           is_default: boolean
           name: string
           organization_id: string
+          position: number
         }
         Insert: {
           created_at?: string
           description?: string | null
           id?: string
+          is_active?: boolean
           is_default?: boolean
           name: string
           organization_id: string
+          position?: number
         }
         Update: {
           created_at?: string
           description?: string | null
           id?: string
+          is_active?: boolean
           is_default?: boolean
           name?: string
           organization_id?: string
+          position?: number
         }
         Relationships: [
           {
