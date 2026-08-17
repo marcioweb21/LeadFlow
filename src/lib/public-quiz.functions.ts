@@ -30,17 +30,25 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
       .maybeSingle();
     if (!quiz) return null;
 
-    const scheduling = ((quiz.settings ?? {}) as { scheduling?: { enabled?: boolean; calendarId?: string; title?: string; subtitle?: string } })
-      .scheduling;
+    const settings = (quiz.settings ?? {}) as {
+      scheduling?: { enabled?: boolean; calendarId?: string; title?: string; subtitle?: string };
+      tracking?: { meta?: { enabled?: boolean; events?: Record<string, boolean> } };
+    };
+    const scheduling = settings.scheduling;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Agendas ativas da organização: usadas pelos desfechos condicionais das opções.
+    const { data: cals } = await supabaseAdmin
+      .from("calendars")
+      .select("id, slug, name, duration_minutes, is_active")
+      .eq("organization_id", quiz.organization_id)
+      .eq("is_active", true);
+    const calendars = (cals ?? []).map((c) => ({ id: c.id, slug: c.slug, name: c.name, duration: c.duration_minutes }));
+
     let schedulingCalendar: { slug: string; name: string; duration: number } | null = null;
     if (scheduling?.enabled && scheduling.calendarId) {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: cal } = await supabaseAdmin
-        .from("calendars")
-        .select("slug, name, duration_minutes, is_active")
-        .eq("id", scheduling.calendarId)
-        .maybeSingle();
-      if (cal?.is_active) schedulingCalendar = { slug: cal.slug, name: cal.name, duration: cal.duration_minutes };
+      const cal = calendars.find((c) => c.id === scheduling.calendarId);
+      if (cal) schedulingCalendar = { slug: cal.slug, name: cal.name, duration: cal.duration };
     }
     const { data: questions } = await supabase
       .from("quiz_questions")
@@ -51,24 +59,24 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
     const { data: options } = ids.length
       ? await supabase.from("quiz_options").select("id, question_id, label, value, score, position").in("question_id", ids).order("position")
       : { data: [] as any[] };
-    const { data: flowVersion } = await supabase
-      .from("quiz_flow_versions")
-      .select("doc, version, published_at")
-      .eq("quiz_id", quiz.id)
-      .eq("status", "published")
-      .maybeSingle();
 
-    const { resolvePixelId } = await import("@/lib/meta.server");
-    const metaPixelId = await resolvePixelId(quiz.organization_id as string, {
-      pixel_mode: (quiz as any).pixel_mode,
-      pixel_id: (quiz as any).pixel_id,
-    });
+    // Tracking Meta: só existe quando o ativo foi explicitamente configurado para isso.
+    const metaTracking = settings.tracking?.meta;
+    const metaEnabled = Boolean(metaTracking?.enabled);
+    let metaPixelId: string | null = null;
+    if (metaEnabled) {
+      const { resolvePixelId } = await import("@/lib/meta.server");
+      metaPixelId = await resolvePixelId(quiz.organization_id as string, {
+        pixel_mode: (quiz as any).pixel_mode,
+        pixel_id: (quiz as any).pixel_id,
+      });
+    }
 
     return {
       quiz,
-      flow: (flowVersion?.doc as unknown) ?? null,
-      flowVersion: flowVersion?.version ?? null,
       metaPixelId,
+      metaEvents: metaEnabled ? { PageView: true, ViewContent: true, Lead: true, Contact: false, ...(metaTracking?.events ?? {}) } : {},
+      calendars,
       schedulingCalendar,
       schedulingTitle: scheduling?.title ?? "Escolha uma data e horário",
       schedulingSubtitle: scheduling?.subtitle ?? "Selecione o melhor momento para a sua reunião.",
@@ -78,6 +86,7 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
       })),
     };
   });
+
 
 export const submitQuiz = createServerFn({ method: "POST" })
   .inputValidator((input) =>

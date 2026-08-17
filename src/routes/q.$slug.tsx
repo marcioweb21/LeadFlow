@@ -9,13 +9,12 @@ import { trackFormEvents } from "@/lib/form-analytics.functions";
 import { firstTouch, getSessionId } from "@/lib/form-session";
 import { getPublicCalendar } from "@/lib/scheduling.functions";
 import { Textarea } from "@/components/ui/textarea";
+import { PhoneInput } from "@/components/phone-input";
 
 import { cn } from "@/lib/utils";
-import { useMetaPixel, useOnceTracker } from "@/hooks/use-pixel";
+import { usePublicMetaPixel, useOnceTracker } from "@/hooks/use-pixel";
 import { browserIds, collectTracking, newEventId, trackPixel } from "@/lib/tracking";
 import { RichTextView } from "@/components/rich-text-view";
-import { FlowRunner, type FlowResult } from "@/components/flow/runner";
-import { flatBlocks, type FlowDoc } from "@/lib/flow/types";
 
 export const Route = createFileRoute("/q/$slug")({
   loader: async ({ params }) => {
@@ -25,7 +24,7 @@ export const Route = createFileRoute("/q/$slug")({
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
-      return { meta: [{ title: "Quiz indisponível" }, { name: "robots", content: "noindex" }] };
+      return { meta: [{ title: "Formulário indisponível" }, { name: "robots", content: "noindex" }] };
     }
     const title = loaderData.quiz.name as string;
     const description = (loaderData.quiz.description as string) ?? "Responda em menos de 2 minutos e receba um diagnóstico personalizado.";
@@ -43,17 +42,17 @@ export const Route = createFileRoute("/q/$slug")({
   notFoundComponent: () => (
     <div className="flex min-h-screen items-center justify-center px-4 text-center">
       <div>
-        <h1 className="text-xl font-semibold">Quiz não disponível</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Este quiz não existe ou não está publicado.</p>
+        <h1 className="text-xl font-semibold">Formulário não disponível</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Este formulário não existe ou não está publicado.</p>
       </div>
     </div>
   ),
   errorComponent: () => (
     <div className="flex min-h-screen items-center justify-center px-4 text-center">
-      <p className="text-sm text-muted-foreground">Não foi possível carregar este quiz.</p>
+      <p className="text-sm text-muted-foreground">Não foi possível carregar este formulário.</p>
     </div>
   ),
-  component: PublicQuizRoute,
+  component: PublicQuizPage,
 });
 
 const LETTERS = "ABCDEFGHIJ".split("");
@@ -69,112 +68,18 @@ function RichText({ text }: { text: string }) {
   );
 }
 
-
-/**
- * Dispatcher: se existir uma versão publicada do construtor visual, o funil novo
- * é renderizado. Caso contrário, o quiz atual (em produção) segue intacto.
- */
-function PublicQuizRoute() {
-  const data = Route.useLoaderData();
-  if ((data as any).flow) return <PublicFlowPage />;
-  return <PublicQuizPage />;
-}
-
-function PublicFlowPage() {
-  const data = Route.useLoaderData();
-  const doc = (data as any).flow as FlowDoc;
-  const submit = useServerFn(submitQuiz);
-  const [submissionId, setSubmissionId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  useMetaPixel(data.metaPixelId);
-  const once = useOnceTracker();
-  const leadEventId = useRef<string | null>(null);
-
-  const complete = async (result: FlowResult) => {
-    if (submissionId || busy) return;
-    setBusy(true);
-    const tracking: Record<string, string> = { ...collectTracking(), landing_page: window.location.href };
-    const ids = browserIds();
-    if (ids.fbp) tracking["fbp"] = ids.fbp;
-    if (ids.fbc) tracking["fbc"] = ids.fbc;
-    leadEventId.current = leadEventId.current ?? newEventId("lead");
-
-    const pick = (key: string) => {
-      for (const { block } of flatBlocks(doc)) {
-        if (block.kind === "question" && block.fieldKey === key) {
-          const v = result.answers[block.key];
-          if (typeof v === "string" && v.trim()) return v.trim();
-        }
-      }
-      return undefined;
-    };
-
-    try {
-      const res = await submit({
-        data: {
-          quizId: data.quiz.id as string,
-          answers: Object.entries(result.answers).map(([key, value]) => ({ label: key, value })),
-          contact: {
-            name: pick("name") ?? "Lead do formulário",
-            whatsapp: pick("whatsapp"),
-            email: pick("email"),
-            company: pick("company"),
-            instagram: pick("instagram"),
-          },
-          tracking,
-          eventId: leadEventId.current,
-          sessionId: getSessionId(),
-          firstTouch: firstTouch(tracking),
-          flow: {
-            answers: result.answers as Record<string, unknown>,
-            tags: result.tags,
-            classification: result.classification ?? null,
-            calendar: result.calendar,
-          },
-        },
-      });
-      setSubmissionId(res.submissionId ?? null);
-      once("lead", () =>
-        trackPixel("Lead", { content_name: data.quiz.name as string, content_category: res.classification }, { eventId: res.eventId ?? undefined }),
-      );
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const calendarSlug = doc.settings.calendarSlug ?? data.schedulingCalendar?.slug ?? null;
-
-  return (
-    <div className="min-h-screen">
-      <FlowRunner
-        doc={doc}
-        busy={busy}
-        onComplete={complete}
-        calendarSlot={(result) =>
-          calendarSlug && submissionId && result.calendar ? (
-            <SchedulingStep calendarSlug={calendarSlug} submissionId={submissionId} title={data.schedulingTitle} subtitle={data.schedulingSubtitle} />
-          ) : (
-            <div className="text-center">
-              <h1 className="text-2xl font-semibold">{result.finalMessage?.title}</h1>
-              <p className="mt-3 text-sm opacity-70">{result.finalMessage?.text}</p>
-            </div>
-          )
-        }
-      />
-    </div>
-  );
-}
+type Outcome = { type: "default" | "schedule" | "message"; calendarId?: string | null; messageHtml?: string; messageTitle?: string };
 
 function PublicQuizPage() {
   const data = Route.useLoaderData();
   const submit = useServerFn(submitQuiz);
-  const [step, setStep] = useState(0);
+  const [path, setPath] = useState<number[]>([0]);
   const [answers, setAnswers] = useState<Record<string, { label: string; value: unknown }>>({});
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  useMetaPixel(data.metaPixelId);
+  const [outcome, setOutcome] = useState<Outcome>({ type: "default" });
+  const metaEvents = (data.metaEvents ?? {}) as Record<string, boolean>;
+  usePublicMetaPixel(data.metaPixelId, Boolean(metaEvents["PageView"]));
   const once = useOnceTracker();
   const leadEventId = useRef<string | null>(null);
   const track = useServerFn(trackFormEvents);
@@ -203,9 +108,11 @@ function PublicQuizPage() {
     sendEvents([{ name: "FormStart" }]);
   };
 
-  /** ViewContent no primeiro contato real com o quiz (uma única vez). */
+  /** ViewContent no primeiro contato real com o formulário (uma única vez, se configurado). */
   const markStarted = () => {
-    once("view-content", () => trackPixel("ViewContent", { content_name: data.quiz.name as string, content_type: "quiz" }));
+    if (metaEvents["ViewContent"]) {
+      once("view-content", () => trackPixel("ViewContent", { content_name: data.quiz.name as string, content_type: "quiz" }));
+    }
     markFormStart();
   };
 
@@ -221,9 +128,9 @@ function PublicQuizPage() {
     options: { id: string; label: string; value: string }[];
   }[];
 
-
-  const totalSteps = questions.length;
+  const step = path[path.length - 1] ?? 0;
   const current = questions[step];
+  const totalSteps = questions.length;
 
   // FormView (uma vez por sessão) — deduplicado também no servidor.
   useEffect(() => {
@@ -234,11 +141,9 @@ function PublicQuizPage() {
   // Cada etapa visualizada é registrada individualmente.
   useEffect(() => {
     if (!current) return;
-    sendEvents([{ name: "FormStepView", stepId: current.id, stepNumber: step + 1, stepName: current.label || `Etapa ${step + 1}` }]);
+    sendEvents([{ name: "FormStepView", stepId: current.id, stepNumber: path.length, stepName: current.label || `Etapa ${path.length}` }]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id]);
-  const isLast = step === questions.length - 1;
-  const schedulingCalendar = data.schedulingCalendar;
 
   const contactFrom = () => {
     const pick = (key: string) => {
@@ -248,12 +153,25 @@ function PublicQuizPage() {
       return value || undefined;
     };
     return {
-      name: pick("name") ?? "Lead do quiz",
+      name: pick("name") ?? "Lead do formulário",
       whatsapp: pick("whatsapp"),
       email: pick("email"),
       company: pick("company"),
       instagram: pick("instagram"),
     };
+  };
+
+  /** Desfecho definido pela última opção escolhida no caminho percorrido. */
+  const resolveOutcome = (visited: number[]): Outcome => {
+    for (let i = visited.length - 1; i >= 0; i--) {
+      const q = questions[visited[i]!];
+      if (!q) continue;
+      const value = answers[q.id]?.value;
+      if (typeof value !== "string") continue;
+      const found = (q.config?.["outcomes"] as Record<string, Outcome> | undefined)?.[value];
+      if (found && found.type !== "default") return found;
+    }
+    return { type: "default" };
   };
 
   const mutation = useMutation({
@@ -280,41 +198,49 @@ function PublicQuizPage() {
       setSubmissionId(res.submissionId ?? null);
       setSent(true);
       // Lead somente após o lead ser salvo com sucesso no banco, uma única vez.
-      once("lead", () =>
-        trackPixel(
-          "Lead",
-          { content_name: data.quiz.name as string, content_category: res.classification },
-          { eventId: res.eventId ?? leadEventId.current ?? undefined },
-        ),
-      );
+      if (metaEvents["Lead"]) {
+        once("lead", () =>
+          trackPixel(
+            "Lead",
+            { content_name: data.quiz.name as string, content_category: res.classification },
+            { eventId: res.eventId ?? leadEventId.current ?? undefined },
+          ),
+        );
+      }
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const setAnswer = (question: (typeof questions)[number], label: string) => (
-    markStarted(),
-    setAnswers((a) => ({ ...a, [question.id]: { label: question.label, value: `${label}` } })));
+    markStarted(), setAnswers((a) => ({ ...a, [question.id]: { label: question.label, value: `${label}` } }))
+  );
 
   const thankYou = ((data.quiz.settings ?? {}) as Record<string, any>)["thankYou"] ?? "Obrigado! Em breve entraremos em contato.";
 
-  if (sent && schedulingCalendar && submissionId) {
-    return (
-      <SchedulingStep
-        calendarSlug={schedulingCalendar.slug}
-        submissionId={submissionId}
-        title={data.schedulingTitle}
-        subtitle={data.schedulingSubtitle}
-      />
-    );
-  }
-
   if (sent) {
+    const calendars = (data.calendars ?? []) as { id: string; slug: string }[];
+    const wantsSchedule = outcome.type === "schedule" || (outcome.type === "default" && Boolean(data.schedulingCalendar));
+    const slug =
+      (outcome.type === "schedule" && outcome.calendarId ? calendars.find((c) => c.id === outcome.calendarId)?.slug : null) ??
+      data.schedulingCalendar?.slug ??
+      null;
+
+    if (wantsSchedule && slug && submissionId) {
+      return <SchedulingStep calendarSlug={slug} submissionId={submissionId} title={data.schedulingTitle} subtitle={data.schedulingSubtitle} />;
+    }
+
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <div className="w-full max-w-xl rounded-2xl bg-card p-10 text-center shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)]">
           <CheckCircle2 className="mx-auto h-10 w-10 text-quiz" />
-          <h1 className="mt-4 text-2xl font-normal">Respostas enviadas</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{thankYou}</p>
+          <h1 className="mt-4 text-2xl font-normal">{outcome.type === "message" ? (outcome.messageTitle || "Obrigado!") : "Respostas enviadas"}</h1>
+          {outcome.type === "message" && outcome.messageHtml ? (
+            <div className="mt-3 text-sm text-muted-foreground">
+              <RichTextView html={outcome.messageHtml} legacy="" />
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted-foreground">{thankYou}</p>
+          )}
         </div>
       </div>
     );
@@ -326,26 +252,45 @@ function PublicQuizPage() {
     return !current.required || Boolean(answers[current.id]);
   };
 
+  /** Próxima etapa conforme a lógica configurada na opção escolhida. */
+  const nextIndex = (): number | "finish" => {
+    if (!current) return "finish";
+    const value = answers[current.id]?.value;
+    const jumps = (current.config?.["jumps"] as Record<string, string> | undefined) ?? {};
+    const target = typeof value === "string" ? jumps[value] : undefined;
+    if (target === "finish") return "finish";
+    if (target && target !== "next") {
+      const idx = questions.findIndex((q) => (q.config?.["key"] as string) === target);
+      if (idx >= 0) return idx;
+    }
+    return step + 1 < questions.length ? step + 1 : "finish";
+  };
 
   const advance = () => {
-    if (!canAdvance()) return;
+    if (!canAdvance() || mutation.isPending) return;
     markStarted();
-    if (mutation.isPending) return;
     if (current) {
       sendEvents([
-        { name: "FormStepComplete", stepId: current.id, stepNumber: step + 1, stepName: current.label || `Etapa ${step + 1}` },
-        ...(current.type === "content" ? [{ name: "CTA_Click", stepId: current.id, stepNumber: step + 1 }] : []),
+        { name: "FormStepComplete", stepId: current.id, stepNumber: path.length, stepName: current.label || `Etapa ${path.length}` },
+        ...(current.type === "content" ? [{ name: "CTA_Click", stepId: current.id, stepNumber: path.length }] : []),
       ]);
     }
-    if (isLast) mutation.mutate();
-    else setStep((s) => s + 1);
+    const next = nextIndex();
+    if (next === "finish") {
+      setOutcome(resolveOutcome(path));
+      mutation.mutate();
+    } else {
+      setPath((p) => [...p, next]);
+    }
   };
+
+  const progress = Math.min(path.length / Math.max(totalSteps, 1), 1) * 100;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-2xl">
         <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-          <div className="h-full bg-quiz transition-all" style={{ width: `${((step + 1) / Math.max(totalSteps, 1)) * 100}%` }} />
+          <div className="h-full bg-quiz transition-all" style={{ width: `${progress}%` }} />
         </div>
 
         <div className="mt-3 rounded-2xl bg-card px-7 py-10 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)] sm:px-12 sm:py-14">
@@ -384,7 +329,6 @@ function PublicQuizPage() {
               )}
 
               {(current.type === "single" || current.type === "multiple") && (
-
                 <div className="mt-7 space-y-2.5">
                   {current.options.map((o, i) => {
                     const selected = answers[current.id]?.value === o.label;
@@ -394,9 +338,7 @@ function PublicQuizPage() {
                         onClick={() => setAnswer(current, o.label)}
                         className={cn(
                           "flex w-full items-center gap-3 rounded-lg border px-3.5 py-3 text-left text-sm transition-all",
-                          selected
-                            ? "border-quiz bg-quiz-soft/40 text-foreground"
-                            : "border-border hover:border-quiz/50 hover:bg-quiz-soft/20",
+                          selected ? "border-quiz bg-quiz-soft/40 text-foreground" : "border-border hover:border-quiz/50 hover:bg-quiz-soft/20",
                         )}
                       >
                         <span
@@ -414,7 +356,17 @@ function PublicQuizPage() {
                 </div>
               )}
 
-              {["text", "email", "phone", "number"].includes(current.type) && (
+              {current.type === "phone" && (
+                <PhoneInput
+                  autoFocus
+                  className="mt-8"
+                  value={(answers[current.id]?.value as string) ?? ""}
+                  onChange={(v) => setAnswer(current, v)}
+                  onEnter={advance}
+                />
+              )}
+
+              {["text", "email", "number"].includes(current.type) && (
                 <input
                   autoFocus
                   className="mt-8 w-full border-0 border-b border-quiz-line bg-transparent pb-2 text-lg outline-none placeholder:text-muted-foreground/60 focus:border-quiz"
@@ -437,7 +389,7 @@ function PublicQuizPage() {
               )}
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">Este quiz ainda não possui perguntas.</p>
+            <p className="text-sm text-muted-foreground">Este formulário ainda não possui perguntas.</p>
           )}
 
           <div className="mt-9 flex items-center gap-3">
@@ -448,13 +400,12 @@ function PublicQuizPage() {
             >
               {mutation.isPending
                 ? "Enviando…"
-                : isLast
+                : nextIndex() === "finish"
                   ? "Finalizar"
                   : (current?.type === "content" && (current.config?.["ctaLabel"] as string)) || "Continuar"}
-
             </button>
-            {step > 0 && (
-              <button onClick={() => setStep((s) => s - 1)} className="text-sm text-muted-foreground hover:text-foreground">
+            {path.length > 1 && (
+              <button onClick={() => setPath((p) => p.slice(0, -1))} className="text-sm text-muted-foreground hover:text-foreground">
                 Voltar
               </button>
             )}
@@ -467,7 +418,6 @@ function PublicQuizPage() {
     </div>
   );
 }
-
 
 /* ------------------------- Etapa de agendamento ------------------------- */
 
@@ -655,9 +605,7 @@ function SchedulingStep({
                     onClick={() => setSlot(s.start)}
                     className={cn(
                       "w-full rounded-lg border py-2.5 text-sm font-medium transition-colors",
-                      slot === s.start
-                        ? "border-quiz bg-quiz text-quiz-foreground"
-                        : "border-quiz-line/70 text-quiz hover:bg-quiz-soft/40",
+                      slot === s.start ? "border-quiz bg-quiz text-quiz-foreground" : "border-quiz-line/70 text-quiz hover:bg-quiz-soft/40",
                     )}
                   >
                     {new Date(s.start).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
@@ -679,4 +627,3 @@ function SchedulingStep({
     </div>
   );
 }
-
