@@ -20,10 +20,10 @@ import { displayHtml, htmlToText } from "@/lib/rich-text";
 export const Route = createFileRoute("/_authenticated/quizzes/$quizId")({
   head: () => ({
     meta: [
-      { title: "Editor de formulário — LeadFlow" },
-      { name: "description", content: "Monte perguntas, opções com pontuação, saltos condicionais e o desfecho final do formulário." },
-      { property: "og:title", content: "Editor de formulário" },
-      { property: "og:description", content: "Perguntas, lógica condicional e desfecho com agendamento ou mensagem." },
+      { title: "Editor de quiz — Operação Comercial" },
+      { name: "description", content: "Monte perguntas, opções com pontuação e faixas de classificação do seu quiz de qualificação." },
+      { property: "og:title", content: "Editor de quiz" },
+      { property: "og:description", content: "Perguntas, pontuação e classificação automática." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -31,10 +31,8 @@ export const Route = createFileRoute("/_authenticated/quizzes/$quizId")({
   component: QuizEditor,
 });
 
-type Outcome = { type: "default" | "schedule" | "message"; calendarId?: string | null; messageHtml?: string; messageTitle?: string };
 type Option = { label: string; value: string; score: number; position: number };
 type Question = {
-  key: string;
   type: string;
   label: string;
   description?: string | null;
@@ -60,19 +58,9 @@ const TYPES = [
 
 type Bullet = { icon: string; text: string };
 const bulletsOf = (q: Question): Bullet[] => ((q.config?.["bullets"] as Bullet[] | undefined) ?? []);
-const jumpsOf = (q: Question): Record<string, string> => ((q.config?.["jumps"] as Record<string, string> | undefined) ?? {});
-const outcomesOf = (q: Question): Record<string, Outcome> => ((q.config?.["outcomes"] as Record<string, Outcome> | undefined) ?? {});
 
-const newKey = () => `q_${Math.random().toString(36).slice(2, 10)}`;
 
 const FIELD_KEYS = ["", "name", "email", "whatsapp", "company", "instagram"];
-
-const META_EVENTS = [
-  { key: "PageView", label: "PageView (página pública aberta)" },
-  { key: "ViewContent", label: "ViewContent (conteúdo visualizado)" },
-  { key: "Lead", label: "Lead (formulário concluído com sucesso)" },
-  { key: "Contact", label: "Contact (clique em contato/WhatsApp)" },
-];
 
 function QuizEditor() {
   const { quizId } = Route.useParams();
@@ -93,10 +81,6 @@ function QuizEditor() {
   const [segment, setSegment] = useState("");
   const [pixelMode, setPixelMode] = useState<"global" | "custom">("global");
   const [pixelId, setPixelId] = useState("");
-  const [tracking, setTracking] = useState<{ enabled: boolean; events: Record<string, boolean> }>({
-    enabled: false,
-    events: { PageView: true, ViewContent: true, Lead: true, Contact: false },
-  });
   const [scheduling, setScheduling] = useState<{ enabled: boolean; calendarId: string; title: string; subtitle: string }>({
     enabled: false,
     calendarId: "",
@@ -123,32 +107,23 @@ function QuizEditor() {
       title: sch.title ?? "Escolha uma data e horário",
       subtitle: sch.subtitle ?? "Selecione o melhor momento para a sua reunião.",
     });
-    const trk = settings["tracking"]?.meta ?? {};
-    setTracking({
-      enabled: Boolean(trk.enabled),
-      events: { PageView: true, ViewContent: true, Lead: true, Contact: false, ...(trk.events ?? {}) },
-    });
     setSegment(((data.quiz as any).segment as string) ?? "");
     setPixelMode((((data.quiz as any).pixel_mode as string) === "custom" ? "custom" : "global"));
     setPixelId(((data.quiz as any).pixel_id as string) ?? "");
     setRanges((data.quiz.score_ranges as { label: string; min: number; max: number }[]) ?? []);
     setQuestions(
-      data.questions.map((q, i) => {
-        const config = (q.config ?? {}) as Record<string, unknown>;
-        return {
-          key: (config["key"] as string) || newKey(),
-          type: q.type,
-          label: q.label ?? "",
-          description: q.description,
-          placeholder: q.placeholder,
-          field_key: q.field_key,
-          required: q.required ?? false,
-          position: i,
-          config,
-          logic: (q.logic ?? { conditions: [], mode: "all" }) as Record<string, unknown>,
-          options: (q.options ?? []).map((o, j) => ({ label: o.label, value: o.value ?? o.label, score: o.score ?? 0, position: j })),
-        };
-      }),
+      data.questions.map((q, i) => ({
+        type: q.type,
+        label: q.label ?? "",
+        description: q.description,
+        placeholder: q.placeholder,
+        field_key: q.field_key,
+        required: q.required ?? false,
+        position: i,
+        config: (q.config ?? {}) as Record<string, unknown>,
+        logic: (q.logic ?? { conditions: [], mode: "all" }) as Record<string, unknown>,
+        options: (q.options ?? []).map((o, j) => ({ label: o.label, value: o.value ?? o.label, score: o.score ?? 0, position: j })),
+      })),
     );
   }, [data]);
 
@@ -168,22 +143,20 @@ function QuizEditor() {
               title: scheduling.title,
               subtitle: scheduling.subtitle,
             },
-            tracking: { meta: { enabled: tracking.enabled, events: tracking.events } },
           },
           segment: segment || null,
           pixelMode,
           pixelId: pixelId || null,
           scoreRanges: ranges,
-          questions: questions.map(({ key, ...q }, i) => ({
+          questions: questions.map((q, i) => ({
             ...q,
             position: i,
-            config: { ...q.config, key },
             options: q.options.map((o, j) => ({ ...o, value: o.value || o.label, position: j })),
           })),
         },
       }),
     onSuccess: () => {
-      toast.success("Formulário salvo");
+      toast.success("Quiz salvo");
       queryClient.invalidateQueries({ queryKey: ["quiz", quizId] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -191,19 +164,6 @@ function QuizEditor() {
 
   const patchQuestion = (index: number, patch: Partial<Question>) =>
     setQuestions((qs) => qs.map((q, i) => (i === index ? { ...q, ...patch } : q)));
-
-  const patchJump = (index: number, optionValue: string, target: string) => {
-    const q = questions[index]!;
-    patchQuestion(index, { config: { ...q.config, jumps: { ...jumpsOf(q), [optionValue]: target } } });
-  };
-
-  const patchOutcome = (index: number, optionValue: string, patch: Partial<Outcome>) => {
-    const q = questions[index]!;
-    const current = outcomesOf(q)[optionValue] ?? { type: "default" };
-    patchQuestion(index, {
-      config: { ...q.config, outcomes: { ...outcomesOf(q), [optionValue]: { ...current, ...patch } } },
-    });
-  };
 
   const move = (index: number, dir: -1 | 1) =>
     setQuestions((qs) => {
@@ -217,7 +177,7 @@ function QuizEditor() {
   return (
     <AppShell
       title={isLoading ? "Carregando…" : name}
-      subtitle="Perguntas, pontuação, lógica condicional e desfecho final."
+      subtitle="Perguntas, pontuação e classificação automática de leads."
       actions={
         <>
           <a href={`/q/${slug}`} target="_blank" rel="noreferrer">
@@ -239,7 +199,7 @@ function QuizEditor() {
       }
     >
       <Link to="/quizzes" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> Voltar para formulários
+        <ArrowLeft className="h-4 w-4" /> Voltar para quizzes
       </Link>
 
       <div className="mb-5 flex gap-1 border-b border-border">
@@ -263,7 +223,7 @@ function QuizEditor() {
       <div className={cn("grid gap-6 lg:grid-cols-3", tab !== "editor" && "hidden")}>
         <div className="space-y-4 lg:col-span-2">
           {questions.map((q, index) => (
-            <div key={q.key} className="card-soft p-4">
+            <div key={index} className="card-soft p-4">
               <div className="flex items-center gap-2">
                 <GripVertical className="h-4 w-4 text-muted-foreground" />
                 <span className="text-xs font-medium text-muted-foreground">
@@ -283,7 +243,7 @@ function QuizEditor() {
                   <Label>{q.type === "content" ? "Título" : "Enunciado"}</Label>
                   <RichTextEditor
                     value={displayHtml(q.config?.["labelHtml"] as string, q.label)}
-                    placeholder={q.type === "content" ? "Tenha uma estratégia que vende todos os dias" : "Enunciado da pergunta"}
+                    placeholder={q.type === "content" ? "Tenha uma estratégia que vende 50 iPhones por mês" : "Enunciado da pergunta"}
                     minHeight={70}
                     onChange={(html) => patchQuestion(index, { label: htmlToText(html), config: { ...q.config, labelHtml: html } })}
                   />
@@ -351,7 +311,7 @@ function QuizEditor() {
                         <Input
                           className="flex-1"
                           value={b.text}
-                          placeholder="Item da lista"
+                          placeholder="Leads interessados em iPhone"
                           onChange={(e) =>
                             patchQuestion(index, {
                               config: { ...q.config, bullets: bulletsOf(q).map((x, i) => (i === bi ? { ...x, text: e.target.value } : x)) },
@@ -361,7 +321,9 @@ function QuizEditor() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => patchQuestion(index, { config: { ...q.config, bullets: bulletsOf(q).filter((_, i) => i !== bi) } })}
+                          onClick={() =>
+                            patchQuestion(index, { config: { ...q.config, bullets: bulletsOf(q).filter((_, i) => i !== bi) } })
+                          }
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -380,7 +342,7 @@ function QuizEditor() {
                     <Label className="text-xs uppercase tracking-wide text-muted-foreground">Observação final</Label>
                     <RichTextEditor
                       value={displayHtml(q.config?.["footnoteHtml"] as string, q.config?.["footnote"] as string)}
-                      placeholder="→ Observação exibida ao final do bloco."
+                      placeholder="→ Exclusivo para lojas dispostas a investir pelo menos R$ 1.500,00 em anúncios."
                       minHeight={60}
                       onChange={(html) => patchQuestion(index, { config: { ...q.config, footnote: htmlToText(html), footnoteHtml: html } })}
                     />
@@ -398,109 +360,35 @@ function QuizEditor() {
               )}
 
               {(q.type === "single" || q.type === "multiple") && (
-                <div className="mt-4 space-y-3">
-                  <Label className="text-xs uppercase tracking-wide text-muted-foreground">Opções, pontuação e destino</Label>
-                  {q.options.map((o, oi) => {
-                    const value = o.value || o.label;
-                    const outcome = outcomesOf(q)[value] ?? { type: "default" as const };
-                    return (
-                      <div key={oi} className="rounded-lg border border-border p-3">
-                        <div className="flex gap-2">
-                          <Input
-                            className="flex-1"
-                            value={o.label}
-                            placeholder="Texto da opção"
-                            onChange={(e) =>
-                              patchQuestion(index, {
-                                options: q.options.map((x, i) => (i === oi ? { ...x, label: e.target.value, value: e.target.value } : x)),
-                              })
-                            }
-                          />
-                          <Input
-                            className="w-20"
-                            type="number"
-                            value={o.score}
-                            onChange={(e) =>
-                              patchQuestion(index, {
-                                options: q.options.map((x, i) => (i === oi ? { ...x, score: Number(e.target.value) } : x)),
-                              })
-                            }
-                          />
-                          <Button size="sm" variant="ghost" onClick={() => patchQuestion(index, { options: q.options.filter((_, i) => i !== oi) })}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-
-                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                          <div className="space-y-1.5">
-                            <Label className="text-xs text-muted-foreground">Se escolher esta opção, ir para</Label>
-                            <select
-                              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                              value={jumpsOf(q)[value] ?? "next"}
-                              onChange={(e) => patchJump(index, value, e.target.value)}
-                            >
-                              <option value="next">Próxima pergunta</option>
-                              {questions.map((target, ti) =>
-                                ti === index ? null : (
-                                  <option key={target.key} value={target.key}>
-                                    {ti + 1}. {target.label?.slice(0, 40) || "(sem título)"}
-                                  </option>
-                                ),
-                              )}
-                              <option value="finish">Finalizar formulário</option>
-                            </select>
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <Label className="text-xs text-muted-foreground">Desfecho ao finalizar</Label>
-                            <select
-                              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                              value={outcome.type}
-                              onChange={(e) => patchOutcome(index, value, { type: e.target.value as Outcome["type"] })}
-                            >
-                              <option value="default">Padrão do formulário</option>
-                              <option value="schedule">Liberar calendário de agendamento</option>
-                              <option value="message">Mostrar mensagem personalizada</option>
-                            </select>
-                          </div>
-                        </div>
-
-                        {outcome.type === "schedule" && (
-                          <div className="mt-3 space-y-1.5">
-                            <Label className="text-xs text-muted-foreground">Agenda liberada</Label>
-                            <select
-                              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                              value={outcome.calendarId ?? ""}
-                              onChange={(e) => patchOutcome(index, value, { calendarId: e.target.value || null })}
-                            >
-                              <option value="">Usar a agenda padrão do formulário</option>
-                              {(calendars ?? []).map((c: any) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.name} · {c.duration_minutes} min
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
-
-                        {outcome.type === "message" && (
-                          <div className="mt-3 space-y-2">
-                            <Input
-                              value={outcome.messageTitle ?? ""}
-                              placeholder="Título da mensagem final"
-                              onChange={(e) => patchOutcome(index, value, { messageTitle: e.target.value })}
-                            />
-                            <RichTextEditor
-                              value={outcome.messageHtml ?? ""}
-                              placeholder="Mensagem exibida para quem escolher esta opção."
-                              minHeight={70}
-                              onChange={(html) => patchOutcome(index, value, { messageHtml: html })}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                <div className="mt-4 space-y-2">
+                  <Label className="text-xs uppercase tracking-wide text-muted-foreground">Opções e pontuação</Label>
+                  {q.options.map((o, oi) => (
+                    <div key={oi} className="flex gap-2">
+                      <Input
+                        className="flex-1"
+                        value={o.label}
+                        placeholder="Texto da opção"
+                        onChange={(e) =>
+                          patchQuestion(index, {
+                            options: q.options.map((x, i) => (i === oi ? { ...x, label: e.target.value, value: e.target.value } : x)),
+                          })
+                        }
+                      />
+                      <Input
+                        className="w-24"
+                        type="number"
+                        value={o.score}
+                        onChange={(e) =>
+                          patchQuestion(index, {
+                            options: q.options.map((x, i) => (i === oi ? { ...x, score: Number(e.target.value) } : x)),
+                          })
+                        }
+                      />
+                      <Button size="sm" variant="ghost" onClick={() => patchQuestion(index, { options: q.options.filter((_, i) => i !== oi) })}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
                   <Button
                     size="sm"
                     variant="outline"
@@ -521,7 +409,7 @@ function QuizEditor() {
               onClick={() =>
                 setQuestions((qs) => [
                   ...qs,
-                  { key: newKey(), type: "single", label: "", required: true, position: qs.length, config: {}, logic: { conditions: [], mode: "all" }, options: [] },
+                  { type: "single", label: "", required: true, position: qs.length, config: {}, logic: { conditions: [], mode: "all" }, options: [] },
                 ])
               }
             >
@@ -533,7 +421,6 @@ function QuizEditor() {
                 setQuestions((qs) => [
                   ...qs,
                   {
-                    key: newKey(),
                     type: "content",
                     label: "",
                     description: "",
@@ -549,6 +436,7 @@ function QuizEditor() {
               <Plus className="mr-1.5 h-4 w-4" /> Novo bloco de texto
             </Button>
           </div>
+
         </div>
 
         <div className="space-y-4">
@@ -587,7 +475,7 @@ function QuizEditor() {
               </label>
             </div>
             <p className="text-xs text-muted-foreground">
-              Agenda padrão usada quando a opção escolhida liberar o calendário.
+              Ao concluir o quiz, o lead escolhe data e horário na agenda selecionada.
             </p>
             {scheduling.enabled && (
               <>
@@ -605,7 +493,11 @@ function QuizEditor() {
                       </option>
                     ))}
                   </select>
-                  {!calendars?.length && <p className="text-xs text-muted-foreground">Nenhuma agenda criada ainda — crie uma em Calendário.</p>}
+                  {!calendars?.length && (
+                    <p className="text-xs text-muted-foreground">
+                      Nenhuma agenda criada ainda — crie uma em Calendário.
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label>Título da etapa</Label>
@@ -619,53 +511,10 @@ function QuizEditor() {
             )}
           </div>
 
+
           <div className="card-soft space-y-3 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold">Tracking e conversões</p>
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                <input type="checkbox" checked={tracking.enabled} onChange={(e) => setTracking((t) => ({ ...t, enabled: e.target.checked }))} />
-                Ativar Meta Ads
-              </label>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Usa a conexão configurada em Configurações → Integrações → Meta Ads. Sem ativar aqui, nenhum Pixel é carregado nesta página pública.
-            </p>
-            {tracking.enabled && (
-              <div className="space-y-2">
-                {META_EVENTS.map((e) => (
-                  <label key={e.key} className="flex items-start gap-2 text-xs">
-                    <input
-                      type="checkbox"
-                      className="mt-0.5"
-                      checked={Boolean(tracking.events[e.key])}
-                      onChange={(ev) => setTracking((t) => ({ ...t, events: { ...t.events, [e.key]: ev.target.checked } }))}
-                    />
-                    {e.label}
-                  </label>
-                ))}
-                <div className="space-y-1.5 pt-1">
-                  <Label>Pixel utilizado</Label>
-                  <select
-                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                    value={pixelMode}
-                    onChange={(e) => setPixelMode(e.target.value as "global" | "custom")}
-                  >
-                    <option value="global">Integração Meta Ads principal</option>
-                    <option value="custom">Pixel específico deste formulário</option>
-                  </select>
-                </div>
-                {pixelMode === "custom" && (
-                  <div className="space-y-1.5">
-                    <Label>ID do Pixel</Label>
-                    <Input value={pixelId} onChange={(e) => setPixelId(e.target.value.replace(/\D/g, ""))} placeholder="123456789012345" />
-                  </div>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  O evento Lead só é disparado após o lead ser criado com sucesso, com event_id único (deduplicação Pixel + Conversions API).
-                </p>
-              </div>
-            )}
-            <div className="space-y-1.5 pt-1">
+            <p className="text-sm font-semibold">Rastreamento</p>
+            <div className="space-y-1.5">
               <Label>Segmento do funil</Label>
               <Input list="segment-options" value={segment} placeholder="Ex.: Estética, Imobiliária" onChange={(e) => setSegment(e.target.value)} />
               <datalist id="segment-options">
@@ -674,6 +523,26 @@ function QuizEditor() {
                 ))}
               </datalist>
             </div>
+            <div className="space-y-1.5">
+              <Label>Meta Pixel</Label>
+              <select
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={pixelMode}
+                onChange={(e) => setPixelMode(e.target.value as "global" | "custom")}
+              >
+                <option value="global">Usar Pixel global (Integrações)</option>
+                <option value="custom">Usar Pixel específico deste funil</option>
+              </select>
+            </div>
+            {pixelMode === "custom" && (
+              <div className="space-y-1.5">
+                <Label>ID do Pixel</Label>
+                <Input value={pixelId} onChange={(e) => setPixelId(e.target.value.replace(/\D/g, ""))} placeholder="123456789012345" />
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+              O evento Lead é disparado apenas após o envio bem-sucedido, com event_id único para deduplicação com a Conversions API.
+            </p>
           </div>
 
           <div className="card-soft space-y-3 p-4">
@@ -691,7 +560,9 @@ function QuizEditor() {
             <Button size="sm" variant="outline" onClick={() => setRanges([...ranges, { label: "", min: 0, max: 0 }])}>
               <Plus className="mr-1.5 h-4 w-4" /> Nova faixa
             </Button>
-            <p className="text-xs text-muted-foreground">Leads classificados como "quente" entram no funil já qualificados.</p>
+            <p className={cn("text-xs text-muted-foreground")}>
+              Leads classificados como "quente" entram no funil já qualificados.
+            </p>
           </div>
         </div>
       </div>

@@ -16,10 +16,10 @@ import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authent
 import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated/analytics'
 import { Route as AuthenticatedAutomacoesRouteImport } from './routes/_authenticated/automacoes'
 import { Route as AuthenticatedCalendarioRouteImport } from './routes/_authenticated/calendario'
+import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedConversasRouteImport } from './routes/_authenticated/conversas'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedFunisRouteImport } from './routes/_authenticated/funis'
 import { Route as AuthenticatedGestaoPessoasRouteImport } from './routes/_authenticated/gestao-pessoas'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedIntegracoesRouteImport } from './routes/_authenticated/integracoes'
@@ -30,15 +30,9 @@ import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/so
 import { Route as AuthenticatedTarefasRouteImport } from './routes/_authenticated/tarefas'
 import { Route as AgendaSlugRouteImport } from './routes/agenda.$slug'
 import { Route as QSlugRouteImport } from './routes/q.$slug'
-import { Route as AuthenticatedClientesIndexRouteImport } from './routes/_authenticated/clientes.index'
-import { Route as AuthenticatedClientesClientIdRouteImport } from './routes/_authenticated/clientes.$clientId'
 import { Route as AuthenticatedFinanceiroSplatRouteImport } from './routes/_authenticated/financeiro.$'
-import { Route as AuthenticatedProjetosIndexRouteImport } from './routes/_authenticated/projetos.index'
-import { Route as AuthenticatedProjetosProjectIdRouteImport } from './routes/_authenticated/projetos.$projectId'
 import { Route as AuthenticatedQuizzesIndexRouteImport } from './routes/_authenticated/quizzes.index'
 import { Route as AuthenticatedQuizzesQuizIdRouteImport } from './routes/_authenticated/quizzes.$quizId'
-import { Route as AuthenticatedQuizzesQuizIdEditorRouteImport } from './routes/_authenticated/quizzes.$quizId_.editor'
-import { Route as ApiPublicHooksAutomationTickRouteImport } from './routes/api/public/hooks/automation-tick'
 import { Route as ApiPublicWhatsappConnectionIdRouteImport } from './routes/api/public/whatsapp/$connectionId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -76,6 +70,11 @@ const AuthenticatedCalendarioRoute = AuthenticatedCalendarioRouteImport.update({
   path: '/calendario',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedClientesRoute = AuthenticatedClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedConfiguracoesRoute =
   AuthenticatedConfiguracoesRouteImport.update({
     id: '/configuracoes',
@@ -90,11 +89,6 @@ const AuthenticatedConversasRoute = AuthenticatedConversasRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedFunisRoute = AuthenticatedFunisRouteImport.update({
-  id: '/funis',
-  path: '/funis',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedGestaoPessoasRoute =
@@ -150,34 +144,10 @@ const QSlugRoute = QSlugRouteImport.update({
   path: '/q/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedClientesIndexRoute =
-  AuthenticatedClientesIndexRouteImport.update({
-    id: '/clientes/',
-    path: '/clientes/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedClientesClientIdRoute =
-  AuthenticatedClientesClientIdRouteImport.update({
-    id: '/clientes/$clientId',
-    path: '/clientes/$clientId',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedFinanceiroSplatRoute =
   AuthenticatedFinanceiroSplatRouteImport.update({
     id: '/financeiro/$',
     path: '/financeiro/$',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedProjetosIndexRoute =
-  AuthenticatedProjetosIndexRouteImport.update({
-    id: '/projetos/',
-    path: '/projetos/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedProjetosProjectIdRoute =
-  AuthenticatedProjetosProjectIdRouteImport.update({
-    id: '/projetos/$projectId',
-    path: '/projetos/$projectId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedQuizzesIndexRoute =
@@ -191,18 +161,6 @@ const AuthenticatedQuizzesQuizIdRoute =
     id: '/quizzes/$quizId',
     path: '/quizzes/$quizId',
     getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedQuizzesQuizIdEditorRoute =
-  AuthenticatedQuizzesQuizIdEditorRouteImport.update({
-    id: '/quizzes/$quizId_/editor',
-    path: '/quizzes/$quizId/editor',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const ApiPublicHooksAutomationTickRoute =
-  ApiPublicHooksAutomationTickRouteImport.update({
-    id: '/api/public/hooks/automation-tick',
-    path: '/api/public/hooks/automation-tick',
-    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicWhatsappConnectionIdRoute =
   ApiPublicWhatsappConnectionIdRouteImport.update({
@@ -218,10 +176,10 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/automacoes': typeof AuthenticatedAutomacoesRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
+  '/clientes': typeof AuthenticatedClientesRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/conversas': typeof AuthenticatedConversasRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/funis': typeof AuthenticatedFunisRoute
   '/gestao-pessoas': typeof AuthenticatedGestaoPessoasRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/integracoes': typeof AuthenticatedIntegracoesRoute
@@ -232,15 +190,9 @@ export interface FileRoutesByFullPath {
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
   '/q/$slug': typeof QSlugRoute
-  '/clientes/$clientId': typeof AuthenticatedClientesClientIdRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
-  '/projetos/$projectId': typeof AuthenticatedProjetosProjectIdRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
-  '/clientes/': typeof AuthenticatedClientesIndexRoute
-  '/projetos/': typeof AuthenticatedProjetosIndexRoute
   '/quizzes/': typeof AuthenticatedQuizzesIndexRoute
-  '/quizzes/$quizId/editor': typeof AuthenticatedQuizzesQuizIdEditorRoute
-  '/api/public/hooks/automation-tick': typeof ApiPublicHooksAutomationTickRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
 }
 export interface FileRoutesByTo {
@@ -250,10 +202,10 @@ export interface FileRoutesByTo {
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/automacoes': typeof AuthenticatedAutomacoesRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
+  '/clientes': typeof AuthenticatedClientesRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/conversas': typeof AuthenticatedConversasRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/funis': typeof AuthenticatedFunisRoute
   '/gestao-pessoas': typeof AuthenticatedGestaoPessoasRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/integracoes': typeof AuthenticatedIntegracoesRoute
@@ -264,15 +216,9 @@ export interface FileRoutesByTo {
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
   '/q/$slug': typeof QSlugRoute
-  '/clientes/$clientId': typeof AuthenticatedClientesClientIdRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
-  '/projetos/$projectId': typeof AuthenticatedProjetosProjectIdRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
-  '/clientes': typeof AuthenticatedClientesIndexRoute
-  '/projetos': typeof AuthenticatedProjetosIndexRoute
   '/quizzes': typeof AuthenticatedQuizzesIndexRoute
-  '/quizzes/$quizId/editor': typeof AuthenticatedQuizzesQuizIdEditorRoute
-  '/api/public/hooks/automation-tick': typeof ApiPublicHooksAutomationTickRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
 }
 export interface FileRoutesById {
@@ -284,10 +230,10 @@ export interface FileRoutesById {
   '/_authenticated/analytics': typeof AuthenticatedAnalyticsRoute
   '/_authenticated/automacoes': typeof AuthenticatedAutomacoesRoute
   '/_authenticated/calendario': typeof AuthenticatedCalendarioRoute
+  '/_authenticated/clientes': typeof AuthenticatedClientesRoute
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/_authenticated/conversas': typeof AuthenticatedConversasRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
-  '/_authenticated/funis': typeof AuthenticatedFunisRoute
   '/_authenticated/gestao-pessoas': typeof AuthenticatedGestaoPessoasRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/integracoes': typeof AuthenticatedIntegracoesRoute
@@ -298,15 +244,9 @@ export interface FileRoutesById {
   '/_authenticated/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
   '/q/$slug': typeof QSlugRoute
-  '/_authenticated/clientes/$clientId': typeof AuthenticatedClientesClientIdRoute
   '/_authenticated/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
-  '/_authenticated/projetos/$projectId': typeof AuthenticatedProjetosProjectIdRoute
   '/_authenticated/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
-  '/_authenticated/clientes/': typeof AuthenticatedClientesIndexRoute
-  '/_authenticated/projetos/': typeof AuthenticatedProjetosIndexRoute
   '/_authenticated/quizzes/': typeof AuthenticatedQuizzesIndexRoute
-  '/_authenticated/quizzes/$quizId_/editor': typeof AuthenticatedQuizzesQuizIdEditorRoute
-  '/api/public/hooks/automation-tick': typeof ApiPublicHooksAutomationTickRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
 }
 export interface FileRouteTypes {
@@ -318,10 +258,10 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/automacoes'
     | '/calendario'
+    | '/clientes'
     | '/configuracoes'
     | '/conversas'
     | '/dashboard'
-    | '/funis'
     | '/gestao-pessoas'
     | '/inicio'
     | '/integracoes'
@@ -332,15 +272,9 @@ export interface FileRouteTypes {
     | '/tarefas'
     | '/agenda/$slug'
     | '/q/$slug'
-    | '/clientes/$clientId'
     | '/financeiro/$'
-    | '/projetos/$projectId'
     | '/quizzes/$quizId'
-    | '/clientes/'
-    | '/projetos/'
     | '/quizzes/'
-    | '/quizzes/$quizId/editor'
-    | '/api/public/hooks/automation-tick'
     | '/api/public/whatsapp/$connectionId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -350,10 +284,10 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/automacoes'
     | '/calendario'
+    | '/clientes'
     | '/configuracoes'
     | '/conversas'
     | '/dashboard'
-    | '/funis'
     | '/gestao-pessoas'
     | '/inicio'
     | '/integracoes'
@@ -364,15 +298,9 @@ export interface FileRouteTypes {
     | '/tarefas'
     | '/agenda/$slug'
     | '/q/$slug'
-    | '/clientes/$clientId'
     | '/financeiro/$'
-    | '/projetos/$projectId'
     | '/quizzes/$quizId'
-    | '/clientes'
-    | '/projetos'
     | '/quizzes'
-    | '/quizzes/$quizId/editor'
-    | '/api/public/hooks/automation-tick'
     | '/api/public/whatsapp/$connectionId'
   id:
     | '__root__'
@@ -383,10 +311,10 @@ export interface FileRouteTypes {
     | '/_authenticated/analytics'
     | '/_authenticated/automacoes'
     | '/_authenticated/calendario'
+    | '/_authenticated/clientes'
     | '/_authenticated/configuracoes'
     | '/_authenticated/conversas'
     | '/_authenticated/dashboard'
-    | '/_authenticated/funis'
     | '/_authenticated/gestao-pessoas'
     | '/_authenticated/inicio'
     | '/_authenticated/integracoes'
@@ -397,15 +325,9 @@ export interface FileRouteTypes {
     | '/_authenticated/tarefas'
     | '/agenda/$slug'
     | '/q/$slug'
-    | '/_authenticated/clientes/$clientId'
     | '/_authenticated/financeiro/$'
-    | '/_authenticated/projetos/$projectId'
     | '/_authenticated/quizzes/$quizId'
-    | '/_authenticated/clientes/'
-    | '/_authenticated/projetos/'
     | '/_authenticated/quizzes/'
-    | '/_authenticated/quizzes/$quizId_/editor'
-    | '/api/public/hooks/automation-tick'
     | '/api/public/whatsapp/$connectionId'
   fileRoutesById: FileRoutesById
 }
@@ -415,7 +337,6 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   AgendaSlugRoute: typeof AgendaSlugRoute
   QSlugRoute: typeof QSlugRoute
-  ApiPublicHooksAutomationTickRoute: typeof ApiPublicHooksAutomationTickRoute
   ApiPublicWhatsappConnectionIdRoute: typeof ApiPublicWhatsappConnectionIdRoute
 }
 
@@ -470,6 +391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCalendarioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/clientes': {
+      id: '/_authenticated/clientes'
+      path: '/clientes'
+      fullPath: '/clientes'
+      preLoaderRoute: typeof AuthenticatedClientesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/configuracoes': {
       id: '/_authenticated/configuracoes'
       path: '/configuracoes'
@@ -489,13 +417,6 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/funis': {
-      id: '/_authenticated/funis'
-      path: '/funis'
-      fullPath: '/funis'
-      preLoaderRoute: typeof AuthenticatedFunisRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/gestao-pessoas': {
@@ -568,39 +489,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/clientes/': {
-      id: '/_authenticated/clientes/'
-      path: '/clientes'
-      fullPath: '/clientes/'
-      preLoaderRoute: typeof AuthenticatedClientesIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/clientes/$clientId': {
-      id: '/_authenticated/clientes/$clientId'
-      path: '/clientes/$clientId'
-      fullPath: '/clientes/$clientId'
-      preLoaderRoute: typeof AuthenticatedClientesClientIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/financeiro/$': {
       id: '/_authenticated/financeiro/$'
       path: '/financeiro/$'
       fullPath: '/financeiro/$'
       preLoaderRoute: typeof AuthenticatedFinanceiroSplatRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/projetos/': {
-      id: '/_authenticated/projetos/'
-      path: '/projetos'
-      fullPath: '/projetos/'
-      preLoaderRoute: typeof AuthenticatedProjetosIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/projetos/$projectId': {
-      id: '/_authenticated/projetos/$projectId'
-      path: '/projetos/$projectId'
-      fullPath: '/projetos/$projectId'
-      preLoaderRoute: typeof AuthenticatedProjetosProjectIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/quizzes/': {
@@ -617,20 +510,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedQuizzesQuizIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/quizzes/$quizId_/editor': {
-      id: '/_authenticated/quizzes/$quizId_/editor'
-      path: '/quizzes/$quizId/editor'
-      fullPath: '/quizzes/$quizId/editor'
-      preLoaderRoute: typeof AuthenticatedQuizzesQuizIdEditorRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/api/public/hooks/automation-tick': {
-      id: '/api/public/hooks/automation-tick'
-      path: '/api/public/hooks/automation-tick'
-      fullPath: '/api/public/hooks/automation-tick'
-      preLoaderRoute: typeof ApiPublicHooksAutomationTickRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/whatsapp/$connectionId': {
       id: '/api/public/whatsapp/$connectionId'
       path: '/api/public/whatsapp/$connectionId'
@@ -646,10 +525,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAnalyticsRoute: typeof AuthenticatedAnalyticsRoute
   AuthenticatedAutomacoesRoute: typeof AuthenticatedAutomacoesRoute
   AuthenticatedCalendarioRoute: typeof AuthenticatedCalendarioRoute
+  AuthenticatedClientesRoute: typeof AuthenticatedClientesRoute
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
   AuthenticatedConversasRoute: typeof AuthenticatedConversasRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
-  AuthenticatedFunisRoute: typeof AuthenticatedFunisRoute
   AuthenticatedGestaoPessoasRoute: typeof AuthenticatedGestaoPessoasRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedIntegracoesRoute: typeof AuthenticatedIntegracoesRoute
@@ -658,14 +537,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReceitaEmRiscoRoute: typeof AuthenticatedReceitaEmRiscoRoute
   AuthenticatedSosRoute: typeof AuthenticatedSosRoute
   AuthenticatedTarefasRoute: typeof AuthenticatedTarefasRoute
-  AuthenticatedClientesClientIdRoute: typeof AuthenticatedClientesClientIdRoute
   AuthenticatedFinanceiroSplatRoute: typeof AuthenticatedFinanceiroSplatRoute
-  AuthenticatedProjetosProjectIdRoute: typeof AuthenticatedProjetosProjectIdRoute
   AuthenticatedQuizzesQuizIdRoute: typeof AuthenticatedQuizzesQuizIdRoute
-  AuthenticatedClientesIndexRoute: typeof AuthenticatedClientesIndexRoute
-  AuthenticatedProjetosIndexRoute: typeof AuthenticatedProjetosIndexRoute
   AuthenticatedQuizzesIndexRoute: typeof AuthenticatedQuizzesIndexRoute
-  AuthenticatedQuizzesQuizIdEditorRoute: typeof AuthenticatedQuizzesQuizIdEditorRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -673,10 +547,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAnalyticsRoute: AuthenticatedAnalyticsRoute,
   AuthenticatedAutomacoesRoute: AuthenticatedAutomacoesRoute,
   AuthenticatedCalendarioRoute: AuthenticatedCalendarioRoute,
+  AuthenticatedClientesRoute: AuthenticatedClientesRoute,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
   AuthenticatedConversasRoute: AuthenticatedConversasRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-  AuthenticatedFunisRoute: AuthenticatedFunisRoute,
   AuthenticatedGestaoPessoasRoute: AuthenticatedGestaoPessoasRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedIntegracoesRoute: AuthenticatedIntegracoesRoute,
@@ -685,14 +559,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReceitaEmRiscoRoute: AuthenticatedReceitaEmRiscoRoute,
   AuthenticatedSosRoute: AuthenticatedSosRoute,
   AuthenticatedTarefasRoute: AuthenticatedTarefasRoute,
-  AuthenticatedClientesClientIdRoute: AuthenticatedClientesClientIdRoute,
   AuthenticatedFinanceiroSplatRoute: AuthenticatedFinanceiroSplatRoute,
-  AuthenticatedProjetosProjectIdRoute: AuthenticatedProjetosProjectIdRoute,
   AuthenticatedQuizzesQuizIdRoute: AuthenticatedQuizzesQuizIdRoute,
-  AuthenticatedClientesIndexRoute: AuthenticatedClientesIndexRoute,
-  AuthenticatedProjetosIndexRoute: AuthenticatedProjetosIndexRoute,
   AuthenticatedQuizzesIndexRoute: AuthenticatedQuizzesIndexRoute,
-  AuthenticatedQuizzesQuizIdEditorRoute: AuthenticatedQuizzesQuizIdEditorRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -704,7 +573,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   AgendaSlugRoute: AgendaSlugRoute,
   QSlugRoute: QSlugRoute,
-  ApiPublicHooksAutomationTickRoute: ApiPublicHooksAutomationTickRoute,
   ApiPublicWhatsappConnectionIdRoute: ApiPublicWhatsappConnectionIdRoute,
 }
 export const routeTree = rootRouteImport

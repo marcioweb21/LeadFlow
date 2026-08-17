@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Check, CheckCheck, Clock, Loader2, Paperclip, Search, RefreshCw, Send, Trash2, UserPlus, X, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
-import { DealValueField, DeleteLeadButton, TakeOverButton } from "@/components/lead-actions";
+import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
 import { formatPhone, CONVERSATION_STATUS } from "@/lib/whatsapp/phone";
 import {
   assignConversation,
@@ -578,7 +578,6 @@ function LeadPanel({
         </div>
       </dl>
       <div className="space-y-2 pt-1">
-        <TakeOverButton leadId={lead.id} className="w-full" />
         <Link to="/leads" search={{ lead: lead.id } as never}>
           <Button size="sm" variant="outline" className="w-full">
             Abrir lead

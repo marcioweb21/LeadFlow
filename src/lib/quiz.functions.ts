@@ -282,32 +282,3 @@ export const createSegment = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return row;
   });
-
-export const updateQuizMeta = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
-    z
-      .object({
-        id: z.string().uuid(),
-        name: z.string().min(2),
-        description: z.string().nullable().optional(),
-        segment: z.string().max(80).nullable().optional(),
-        pixelMode: z.enum(["global", "custom"]).default("global"),
-        pixelId: z.string().max(40).nullable().optional(),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("quizzes")
-      .update({
-        name: data.name,
-        description: data.description ?? null,
-        segment: data.segment ?? null,
-        pixel_mode: data.pixelMode,
-        pixel_id: data.pixelId ?? null,
-      })
-      .eq("id", data.id);
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });

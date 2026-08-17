@@ -80,7 +80,7 @@ export const moveLeadStage = createServerFn({ method: "POST" })
     const orgId = await orgIdOf(supabase, userId);
     const { data: stage } = await supabase
       .from("pipeline_stages")
-      .select("id, key, name, stage_type, pipeline_id")
+      .select("id, key, name, stage_type")
       .eq("id", data.stageId)
       .maybeSingle();
     if (!stage) throw new Error("Etapa inválida");
@@ -95,7 +95,6 @@ export const moveLeadStage = createServerFn({ method: "POST" })
     const auto = stageAutomation(stage.key);
     const patch: Record<string, unknown> = {
       stage_id: stage.id,
-      pipeline_id: stage.pipeline_id,
       next_action: auto?.nextAction ?? null,
       next_action_at: auto ? new Date(Date.now() + auto.dueInMinutes * 60000).toISOString() : null,
     };
@@ -185,14 +184,6 @@ export const moveLeadStage = createServerFn({ method: "POST" })
       await recordEvent(orgId, data.leadId, eventName[stage.key]!, { stage: stage.key, value: data.dealValue ?? null });
     }
     await runAutomations(orgId, data.leadId, "stage_entered", stage.key);
-    const { triggerAutomation } = await import("@/lib/automation/engine.server");
-    await triggerAutomation(orgId, "stage_entered", { leadId: data.leadId, stageId: stage.id, stageKey: stage.key });
-    if (stage.key === "no_show") await triggerAutomation(orgId, "no_show", { leadId: data.leadId });
-    if (isSaleStage) await triggerAutomation(orgId, "lead_won", { leadId: data.leadId, stageId: stage.id, stageKey: stage.key });
-    if (stage.stage_type === "perdido" || stage.key === "perdido")
-      await triggerAutomation(orgId, "lead_lost", { leadId: data.leadId, stageId: stage.id, stageKey: stage.key });
-    if (previousStage && (previousStage as any).id !== stage.id)
-      await triggerAutomation(orgId, "stage_left", { leadId: data.leadId, stageId: (previousStage as any).id ?? null });
     return { ok: true };
   });
 
@@ -305,9 +296,6 @@ export const createLead = createServerFn({ method: "POST" })
       type: auto.taskType,
       due_at: new Date(Date.now() + auto.dueInMinutes * 60000).toISOString(),
     });
-    const { triggerAutomation: fireLeadCreated } = await import("@/lib/automation/engine.server");
-    await fireLeadCreated(orgId, "lead_created", { leadId: lead.id, stageId: stage?.id ?? null }).catch(() => null);
-    if (stage?.id) await fireLeadCreated(orgId, "stage_entered", { leadId: lead.id, stageId: stage.id, stageKey: "entrada" }).catch(() => null);
     return lead;
   });
 
