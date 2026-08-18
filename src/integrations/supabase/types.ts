@@ -1688,38 +1688,252 @@ export type Database = {
           },
         ]
       }
-      notifications: {
+      notification_groups: {
         Row: {
-          body: string | null
+          closed_at: string | null
+          count: number
           created_at: string
+          first_event_at: string
+          group_key: string
           id: string
-          lead_id: string | null
+          last_event_at: string
+          notification_id: string | null
+          notification_type: string
           organization_id: string
-          read_at: string | null
-          title: string
-          type: string
           user_id: string
         }
         Insert: {
-          body?: string | null
+          closed_at?: string | null
+          count?: number
           created_at?: string
+          first_event_at?: string
+          group_key: string
           id?: string
-          lead_id?: string | null
+          last_event_at?: string
+          notification_id?: string | null
+          notification_type: string
           organization_id: string
-          read_at?: string | null
-          title: string
-          type?: string
           user_id: string
         }
         Update: {
-          body?: string | null
+          closed_at?: string | null
+          count?: number
           created_at?: string
+          first_event_at?: string
+          group_key?: string
+          id?: string
+          last_event_at?: string
+          notification_id?: string | null
+          notification_type?: string
+          organization_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_groups_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_groups_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_preferences: {
+        Row: {
+          cooldown_minutes: number
+          created_at: string
+          email_enabled: boolean
+          enabled: boolean
+          id: string
+          in_app_enabled: boolean
+          notification_type: string
+          organization_id: string
+          push_enabled: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cooldown_minutes?: number
+          created_at?: string
+          email_enabled?: boolean
+          enabled?: boolean
+          id?: string
+          in_app_enabled?: boolean
+          notification_type: string
+          organization_id: string
+          push_enabled?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cooldown_minutes?: number
+          created_at?: string
+          email_enabled?: boolean
+          enabled?: boolean
+          id?: string
+          in_app_enabled?: boolean
+          notification_type?: string
+          organization_id?: string
+          push_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_settings: {
+        Row: {
+          allow_critical_outside_hours: boolean
+          created_at: string
+          daily_digest: boolean
+          email_enabled: boolean
+          group_window_minutes: number
+          grouping_enabled: boolean
+          in_app_enabled: boolean
+          max_per_day: number
+          max_per_hour: number
+          min_gap_minutes: number
+          organization_id: string
+          push_enabled: boolean
+          quiet_end: string
+          quiet_start: string
+          smart_mode: boolean
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          allow_critical_outside_hours?: boolean
+          created_at?: string
+          daily_digest?: boolean
+          email_enabled?: boolean
+          group_window_minutes?: number
+          grouping_enabled?: boolean
+          in_app_enabled?: boolean
+          max_per_day?: number
+          max_per_hour?: number
+          min_gap_minutes?: number
+          organization_id: string
+          push_enabled?: boolean
+          quiet_end?: string
+          quiet_start?: string
+          smart_mode?: boolean
+          timezone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allow_critical_outside_hours?: boolean
+          created_at?: string
+          daily_digest?: boolean
+          email_enabled?: boolean
+          group_window_minutes?: number
+          grouping_enabled?: boolean
+          in_app_enabled?: boolean
+          max_per_day?: number
+          max_per_hour?: number
+          min_gap_minutes?: number
+          organization_id?: string
+          push_enabled?: boolean
+          quiet_end?: string
+          quiet_start?: string
+          smart_mode?: boolean
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          action_label: string | null
+          action_url: string | null
+          body: string | null
+          category: string
+          created_at: string
+          dedupe_key: string | null
+          delivered_push: boolean
+          entity_id: string | null
+          entity_type: string | null
+          group_key: string | null
+          grouped_count: number
+          id: string
+          lead_id: string | null
+          organization_id: string
+          priority: string
+          read_at: string | null
+          source: string
+          title: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          action_label?: string | null
+          action_url?: string | null
+          body?: string | null
+          category?: string
+          created_at?: string
+          dedupe_key?: string | null
+          delivered_push?: boolean
+          entity_id?: string | null
+          entity_type?: string | null
+          group_key?: string | null
+          grouped_count?: number
+          id?: string
+          lead_id?: string | null
+          organization_id: string
+          priority?: string
+          read_at?: string | null
+          source?: string
+          title: string
+          type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          action_label?: string | null
+          action_url?: string | null
+          body?: string | null
+          category?: string
+          created_at?: string
+          dedupe_key?: string | null
+          delivered_push?: boolean
+          entity_id?: string | null
+          entity_type?: string | null
+          group_key?: string | null
+          grouped_count?: number
           id?: string
           lead_id?: string | null
           organization_id?: string
+          priority?: string
           read_at?: string | null
+          source?: string
           title?: string
           type?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -3014,7 +3228,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "manager" | "sdr" | "viewer"
+      app_role: "admin" | "manager" | "sdr" | "viewer" | "closer" | "ceo"
       quiz_status: "draft" | "published"
       task_status: "pending" | "done" | "cancelled"
     }
@@ -3144,7 +3358,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "manager", "sdr", "viewer"],
+      app_role: ["admin", "manager", "sdr", "viewer", "closer", "ceo"],
       quiz_status: ["draft", "published"],
       task_status: ["pending", "done", "cancelled"],
     },
