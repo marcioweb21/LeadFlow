@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Bell, CheckCheck } from "lucide-react";
@@ -181,8 +180,8 @@ export function NotificationCenter() {
                     <div className="mt-2 flex items-center gap-3">
                       <span className="text-[11px] text-muted-foreground">{timeAgo(n.created_at)}</span>
                       {n.action_url && (
-                        <Link
-                          to={n.action_url}
+                        <a
+                          href={n.action_url}
                           onClick={() => {
                             readMutation.mutate({ id: n.id });
                             setOpen(false);
@@ -190,7 +189,7 @@ export function NotificationCenter() {
                           className="text-[11px] font-medium text-primary hover:underline"
                         >
                           {n.action_label ?? "Abrir"}
-                        </Link>
+                        </a>
                       )}
                       {!n.read_at && (
                         <button
