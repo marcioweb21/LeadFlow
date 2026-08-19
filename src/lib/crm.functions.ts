@@ -184,6 +184,17 @@ export const moveLeadStage = createServerFn({ method: "POST" })
       await recordEvent(orgId, data.leadId, eventName[stage.key]!, { stage: stage.key, value: data.dealValue ?? null });
     }
     await runAutomations(orgId, data.leadId, "stage_entered", stage.key);
+
+    // Notificações inteligentes por função
+    const { data: leadInfo } = await supabase.from("leads").select("name, owner_id, deal_value").eq("id", data.leadId).maybeSingle();
+    const notif = await import("@/lib/notifications.server");
+    if (isSaleStage) {
+      await notif
+        .notifySaleWon(orgId, data.leadId, leadInfo?.name ?? "Lead", data.dealValue ?? leadInfo?.deal_value ?? null, userId)
+        .catch(() => null);
+    } else if (stage.key === "qualificado" || stage.stage_type === "qualificacao") {
+      await notif.notifyOpportunityReady(orgId, data.leadId, leadInfo?.name ?? "Lead").catch(() => null);
+    }
     return { ok: true };
   });
 
@@ -232,6 +243,12 @@ export const updateLead = createServerFn({ method: "POST" })
           dealValue: data.patch.deal_value ?? null,
         }).catch(() => null);
       }
+    }
+
+    if (data.patch.owner_id) {
+      const { data: lead } = await supabase.from("leads").select("name").eq("id", data.id).maybeSingle();
+      const { notifyLeadAssigned } = await import("@/lib/notifications.server");
+      await notifyLeadAssigned(orgId, data.id, data.patch.owner_id, lead?.name ?? "Lead").catch(() => null);
     }
 
     await supabase.from("activities").insert({
@@ -296,6 +313,8 @@ export const createLead = createServerFn({ method: "POST" })
       type: auto.taskType,
       due_at: new Date(Date.now() + auto.dueInMinutes * 60000).toISOString(),
     });
+    const { notifyLeadAssigned } = await import("@/lib/notifications.server");
+    await notifyLeadAssigned(orgId, lead.id, userId, data.name).catch(() => null);
     return lead;
   });
 

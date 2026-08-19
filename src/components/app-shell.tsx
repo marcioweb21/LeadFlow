@@ -374,7 +374,10 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
             <h1 className="truncate text-base font-semibold">{title}</h1>
             {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
           </div>
-          <div className="ml-auto flex items-center gap-2">{actions}</div>
+          <div className="ml-auto flex items-center gap-2">
+            {actions}
+            <NotificationCenter />
+          </div>
         </header>
         <main className="flex-1 px-4 py-6 lg:px-8">{children}</main>
       </div>
