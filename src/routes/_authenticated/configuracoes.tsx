@@ -54,7 +54,9 @@ export const Route = createFileRoute("/_authenticated/configuracoes")({
 
 const ROLES = [
   { value: "admin", label: "Administrador" },
+  { value: "ceo", label: "CEO / Dono" },
   { value: "manager", label: "Gestor" },
+  { value: "closer", label: "Closer" },
   { value: "sdr", label: "SDR" },
   { value: "viewer", label: "Visualizador" },
 ] as const;
