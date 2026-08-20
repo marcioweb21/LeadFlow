@@ -1688,6 +1688,70 @@ export type Database = {
           },
         ]
       }
+      meta_conversion_log: {
+        Row: {
+          created_at: string
+          currency: string | null
+          error: string | null
+          event_id: string
+          event_name: string
+          id: string
+          lead_id: string
+          organization_id: string
+          stage_id: string | null
+          status: string
+          value: number | null
+        }
+        Insert: {
+          created_at?: string
+          currency?: string | null
+          error?: string | null
+          event_id: string
+          event_name: string
+          id?: string
+          lead_id: string
+          organization_id: string
+          stage_id?: string | null
+          status?: string
+          value?: number | null
+        }
+        Update: {
+          created_at?: string
+          currency?: string | null
+          error?: string | null
+          event_id?: string
+          event_name?: string
+          id?: string
+          lead_id?: string
+          organization_id?: string
+          stage_id?: string | null
+          status?: string
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_conversion_log_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meta_conversion_log_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meta_conversion_log_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_groups: {
         Row: {
           closed_at: string | null
@@ -1973,6 +2037,70 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      pipeline_meta_events: {
+        Row: {
+          created_at: string
+          currency: string
+          event_name: string
+          fixed_value: number | null
+          id: string
+          is_active: boolean
+          organization_id: string
+          pipeline_id: string
+          stage_id: string
+          updated_at: string
+          value_mode: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          event_name: string
+          fixed_value?: number | null
+          id?: string
+          is_active?: boolean
+          organization_id: string
+          pipeline_id: string
+          stage_id: string
+          updated_at?: string
+          value_mode?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          event_name?: string
+          fixed_value?: number | null
+          id?: string
+          is_active?: boolean
+          organization_id?: string
+          pipeline_id?: string
+          stage_id?: string
+          updated_at?: string
+          value_mode?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipeline_meta_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pipeline_meta_events_pipeline_id_fkey"
+            columns: ["pipeline_id"]
+            isOneToOne: false
+            referencedRelation: "pipelines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pipeline_meta_events_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pipeline_stages: {
         Row: {
