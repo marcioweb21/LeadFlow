@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
 import { lovable } from "@/integrations/lovable/index";
+import { signInWithPassword } from "@/lib/auth.functions";
+import { clearStoredSession, storeSession } from "@/lib/auth-session";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,60 +27,27 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-/**
- * Uma sessão corrompida/expirada no navegador faz o cliente entrar em um loop de
- * refresh_token que falha ("Failed to fetch") e bloqueia o próprio login.
- * Limpamos qualquer resíduo antes de autenticar.
- */
-function clearStaleSession() {
-  try {
-    for (const key of Object.keys(window.localStorage)) {
-      if (key.startsWith("sb-") && key.includes("-auth-token")) window.localStorage.removeItem(key);
-    }
-  } catch {
-    /* storage indisponível */
-  }
-}
-
 function AuthPage() {
   const navigate = useNavigate();
+  const authenticate = useServerFn(signInWithPassword);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) clearStaleSession();
-    });
-  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
       const credentials = { email: email.trim().toLowerCase(), password };
-      let result = await supabase.auth.signInWithPassword(credentials);
-
-      // Se falhar por rede, o culpado costuma ser um token antigo em loop de refresh:
-      // encerramos a sessão local e tentamos uma única vez novamente.
-      if (result.error?.message === "Failed to fetch") {
-        await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
-        clearStaleSession();
-        await new Promise((resolve) => window.setTimeout(resolve, 800));
-        result = await supabase.auth.signInWithPassword(credentials);
-      }
-
-
-      const { error } = result;
-      if (error) throw error;
-      const { data, error: userError } = await supabase.auth.getUser();
-      if (userError || !data.user) throw userError ?? new Error("Não foi possível validar o acesso");
-      navigate({ to: "/dashboard", replace: true });
+      clearStoredSession();
+      const result = await authenticate({ data: credentials });
+      storeSession(result.session);
+      await navigate({ to: "/dashboard", replace: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Não foi possível autenticar";
       toast.error(
         message === "Failed to fetch"
-          ? "Não foi possível conectar ao login. Verifique sua internet e tente novamente."
+          ? "O serviço de acesso não respondeu. Tente novamente em instantes."
           : message === "Invalid login credentials"
             ? "E-mail ou senha inválidos."
             : message,

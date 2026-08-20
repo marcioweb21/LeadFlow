@@ -1,7 +1,14 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
-import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+
+const attachStoredAuth = createMiddleware({ type: "function" }).client(async ({ next }) => {
+  const { readValidAccessToken } = await import("@/lib/auth-session");
+  const token = readValidAccessToken();
+  return next({
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+});
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -26,6 +33,8 @@ const csrfMiddleware = createCsrfMiddleware({
 });
 
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth],
+  // Read the locally stored token without initializing the browser auth client.
+  // This prevents an expired refresh token from starting a retry loop before login.
+  functionMiddleware: [attachStoredAuth],
   requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));
