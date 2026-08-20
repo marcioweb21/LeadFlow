@@ -9,6 +9,7 @@ import { STAGE_DOT } from "@/lib/pipeline-config";
 import { WhatsappButton } from "@/components/whatsapp-button";
 import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
 import { cn } from "@/lib/utils";
+import { PipelineMetaDialog } from "@/components/pipeline-meta-dialog";
 
 export const Route = createFileRoute("/_authenticated/pipeline")({
   head: () => ({
@@ -45,6 +46,9 @@ function PipelinePage() {
 
   return (
     <AppShell title="Pipeline inteligente" subtitle="Arraste um card e o sistema define a próxima ação do SDR.">
+      <div className="mb-4 flex justify-end">
+        <PipelineMetaDialog pipelineId={workspace.data?.pipelineId ?? null} />
+      </div>
       <div className="flex gap-4 overflow-x-auto pb-4">
         {stages.map((stage) => {
           const items = (leads.data ?? []).filter((l) => l.stage_id === stage.id);
