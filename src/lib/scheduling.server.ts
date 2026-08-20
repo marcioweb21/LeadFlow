@@ -127,6 +127,11 @@ export async function computeSlots(calendarId: string, days = 21): Promise<Slot[
 /* Eventos e notificações                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Registra o evento no histórico interno da organização.
+ * NÃO envia nada para a Meta: conversões são exclusivamente da configuração
+ * de eventos da pipeline (`meta-conversions.server`).
+ */
 export async function recordEvent(
   orgId: string,
   leadId: string | null,
@@ -142,57 +147,6 @@ export async function recordEvent(
     status: "sent",
     event_id: eventId,
     payload: payload as never,
-  });
-
-  const { data: integration } = await supabaseAdmin
-    .from("integrations")
-    .select("config, is_active")
-    .eq("organization_id", orgId)
-    .eq("provider", "meta")
-    .maybeSingle();
-
-  const config = (integration?.config ?? {}) as { pixel_id?: string; access_token?: string; test_event_code?: string; events?: string[] };
-  if (!integration?.is_active || !config.pixel_id || !config.access_token) return;
-  if (config.events && config.events.length && !config.events.includes(name)) return;
-
-  let status = "sent";
-  let error: string | null = null;
-  try {
-    const res = await fetch(`https://graph.facebook.com/v19.0/${config.pixel_id}/events`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        access_token: config.access_token,
-        test_event_code: config.test_event_code || undefined,
-        data: [
-          {
-            event_name: name,
-            event_time: Math.floor(Date.now() / 1000),
-            event_id: eventId,
-            action_source: "system_generated",
-            custom_data: payload,
-          },
-        ],
-      }),
-    });
-    if (!res.ok) {
-      status = "failed";
-      error = `Meta respondeu ${res.status}`;
-    }
-  } catch (e) {
-    status = "failed";
-    error = e instanceof Error ? e.message : "Falha ao enviar";
-  }
-
-  await supabaseAdmin.from("events").insert({
-    organization_id: orgId,
-    lead_id: leadId,
-    name,
-    platform: "meta",
-    status,
-    event_id: eventId,
-    payload: payload as never,
-    error,
   });
 }
 
