@@ -295,32 +295,28 @@ export const bookQuizSlot = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { computeSlots, bookAppointment } = await import("@/lib/scheduling.server");
+    const { loadCalendarBySlug, createAppointment } = await import("@/lib/booking.server");
 
     const { data: submission } = await supabaseAdmin
       .from("quiz_submissions")
-      .select("id, lead_id, organization_id")
+      .select("id, lead_id, organization_id, quiz_id")
       .eq("id", data.submissionId)
       .maybeSingle();
     if (!submission?.lead_id) throw new Error("Sessão inválida. Refaça o formulário.");
 
-    const { data: calendar } = await supabaseAdmin
-      .from("calendars")
-      .select("id, organization_id, is_active")
-      .eq("slug", data.calendarSlug)
-      .maybeSingle();
+    const calendar = await loadCalendarBySlug(data.calendarSlug);
     if (!calendar || !calendar.is_active || calendar.organization_id !== submission.organization_id) {
       throw new Error("Agenda indisponível");
     }
 
-    const slots = await computeSlots(calendar.id, 30);
-    if (!slots.some((s) => s.start === data.startsAt)) throw new Error("Horário indisponível. Escolha outro.");
-
-    await bookAppointment({
-      orgId: calendar.organization_id,
-      calendarId: calendar.id,
+    // Motor v2: valida janela liberada, antecedência mínima, buffers, limites e bloqueios.
+    const appointment = await createAppointment({
+      calendar,
       leadId: submission.lead_id,
       startsAt: data.startsAt,
+      source: "Formulário",
+      quizId: submission.quiz_id ?? null,
     });
-    return { ok: true, startsAt: data.startsAt };
+    return { ok: true, startsAt: appointment.starts_at };
+
   });
