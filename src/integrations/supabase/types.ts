@@ -82,50 +82,206 @@ export type Database = {
           },
         ]
       }
-      appointments: {
+      appointment_events: {
         Row: {
+          appointment_id: string | null
           calendar_id: string | null
           created_at: string
+          id: string
+          lead_id: string | null
+          name: string
+          organization_id: string
+          payload: Json
+          session_id: string | null
+        }
+        Insert: {
+          appointment_id?: string | null
+          calendar_id?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          name: string
+          organization_id: string
+          payload?: Json
+          session_id?: string | null
+        }
+        Update: {
+          appointment_id?: string | null
+          calendar_id?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          name?: string
+          organization_id?: string
+          payload?: Json
+          session_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_events_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_events_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "calendars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_events_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appointment_reschedules: {
+        Row: {
+          appointment_id: string
+          changed_by: string | null
+          changed_by_lead: boolean
+          created_at: string
+          id: string
+          lead_id: string | null
+          new_starts_at: string
+          organization_id: string
+          previous_starts_at: string
+          reason: string | null
+        }
+        Insert: {
+          appointment_id: string
+          changed_by?: string | null
+          changed_by_lead?: boolean
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          new_starts_at: string
+          organization_id: string
+          previous_starts_at: string
+          reason?: string | null
+        }
+        Update: {
+          appointment_id?: string
+          changed_by?: string | null
+          changed_by_lead?: boolean
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          new_starts_at?: string
+          organization_id?: string
+          previous_starts_at?: string
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_reschedules_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_reschedules_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_reschedules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appointments: {
+        Row: {
+          attended_at: string | null
+          calendar_id: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          created_at: string
           ends_at: string
+          funnel_id: string | null
           id: string
           is_demo: boolean
           lead_id: string | null
+          manage_token: string | null
           meeting_url: string | null
           notes: string | null
           organization_id: string
           owner_id: string | null
+          quiz_id: string | null
+          reschedule_count: number
+          rescheduled_from: string | null
+          source: string | null
           starts_at: string
           status: string
+          timezone: string
           updated_at: string
         }
         Insert: {
+          attended_at?: string | null
           calendar_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           created_at?: string
           ends_at: string
+          funnel_id?: string | null
           id?: string
           is_demo?: boolean
           lead_id?: string | null
+          manage_token?: string | null
           meeting_url?: string | null
           notes?: string | null
           organization_id: string
           owner_id?: string | null
+          quiz_id?: string | null
+          reschedule_count?: number
+          rescheduled_from?: string | null
+          source?: string | null
           starts_at: string
           status?: string
+          timezone?: string
           updated_at?: string
         }
         Update: {
+          attended_at?: string | null
           calendar_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           created_at?: string
           ends_at?: string
+          funnel_id?: string | null
           id?: string
           is_demo?: boolean
           lead_id?: string | null
+          manage_token?: string | null
           meeting_url?: string | null
           notes?: string | null
           organization_id?: string
           owner_id?: string | null
+          quiz_id?: string | null
+          reschedule_count?: number
+          rescheduled_from?: string | null
+          source?: string | null
           starts_at?: string
           status?: string
+          timezone?: string
           updated_at?: string
         }
         Relationships: [
@@ -148,6 +304,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
             referencedColumns: ["id"]
           },
         ]
@@ -723,55 +886,76 @@ export type Database = {
       }
       calendars: {
         Row: {
+          allow_same_day: boolean
+          auto_expand: boolean
           buffer_minutes: number
           created_at: string
           daily_limit: number
           description: string | null
           duration_minutes: number
+          expand_step: number
+          expand_threshold: number
           id: string
           is_active: boolean
           is_default: boolean
+          max_window_days: number
           min_notice_minutes: number
           name: string
           organization_id: string
           owner_id: string | null
           slug: string
+          subtitle: string | null
           timezone: string
           updated_at: string
+          window_days: number
         }
         Insert: {
+          allow_same_day?: boolean
+          auto_expand?: boolean
           buffer_minutes?: number
           created_at?: string
           daily_limit?: number
           description?: string | null
           duration_minutes?: number
+          expand_step?: number
+          expand_threshold?: number
           id?: string
           is_active?: boolean
           is_default?: boolean
+          max_window_days?: number
           min_notice_minutes?: number
           name: string
           organization_id: string
           owner_id?: string | null
           slug: string
+          subtitle?: string | null
           timezone?: string
           updated_at?: string
+          window_days?: number
         }
         Update: {
+          allow_same_day?: boolean
+          auto_expand?: boolean
           buffer_minutes?: number
           created_at?: string
           daily_limit?: number
           description?: string | null
           duration_minutes?: number
+          expand_step?: number
+          expand_threshold?: number
           id?: string
           is_active?: boolean
           is_default?: boolean
+          max_window_days?: number
           min_notice_minutes?: number
           name?: string
           organization_id?: string
           owner_id?: string | null
           slug?: string
+          subtitle?: string | null
           timezone?: string
           updated_at?: string
+          window_days?: number
         }
         Relationships: [
           {
