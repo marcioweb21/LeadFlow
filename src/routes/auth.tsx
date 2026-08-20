@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
@@ -25,11 +25,32 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+/**
+ * Uma sessão corrompida/expirada no navegador faz o cliente entrar em um loop de
+ * refresh_token que falha ("Failed to fetch") e bloqueia o próprio login.
+ * Limpamos qualquer resíduo antes de autenticar.
+ */
+function clearStaleSession() {
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith("sb-") && key.includes("-auth-token")) window.localStorage.removeItem(key);
+    }
+  } catch {
+    /* storage indisponível */
+  }
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!data.session) clearStaleSession();
+    });
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,12 +59,15 @@ function AuthPage() {
       const credentials = { email: email.trim().toLowerCase(), password };
       let result = await supabase.auth.signInWithPassword(credentials);
 
-      // One bounded retry covers a brief backend/network reconnection without
-      // creating a polling loop or duplicating valid login attempts.
+      // Se falhar por rede, o culpado costuma ser um token antigo em loop de refresh:
+      // encerramos a sessão local e tentamos uma única vez novamente.
       if (result.error?.message === "Failed to fetch") {
+        await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+        clearStaleSession();
         await new Promise((resolve) => window.setTimeout(resolve, 800));
         result = await supabase.auth.signInWithPassword(credentials);
       }
+
 
       const { error } = result;
       if (error) throw error;
