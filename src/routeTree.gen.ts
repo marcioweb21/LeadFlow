@@ -30,6 +30,7 @@ import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/so
 import { Route as AuthenticatedTarefasRouteImport } from './routes/_authenticated/tarefas'
 import { Route as AgendaSlugRouteImport } from './routes/agenda.$slug'
 import { Route as QSlugRouteImport } from './routes/q.$slug'
+import { Route as ReuniaoTokenRouteImport } from './routes/reuniao.$token'
 import { Route as AuthenticatedFinanceiroSplatRouteImport } from './routes/_authenticated/financeiro.$'
 import { Route as AuthenticatedQuizzesIndexRouteImport } from './routes/_authenticated/quizzes.index'
 import { Route as AuthenticatedQuizzesQuizIdRouteImport } from './routes/_authenticated/quizzes.$quizId'
@@ -144,6 +145,11 @@ const QSlugRoute = QSlugRouteImport.update({
   path: '/q/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReuniaoTokenRoute = ReuniaoTokenRouteImport.update({
+  id: '/reuniao/$token',
+  path: '/reuniao/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedFinanceiroSplatRoute =
   AuthenticatedFinanceiroSplatRouteImport.update({
     id: '/financeiro/$',
@@ -190,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
   '/q/$slug': typeof QSlugRoute
+  '/reuniao/$token': typeof ReuniaoTokenRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/quizzes/': typeof AuthenticatedQuizzesIndexRoute
@@ -216,6 +223,7 @@ export interface FileRoutesByTo {
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
   '/q/$slug': typeof QSlugRoute
+  '/reuniao/$token': typeof ReuniaoTokenRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/quizzes': typeof AuthenticatedQuizzesIndexRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/_authenticated/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
   '/q/$slug': typeof QSlugRoute
+  '/reuniao/$token': typeof ReuniaoTokenRoute
   '/_authenticated/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/_authenticated/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/_authenticated/quizzes/': typeof AuthenticatedQuizzesIndexRoute
@@ -272,6 +281,7 @@ export interface FileRouteTypes {
     | '/tarefas'
     | '/agenda/$slug'
     | '/q/$slug'
+    | '/reuniao/$token'
     | '/financeiro/$'
     | '/quizzes/$quizId'
     | '/quizzes/'
@@ -298,6 +308,7 @@ export interface FileRouteTypes {
     | '/tarefas'
     | '/agenda/$slug'
     | '/q/$slug'
+    | '/reuniao/$token'
     | '/financeiro/$'
     | '/quizzes/$quizId'
     | '/quizzes'
@@ -325,6 +336,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tarefas'
     | '/agenda/$slug'
     | '/q/$slug'
+    | '/reuniao/$token'
     | '/_authenticated/financeiro/$'
     | '/_authenticated/quizzes/$quizId'
     | '/_authenticated/quizzes/'
@@ -337,6 +349,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   AgendaSlugRoute: typeof AgendaSlugRoute
   QSlugRoute: typeof QSlugRoute
+  ReuniaoTokenRoute: typeof ReuniaoTokenRoute
   ApiPublicWhatsappConnectionIdRoute: typeof ApiPublicWhatsappConnectionIdRoute
 }
 
@@ -489,6 +502,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reuniao/$token': {
+      id: '/reuniao/$token'
+      path: '/reuniao/$token'
+      fullPath: '/reuniao/$token'
+      preLoaderRoute: typeof ReuniaoTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/financeiro/$': {
       id: '/_authenticated/financeiro/$'
       path: '/financeiro/$'
@@ -573,6 +593,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   AgendaSlugRoute: AgendaSlugRoute,
   QSlugRoute: QSlugRoute,
+  ReuniaoTokenRoute: ReuniaoTokenRoute,
   ApiPublicWhatsappConnectionIdRoute: ApiPublicWhatsappConnectionIdRoute,
 }
 export const routeTree = rootRouteImport
