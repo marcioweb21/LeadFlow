@@ -358,10 +358,19 @@ export const bookQuizSlot = createServerFn({ method: "POST" })
 
     const { data: submission } = await supabaseAdmin
       .from("quiz_submissions")
-      .select("id, lead_id, organization_id, quiz_id")
+      .select("id, lead_id, organization_id, quiz_id, score")
       .eq("id", data.submissionId)
       .maybeSingle();
     if (!submission?.lead_id) throw new Error("Sessão inválida. Refaça o formulário.");
+
+    // Regra de pontuação validada no servidor — nunca confiar no frontend.
+    if (submission.quiz_id) {
+      const { data: quiz } = await supabaseAdmin.from("quizzes").select("settings").eq("id", submission.quiz_id).maybeSingle();
+      const rule = readScheduleRule(quiz?.settings);
+      if (rule.enabled && (submission.score ?? 0) < rule.minScore) {
+        throw new Error("Seu perfil não atende aos critérios necessários para agendar uma reunião.");
+      }
+    }
 
     const calendar = await loadCalendarBySlug(data.calendarSlug);
     if (!calendar || !calendar.is_active || calendar.organization_id !== submission.organization_id) {
