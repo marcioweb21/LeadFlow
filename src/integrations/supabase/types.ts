@@ -2285,59 +2285,6 @@ export type Database = {
           },
         ]
       }
-      push_subscriptions: {
-        Row: {
-          auth: string
-          created_at: string
-          device_label: string | null
-          endpoint: string
-          failure_count: number
-          id: string
-          last_sent_at: string | null
-          organization_id: string | null
-          p256dh: string
-          updated_at: string
-          user_agent: string | null
-          user_id: string
-        }
-        Insert: {
-          auth: string
-          created_at?: string
-          device_label?: string | null
-          endpoint: string
-          failure_count?: number
-          id?: string
-          last_sent_at?: string | null
-          organization_id?: string | null
-          p256dh: string
-          updated_at?: string
-          user_agent?: string | null
-          user_id: string
-        }
-        Update: {
-          auth?: string
-          created_at?: string
-          device_label?: string | null
-          endpoint?: string
-          failure_count?: number
-          id?: string
-          last_sent_at?: string | null
-          organization_id?: string | null
-          p256dh?: string
-          updated_at?: string
-          user_agent?: string | null
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "push_subscriptions_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       quiz_flow_versions: {
         Row: {
           created_at: string
