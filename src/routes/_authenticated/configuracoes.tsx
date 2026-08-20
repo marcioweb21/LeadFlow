@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Copy, Trash2 } from "lucide-react";
 import { AppShell, workspaceQuery } from "@/components/app-shell";
 import { StageBadge } from "@/components/ui-bits";
-import { NotificationSettingsPanel } from "@/components/notification-settings";
 import { updateOrganization, clearDemoData } from "@/lib/org.functions";
 import { listLossReasons } from "@/lib/crm.functions";
 import {
@@ -54,9 +53,7 @@ export const Route = createFileRoute("/_authenticated/configuracoes")({
 
 const ROLES = [
   { value: "admin", label: "Administrador" },
-  { value: "ceo", label: "CEO / Dono" },
   { value: "manager", label: "Gestor" },
-  { value: "closer", label: "Closer" },
   { value: "sdr", label: "SDR" },
   { value: "viewer", label: "Visualizador" },
 ] as const;
@@ -70,7 +67,6 @@ function SettingsPage() {
         <TabsList>
           <TabsTrigger value="org">Organização</TabsTrigger>
           <TabsTrigger value="team">Time e papéis</TabsTrigger>
-          <TabsTrigger value="notifications">Notificações</TabsTrigger>
           <TabsTrigger value="funnel">Funil</TabsTrigger>
           <TabsTrigger value="loss">Motivos de perda</TabsTrigger>
           <TabsTrigger value="data">Dados</TabsTrigger>
@@ -82,9 +78,6 @@ function SettingsPage() {
         </TabsContent>
         <TabsContent value="team">
           <TeamCard />
-        </TabsContent>
-        <TabsContent value="notifications">
-          <NotificationsTab />
         </TabsContent>
         <TabsContent value="funnel">
           <StagesCard />
@@ -172,14 +165,14 @@ function TeamCard() {
   const { data } = useQuery({ queryKey: ["team"], queryFn: () => list() });
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
-  const [role, setRoleValue] = useState<"admin" | "manager" | "sdr" | "viewer" | "closer" | "ceo">("sdr");
+  const [role, setRoleValue] = useState<"admin" | "manager" | "sdr" | "viewer">("sdr");
   const [password, setPassword] = useState("");
   const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries();
 
   const roleMutation = useMutation({
-    mutationFn: (v: { userId: string; role: "admin" | "manager" | "sdr" | "viewer" | "closer" | "ceo" }) => setRole({ data: v }),
+    mutationFn: (v: { userId: string; role: "admin" | "manager" | "sdr" | "viewer" }) => setRole({ data: v }),
     onSuccess: () => {
       toast.success("Papel atualizado");
       invalidate();
@@ -519,41 +512,6 @@ function DemoDataCard() {
       <Button size="sm" variant="outline" disabled={clearMutation.isPending} onClick={() => clearMutation.mutate()}>
         Limpar dados de demonstração
       </Button>
-    </div>
-  );
-}
-
-function NotificationsTab() {
-  const list = useServerFn(listTeam);
-  const { data } = useQuery({ queryKey: ["team"], queryFn: () => list() });
-  const [selected, setSelected] = useState<string>("me");
-
-  const member = data?.members.find((m) => m.id === selected);
-
-  return (
-    <div className="space-y-4">
-      {data?.isAdmin && (
-        <div className="card-soft flex flex-wrap items-center gap-3 p-4">
-          <Label className="text-xs">Membro</Label>
-          <Select value={selected} onValueChange={setSelected}>
-            <SelectTrigger className="w-64">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="me">Minhas notificações</SelectItem>
-              {data.members.map((m) => (
-                <SelectItem key={m.id} value={m.id}>
-                  {m.full_name ?? m.email}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-      <NotificationSettingsPanel
-        key={selected}
-        {...(selected !== "me" ? { userId: selected, memberName: member?.full_name ?? member?.email ?? undefined } : {})}
-      />
     </div>
   );
 }

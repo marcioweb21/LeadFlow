@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-type Role = "admin" | "manager" | "sdr" | "viewer" | "closer" | "ceo";
+type Role = "admin" | "manager" | "sdr" | "viewer";
 
 export async function setRole(orgId: string, userId: string, role: Role) {
   await supabaseAdmin.from("user_roles").delete().eq("organization_id", orgId).eq("user_id", userId);

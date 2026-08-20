@@ -143,7 +143,7 @@ export const listTeam = createServerFn({ method: "GET" })
 export const setMemberRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
-    z.object({ userId: z.string().uuid(), role: z.enum(["admin", "manager", "sdr", "viewer", "closer", "ceo"]) }).parse(input),
+    z.object({ userId: z.string().uuid(), role: z.enum(["admin", "manager", "sdr", "viewer"]) }).parse(input),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -160,7 +160,7 @@ export const inviteMember = createServerFn({ method: "POST" })
       .object({
         email: z.string().email(),
         fullName: z.string().optional(),
-        role: z.enum(["admin", "manager", "sdr", "viewer", "closer", "ceo"]).default("sdr"),
+        role: z.enum(["admin", "manager", "sdr", "viewer"]).default("sdr"),
         password: z.string().min(6).max(72).optional(),
       })
       .parse(input),
