@@ -53,15 +53,107 @@ export const getLead = createServerFn({ method: "GET" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const [{ data: lead }, { data: activities }, { data: tasks }, { data: submissions }] = await Promise.all([
+    const [{ data: lead }, { data: activities }, { data: tasks }, { data: submissions }, { data: appointments }] = await Promise.all([
       supabase.from("leads").select(LEAD_COLUMNS).eq("id", data.id).maybeSingle(),
       supabase.from("activities").select("id, type, title, description, created_at").eq("lead_id", data.id).order("created_at", { ascending: false }),
       supabase.from("tasks").select("id, title, type, due_at, status, completed_at").eq("lead_id", data.id).order("due_at"),
-      supabase.from("quiz_submissions").select("id, answers, score, classification, created_at").eq("lead_id", data.id).order("created_at", { ascending: false }),
+      supabase.from("quiz_submissions").select("id, quiz_id, answers, score, classification, created_at").eq("lead_id", data.id).order("created_at", { ascending: false }),
+      supabase
+        .from("appointments")
+        .select("id, starts_at, ends_at, status, timezone, owner_id, calendar_id, notes, reschedule_count")
+        .eq("lead_id", data.id)
+        .order("starts_at", { ascending: false }),
     ]);
     if (!lead) throw new Error("Lead não encontrado");
-    return { lead, activities: activities ?? [], tasks: tasks ?? [], submissions: submissions ?? [] };
+
+    // Responsável
+    let owner: { id: string; full_name: string | null; email: string | null } | null = null;
+    if (lead.owner_id) {
+      const { data: p } = await supabase.from("profiles").select("id, full_name, email").eq("id", lead.owner_id).maybeSingle();
+      owner = p ?? null;
+    }
+
+    // Respostas do quiz com pergunta/opção reais
+    const quizIds = [...new Set((submissions ?? []).map((s) => s.quiz_id).filter(Boolean))] as string[];
+    let quizzes: { id: string; name: string }[] = [];
+    let questions: { id: string; quiz_id: string; label: string; position: number; type: string }[] = [];
+    let options: { question_id: string; value: string; label: string; score: number }[] = [];
+    if (quizIds.length) {
+      const [{ data: qz }, { data: qq }] = await Promise.all([
+        supabase.from("quizzes").select("id, name").in("id", quizIds),
+        supabase.from("quiz_questions").select("id, quiz_id, label, position, type").in("quiz_id", quizIds).order("position"),
+      ]);
+      quizzes = qz ?? [];
+      questions = (qq ?? []) as typeof questions;
+      const qIds = questions.map((q) => q.id);
+      if (qIds.length) {
+        const { data: op } = await supabase.from("quiz_options").select("question_id, value, label, score").in("question_id", qIds);
+        options = (op ?? []) as typeof options;
+      }
+    }
+
+    const labelFor = (questionId: string, value: unknown) => {
+      const values = Array.isArray(value) ? value : [value];
+      return values
+        .map((v) => options.find((o) => o.question_id === questionId && o.value === String(v))?.label ?? (v == null || v === "" ? null : String(v)))
+        .filter(Boolean)
+        .join(", ");
+    };
+
+    const detailedSubmissions = (submissions ?? []).map((s) => {
+      const raw = (Array.isArray(s.answers) ? s.answers : []) as { questionId?: string; label?: string; value?: unknown }[];
+      const quizQuestions = questions.filter((q) => q.quiz_id === s.quiz_id && q.type !== "content");
+      const answered = quizQuestions.map((q) => {
+        const a = raw.find((r) => r.questionId === q.id);
+        return { question: q.label, answer: a ? labelFor(q.id, a.value) : "", answered: a != null };
+      });
+      const extras = raw
+        .filter((r) => !quizQuestions.some((q) => q.id === r.questionId))
+        .map((r) => ({ question: r.label ?? "Resposta", answer: labelFor(String(r.questionId ?? ""), r.value), answered: true }));
+      const maxScore = quizQuestions.reduce((sum, q) => {
+        const best = options.filter((o) => o.question_id === q.id).reduce((m, o) => Math.max(m, o.score), 0);
+        return sum + best;
+      }, 0);
+      return {
+        id: s.id,
+        quizName: quizzes.find((q) => q.id === s.quiz_id)?.name ?? "Formulário",
+        score: s.score,
+        maxScore,
+        classification: s.classification,
+        created_at: s.created_at,
+        items: [...answered, ...extras],
+      };
+    });
+
+    return {
+      lead,
+      owner,
+      activities: activities ?? [],
+      tasks: tasks ?? [],
+      submissions: submissions ?? [],
+      detailedSubmissions,
+      appointments: appointments ?? [],
+    };
   });
+
+export const addLeadNote = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ leadId: z.string().uuid(), note: z.string().min(1).max(4000) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const orgId = await orgIdOf(supabase, userId);
+    const { error } = await supabase.from("activities").insert({
+      organization_id: orgId,
+      lead_id: data.leadId,
+      actor_id: userId,
+      type: "note",
+      title: "Observação adicionada",
+      description: data.note,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 
 export const moveLeadStage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
