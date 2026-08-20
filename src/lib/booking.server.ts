@@ -272,3 +272,203 @@ export async function logAppointmentEvent(params: {
     payload: (params.payload ?? {}) as never,
   });
 }
+
+/* ------------------------------------------------------------------ */
+/* Reserva, reagendamento e cancelamento                               */
+/* ------------------------------------------------------------------ */
+
+export type AppointmentRecord = { id: string; manage_token: string; starts_at: string; ends_at: string };
+
+/** Cria a reunião já revalidando o slot e confiando na trava do banco contra dupla reserva. */
+export async function createAppointment(params: {
+  calendar: BookingCalendar;
+  leadId: string;
+  startsAt: string;
+  notes?: string | null;
+  source?: string | null;
+  quizId?: string | null;
+  funnelId?: string | null;
+}): Promise<AppointmentRecord> {
+  const { calendar } = params;
+  await assertSlotBookable(calendar, params.startsAt);
+
+  const start = new Date(params.startsAt).toISOString();
+  const ends = new Date(new Date(start).getTime() + calendar.duration_minutes * 60000).toISOString();
+
+  const { data: appointment, error } = await supabaseAdmin
+    .from("appointments")
+    .insert({
+      organization_id: calendar.organization_id,
+      calendar_id: calendar.id,
+      lead_id: params.leadId,
+      owner_id: calendar.owner_id,
+      starts_at: start,
+      ends_at: ends,
+      status: "scheduled",
+      timezone: calendar.timezone,
+      notes: params.notes ?? null,
+      source: params.source ?? null,
+      quiz_id: params.quizId ?? null,
+      funnel_id: params.funnelId ?? null,
+    } as never)
+    .select("id, manage_token, starts_at, ends_at")
+    .single();
+
+  if (error) {
+    if (isDoubleBooking(error)) throw new Error("Esse horário acabou de ser reservado. Escolha outro horário.");
+    throw new Error(error.message);
+  }
+
+  const { moveLeadToStageKey, rebuildMeetingTasks, notifyOrg } = await import("@/lib/scheduling.server");
+  await moveLeadToStageKey(calendar.organization_id, params.leadId, "agendado", {
+    meeting_at: start,
+    scheduled_at: new Date().toISOString(),
+  });
+  await rebuildMeetingTasks(calendar.organization_id, params.leadId, calendar.id, start);
+  await supabaseAdmin.from("activities").insert({
+    organization_id: calendar.organization_id,
+    lead_id: params.leadId,
+    type: "appointment_created",
+    title: "Reunião agendada",
+    description: start,
+  });
+  await notifyOrg(calendar.organization_id, "Nova reunião agendada", start, "appointment", params.leadId);
+  await logAppointmentEvent({
+    orgId: calendar.organization_id,
+    name: "AppointmentCreated",
+    calendarId: calendar.id,
+    appointmentId: appointment.id,
+    leadId: params.leadId,
+    payload: { starts_at: start },
+  });
+
+  return appointment as AppointmentRecord;
+}
+
+/**
+ * Reagenda: libera imediatamente o horário anterior, reserva o novo, recria os
+ * lembretes, atualiza CRM/pipeline e guarda o histórico completo.
+ */
+export async function rescheduleAppointment(params: {
+  appointmentId: string;
+  startsAt: string;
+  reason?: string | null;
+  changedBy?: string | null;
+  changedByLead?: boolean;
+}) {
+  const { data: appointment } = await supabaseAdmin
+    .from("appointments")
+    .select("id, organization_id, calendar_id, lead_id, starts_at, status, reschedule_count")
+    .eq("id", params.appointmentId)
+    .maybeSingle();
+  if (!appointment) throw new Error("Reunião não encontrada");
+  if (appointment.status === "cancelled") throw new Error("Esta reunião foi cancelada.");
+  if (!appointment.calendar_id) throw new Error("Reunião sem agenda vinculada");
+
+  const calendar = await loadCalendarById(appointment.calendar_id);
+  if (!calendar || !calendar.is_active) throw new Error("Agenda indisponível");
+
+  await assertSlotBookable(calendar, params.startsAt);
+  const start = new Date(params.startsAt).toISOString();
+  const ends = new Date(new Date(start).getTime() + calendar.duration_minutes * 60000).toISOString();
+  const previous = appointment.starts_at;
+
+  const { error } = await supabaseAdmin
+    .from("appointments")
+    .update({
+      starts_at: start,
+      ends_at: ends,
+      status: "rescheduled",
+      rescheduled_from: previous,
+      reschedule_count: (appointment.reschedule_count ?? 0) + 1,
+    } as never)
+    .eq("id", appointment.id);
+  if (error) {
+    if (isDoubleBooking(error)) throw new Error("Esse horário acabou de ser reservado. Escolha outro horário.");
+    throw new Error(error.message);
+  }
+
+  await supabaseAdmin.from("appointment_reschedules").insert({
+    organization_id: appointment.organization_id,
+    appointment_id: appointment.id,
+    lead_id: appointment.lead_id,
+    previous_starts_at: previous,
+    new_starts_at: start,
+    changed_by: params.changedBy ?? null,
+    changed_by_lead: params.changedByLead ?? false,
+    reason: params.reason ?? null,
+  } as never);
+
+  if (appointment.lead_id) {
+    const { moveLeadToStageKey, rebuildMeetingTasks } = await import("@/lib/scheduling.server");
+    await moveLeadToStageKey(appointment.organization_id, appointment.lead_id, "agendado", { meeting_at: start });
+    await rebuildMeetingTasks(appointment.organization_id, appointment.lead_id, calendar.id, start);
+    await supabaseAdmin.from("activities").insert({
+      organization_id: appointment.organization_id,
+      lead_id: appointment.lead_id,
+      actor_id: params.changedBy ?? null,
+      type: "appointment_rescheduled",
+      title: "Reunião remarcada",
+      description: JSON.stringify({ de: previous, para: start, motivo: params.reason ?? null }),
+    });
+  }
+
+  await logAppointmentEvent({
+    orgId: appointment.organization_id,
+    name: "AppointmentRescheduled",
+    calendarId: calendar.id,
+    appointmentId: appointment.id,
+    leadId: appointment.lead_id,
+    payload: { from: previous, to: start, reason: params.reason ?? null },
+  });
+
+  return { ok: true, startsAt: start };
+}
+
+/** Cancela a reunião, libera o horário e cancela os lembretes pendentes. */
+export async function cancelAppointment(params: {
+  appointmentId: string;
+  reason?: string | null;
+  actorId?: string | null;
+}) {
+  const { data: appointment } = await supabaseAdmin
+    .from("appointments")
+    .select("id, organization_id, calendar_id, lead_id, starts_at, status")
+    .eq("id", params.appointmentId)
+    .maybeSingle();
+  if (!appointment) throw new Error("Reunião não encontrada");
+  if (appointment.status === "cancelled") return { ok: true };
+
+  await supabaseAdmin
+    .from("appointments")
+    .update({ status: "cancelled", cancelled_at: new Date().toISOString(), cancel_reason: params.reason ?? null } as never)
+    .eq("id", appointment.id);
+
+  if (appointment.lead_id) {
+    await supabaseAdmin
+      .from("tasks")
+      .update({ status: "cancelled" })
+      .eq("lead_id", appointment.lead_id)
+      .eq("status", "pending")
+      .in("type", ["reminder", "confirm"]);
+    await supabaseAdmin.from("activities").insert({
+      organization_id: appointment.organization_id,
+      lead_id: appointment.lead_id,
+      actor_id: params.actorId ?? null,
+      type: "appointment_cancelled",
+      title: "Reunião cancelada",
+      description: JSON.stringify({ starts_at: appointment.starts_at, motivo: params.reason ?? null }),
+    });
+  }
+
+  await logAppointmentEvent({
+    orgId: appointment.organization_id,
+    name: "AppointmentCancelled",
+    calendarId: appointment.calendar_id,
+    appointmentId: appointment.id,
+    leadId: appointment.lead_id,
+    payload: { reason: params.reason ?? null },
+  });
+
+  return { ok: true };
+}
