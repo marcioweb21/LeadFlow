@@ -7,7 +7,7 @@ import { CalendarCheck, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock } 
 import { getPublicQuiz, submitQuiz, bookQuizSlot } from "@/lib/public-quiz.functions";
 import { trackFormEvents } from "@/lib/form-analytics.functions";
 import { firstTouch, getSessionId } from "@/lib/form-session";
-import { getPublicCalendar } from "@/lib/scheduling.functions";
+import { getBookingPage, getBookingMonth, getBookingDay } from "@/lib/booking.functions";
 import { Textarea } from "@/components/ui/textarea";
 
 import { cn } from "@/lib/utils";
@@ -372,6 +372,16 @@ function PublicQuizPage() {
 
 /* ------------------------- Etapa de agendamento ------------------------- */
 
+const DAY_HINT: Record<string, string> = {
+  AVAILABLE: "Horários disponíveis",
+  PARTIALLY_AVAILABLE: "Poucos horários",
+  FULLY_BOOKED: "Agenda cheia",
+  PAST: "Data passada",
+  WINDOW_RESTRICTED: "Fora do período liberado",
+  MANUALLY_BLOCKED: "Bloqueado",
+  NON_WORKING_DAY: "Sem atendimento",
+};
+
 function SchedulingStep({
   calendarSlug,
   submissionId,
@@ -383,42 +393,62 @@ function SchedulingStep({
   title: string;
   subtitle: string;
 }) {
-  const fetchCalendar = useServerFn(getPublicCalendar);
+  const fetchPage = useServerFn(getBookingPage);
+  const fetchMonth = useServerFn(getBookingMonth);
+  const fetchDay = useServerFn(getBookingDay);
   const book = useServerFn(bookQuizSlot);
-  const { data, isLoading, refetch } = useQuery({
-    queryKey: ["quiz-calendar", calendarSlug],
-    queryFn: () => fetchCalendar({ data: { slug: calendarSlug } }),
-  });
 
-  const [monthRef, setMonthRef] = useState(() => {
-    const n = new Date();
-    return new Date(n.getFullYear(), n.getMonth(), 1);
-  });
+  const now = new Date();
+  const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const byDay = useMemo(() => {
-    const map = new Map<string, { start: string }[]>();
-    for (const s of data?.slots ?? []) {
-      const d = new Date(s.start);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      map.set(key, [...(map.get(key) ?? []), s]);
+  const { data, isLoading } = useQuery({
+    queryKey: ["quiz-booking-page", calendarSlug],
+    queryFn: () => fetchPage({ data: { slug: calendarSlug } }),
+  });
+
+  const monthQuery = useQuery({
+    queryKey: ["quiz-booking-month", calendarSlug, cursor.year, cursor.month],
+    queryFn: () => fetchMonth({ data: { slug: calendarSlug, year: cursor.year, month: cursor.month } }),
+    staleTime: 30_000,
+  });
+
+  const dayQuery = useQuery({
+    queryKey: ["quiz-booking-day", calendarSlug, selectedDay],
+    queryFn: () => fetchDay({ data: { slug: calendarSlug, date: selectedDay! } }),
+    enabled: Boolean(selectedDay),
+    staleTime: 15_000,
+  });
+
+  const dayMap = useMemo(
+    () => new Map((monthQuery.data?.days ?? []).map((d: any) => [d.date, d])),
+    [monthQuery.data],
+  );
+
+  const cells = useMemo(() => {
+    const first = new Date(Date.UTC(cursor.year, cursor.month - 1, 1));
+    const total = new Date(Date.UTC(cursor.year, cursor.month, 0)).getUTCDate();
+    const out: (string | null)[] = Array.from({ length: first.getUTCDay() }, () => null);
+    for (let d = 1; d <= total; d++) {
+      out.push(`${cursor.year}-${String(cursor.month).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
     }
-    return map;
-  }, [data]);
+    return out;
+  }, [cursor]);
 
-  const days = useMemo(() => {
-    const first = new Date(monthRef.getFullYear(), monthRef.getMonth(), 1);
-    const total = new Date(monthRef.getFullYear(), monthRef.getMonth() + 1, 0).getDate();
-    const cells: (Date | null)[] = Array.from({ length: first.getDay() }, () => null);
-    for (let d = 1; d <= total; d++) cells.push(new Date(monthRef.getFullYear(), monthRef.getMonth(), d));
-    return cells;
-  }, [monthRef]);
+  const shiftMonth = (delta: number) => {
+    setSelectedDay(null);
+    setSlot(null);
+    setCursor((c) => {
+      const next = new Date(Date.UTC(c.year, c.month - 1 + delta, 1));
+      return { year: next.getUTCFullYear(), month: next.getUTCMonth() + 1 };
+    });
+  };
 
-  const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const slots = selectedDay ? byDay.get(selectedDay) ?? [] : [];
+  const timezone = data?.calendar.timezone ?? "America/Sao_Paulo";
+  const slots = (dayQuery.data?.slots ?? []).filter((s: any) => s.available);
 
   const confirm = () => {
     if (!slot) return;
@@ -427,7 +457,9 @@ function SchedulingStep({
       .then((res) => setDone(res.startsAt))
       .catch((e: Error) => {
         toast.error(e.message);
-        refetch();
+        setSlot(null);
+        dayQuery.refetch();
+        monthQuery.refetch();
       })
       .finally(() => setSaving(false));
   };
@@ -439,7 +471,7 @@ function SchedulingStep({
           <CalendarCheck className="mx-auto h-10 w-10 text-quiz" />
           <h1 className="mt-4 text-xl font-normal">Reunião confirmada!</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {new Date(done).toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short" })}
+            {new Date(done).toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short", timeZone: timezone })}
           </p>
           <p className="mt-4 text-xs text-muted-foreground">Você receberá lembretes antes do horário combinado.</p>
         </div>
@@ -448,7 +480,6 @@ function SchedulingStep({
   }
 
   const selectedDate = selectedDay ? new Date(`${selectedDay}T12:00:00`) : null;
-  const todayKey = keyOf(new Date());
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
@@ -480,19 +511,17 @@ function SchedulingStep({
               <p className="text-xs font-semibold">Selecione uma data</p>
               <div className="mt-2 rounded-xl border border-border p-4">
                 <div className="flex items-center justify-between">
-                  <button
-                    className="rounded-md p-1 text-muted-foreground hover:bg-muted"
-                    onClick={() => setMonthRef(new Date(monthRef.getFullYear(), monthRef.getMonth() - 1, 1))}
-                  >
+                  <button className="rounded-md p-1 text-muted-foreground hover:bg-muted" onClick={() => shiftMonth(-1)}>
                     <ChevronLeft className="h-4 w-4" />
                   </button>
                   <p className="text-sm font-medium capitalize">
-                    {monthRef.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
+                    {new Date(Date.UTC(cursor.year, cursor.month - 1, 1)).toLocaleDateString("pt-BR", {
+                      month: "long",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    })}
                   </p>
-                  <button
-                    className="rounded-md p-1 text-muted-foreground hover:bg-muted"
-                    onClick={() => setMonthRef(new Date(monthRef.getFullYear(), monthRef.getMonth() + 1, 1))}
-                  >
+                  <button className="rounded-md p-1 text-muted-foreground hover:bg-muted" onClick={() => shiftMonth(1)}>
                     <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>
@@ -503,15 +532,17 @@ function SchedulingStep({
                   ))}
                 </div>
                 <div className="mt-1 grid grid-cols-7 gap-y-1">
-                  {days.map((d, i) => {
-                    if (!d) return <span key={`e${i}`} />;
-                    const key = keyOf(d);
-                    const available = (byDay.get(key)?.length ?? 0) > 0;
+                  {cells.map((key, i) => {
+                    if (!key) return <span key={`e${i}`} />;
+                    const info: any = dayMap.get(key);
+                    const status = info?.status ?? "WINDOW_RESTRICTED";
+                    const available = status === "AVAILABLE" || status === "PARTIALLY_AVAILABLE";
                     const selected = selectedDay === key;
                     return (
                       <div key={key} className="flex justify-center">
                         <button
                           disabled={!available}
+                          title={DAY_HINT[status]}
                           onClick={() => {
                             setSelectedDay(key);
                             setSlot(null);
@@ -522,12 +553,10 @@ function SchedulingStep({
                               ? "bg-quiz font-semibold text-quiz-foreground"
                               : available
                                 ? "bg-quiz-soft/60 font-medium text-quiz hover:bg-quiz-soft"
-                                : key === todayKey
-                                  ? "border border-dashed border-quiz-line text-muted-foreground/60"
-                                  : "text-muted-foreground/35",
+                                : "text-muted-foreground/35",
                           )}
                         >
-                          {d.getDate()}
+                          {Number(key.slice(-2))}
                         </button>
                       </div>
                     );
@@ -535,7 +564,8 @@ function SchedulingStep({
                 </div>
 
                 <p className="mt-4 flex items-center gap-1.5 border-t border-border pt-3 text-[11px] text-muted-foreground">
-                  <Clock className="h-3 w-3" /> {data.calendar.timezone}
+                  <Clock className="h-3 w-3" /> {timezone}
+                  {monthQuery.data ? ` · janela de ${monthQuery.data.windowDays} dias` : ""}
                 </p>
               </div>
             </div>
@@ -549,8 +579,11 @@ function SchedulingStep({
               </p>
               <div className="mt-2 space-y-2.5">
                 {!selectedDay && <p className="text-sm text-muted-foreground">Escolha um dia no calendário.</p>}
-                {selectedDay && slots.length === 0 && <p className="text-sm text-muted-foreground">Sem horários neste dia.</p>}
-                {slots.map((s) => (
+                {selectedDay && dayQuery.isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
+                {selectedDay && !dayQuery.isLoading && slots.length === 0 && (
+                  <p className="text-sm text-muted-foreground">Sem horários neste dia.</p>
+                )}
+                {slots.map((s: any) => (
                   <button
                     key={s.start}
                     onClick={() => setSlot(s.start)}
@@ -561,7 +594,7 @@ function SchedulingStep({
                         : "border-quiz-line/70 text-quiz hover:bg-quiz-soft/40",
                     )}
                   >
-                    {new Date(s.start).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                    {new Date(s.start).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: timezone })}
                   </button>
                 ))}
               </div>
@@ -580,4 +613,3 @@ function SchedulingStep({
     </div>
   );
 }
-
