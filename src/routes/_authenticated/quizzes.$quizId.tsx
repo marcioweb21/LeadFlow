@@ -87,6 +87,17 @@ function QuizEditor() {
     title: "Escolha uma data e horário",
     subtitle: "Selecione o melhor momento para a sua reunião.",
   });
+  const [scheduleRule, setScheduleRule] = useState({
+    enabled: false,
+    minScore: 0,
+    blockedTitle: "Seu perfil ainda não está qualificado para agendar uma reunião.",
+    blockedMessage:
+      "Com base nas respostas fornecidas, neste momento seu perfil não atende aos critérios necessários para agendar uma reunião estratégica.",
+    altEnabled: false,
+    altLabel: "Falar com nossa equipe",
+    altUrl: "",
+    thankYouScheduled: "Você receberá lembretes antes do horário combinado.",
+  });
 
   const fetchSegments = useServerFn(listSegments);
   const { data: segments } = useQuery({ queryKey: ["segments"], queryFn: () => fetchSegments() });
@@ -106,6 +117,19 @@ function QuizEditor() {
       calendarId: sch.calendarId ?? "",
       title: sch.title ?? "Escolha uma data e horário",
       subtitle: sch.subtitle ?? "Selecione o melhor momento para a sua reunião.",
+    });
+    const rule = settings["scheduleRule"] ?? {};
+    setScheduleRule({
+      enabled: Boolean(rule.enabled),
+      minScore: Number(rule.minScore ?? 0),
+      blockedTitle: rule.blockedTitle ?? "Seu perfil ainda não está qualificado para agendar uma reunião.",
+      blockedMessage:
+        rule.blockedMessage ??
+        "Com base nas respostas fornecidas, neste momento seu perfil não atende aos critérios necessários para agendar uma reunião estratégica.",
+      altEnabled: Boolean(rule.altEnabled),
+      altLabel: rule.altLabel ?? "Falar com nossa equipe",
+      altUrl: rule.altUrl ?? "",
+      thankYouScheduled: rule.thankYouScheduled ?? "Você receberá lembretes antes do horário combinado.",
     });
     setSegment(((data.quiz as any).segment as string) ?? "");
     setPixelMode((((data.quiz as any).pixel_mode as string) === "custom" ? "custom" : "global"));
@@ -143,6 +167,7 @@ function QuizEditor() {
               title: scheduling.title,
               subtitle: scheduling.subtitle,
             },
+            scheduleRule,
           },
           segment: segment || null,
           pixelMode,
