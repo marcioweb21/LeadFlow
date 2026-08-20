@@ -17,7 +17,9 @@ export const listCalendars = createServerFn({ method: "GET" })
     const orgId = await orgIdOf(supabase, userId);
     const { data: calendars } = await supabase
       .from("calendars")
-      .select("id, name, slug, description, duration_minutes, timezone, min_notice_minutes, buffer_minutes, daily_limit, is_default, is_active")
+      .select(
+        "id, name, slug, description, subtitle, duration_minutes, timezone, min_notice_minutes, buffer_minutes, daily_limit, window_days, max_window_days, allow_same_day, auto_expand, expand_threshold, expand_step, is_default, is_active",
+      )
       .eq("organization_id", orgId)
       .order("created_at");
     const ids = (calendars ?? []).map((c: any) => c.id);
