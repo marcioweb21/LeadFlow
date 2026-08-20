@@ -169,20 +169,16 @@ export const moveLeadStage = createServerFn({ method: "POST" })
       }).catch(() => null);
     }
 
-    const { runAutomations, recordEvent } = await import("@/lib/scheduling.server");
-    const eventName: Record<string, string> = {
-      entrada: "Lead",
-      qualificado: "QualifiedLead",
-      agendado: "Schedule",
-      confirmado: "MeetingConfirmed",
-      reuniao_realizada: "MeetingCompleted",
-      no_show: "NoShow",
-      proposta: "Proposal",
-      ganho: "Purchase",
-    };
-    if (eventName[stage.key] && !(eventName[stage.key] === "Purchase" && !isSaleStage)) {
-      await recordEvent(orgId, data.leadId, eventName[stage.key]!, { stage: stage.key, value: data.dealValue ?? null });
-    }
+    // Conversões Meta: exclusivamente pela configuração da pipeline (⚙️), deduplicadas no backend.
+    const { processMetaConversion } = await import("@/lib/meta-conversions.server");
+    await processMetaConversion({
+      orgId,
+      leadId: data.leadId,
+      stageId: stage.id,
+      dealValue: data.dealValue ?? null,
+    }).catch(() => null);
+
+    const { runAutomations } = await import("@/lib/scheduling.server");
     await runAutomations(orgId, data.leadId, "stage_entered", stage.key);
     return { ok: true };
   });
