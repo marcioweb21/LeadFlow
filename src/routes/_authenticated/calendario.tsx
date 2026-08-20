@@ -177,6 +177,10 @@ function CalendarPage() {
                     { key: "buffer_minutes", label: "Buffer (min)" },
                     { key: "min_notice_minutes", label: "Antecedência (min)" },
                     { key: "daily_limit", label: "Limite/dia" },
+                    { key: "window_days", label: "Janela liberada (dias)" },
+                    { key: "max_window_days", label: "Janela máxima (dias)" },
+                    { key: "expand_threshold", label: "Expandir acima de (% ocupação)" },
+                    { key: "expand_step", label: "Passo de expansão (dias)" },
                   ].map((field) => (
                     <div key={field.key} className="space-y-1">
                       <Label className="text-xs text-muted-foreground">{field.label}</Label>
@@ -192,6 +196,40 @@ function CalendarPage() {
                       />
                     </div>
                   ))}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+                    <span>
+                      Expansão automática da janela
+                      <span className="block text-xs text-muted-foreground">Libera mais dias sozinho quando a agenda enche</span>
+                    </span>
+                    <Switch
+                      checked={!!current.auto_expand}
+                      onCheckedChange={(v) => run(() => update({ data: { id: current.id, patch: { auto_expand: v } } }), "Configuração salva")}
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+                    <span>
+                      Permitir agendamento no mesmo dia
+                      <span className="block text-xs text-muted-foreground">Respeitando a antecedência mínima</span>
+                    </span>
+                    <Switch
+                      checked={!!current.allow_same_day}
+                      onCheckedChange={(v) => run(() => update({ data: { id: current.id, patch: { allow_same_day: v } } }), "Configuração salva")}
+                    />
+                  </label>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">Subtítulo da página pública</Label>
+                  <Input
+                    defaultValue={current.subtitle ?? ""}
+                    placeholder="Ex: Diagnóstico gratuito de 30 minutos"
+                    onBlur={(e) =>
+                      run(() => update({ data: { id: current.id, patch: { subtitle: e.target.value || null } } }), "Configuração salva")
+                    }
+                  />
                 </div>
               </div>
 
