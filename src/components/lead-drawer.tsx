@@ -36,7 +36,7 @@ function initials(name?: string | null) {
     .join("");
 }
 
-function Field({ label, value }: { label: string; value?: string | number | null }) {
+function Field({ label, value }: { label: string; value?: string | number | null | undefined }) {
   return (
     <div className="min-w-0">
       <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
