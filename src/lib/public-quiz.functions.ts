@@ -229,6 +229,10 @@ export const submitQuiz = createServerFn({ method: "POST" })
       leadId = created.id;
     }
 
+    // Regra de agendamento por pontuação (consome o score já calculado, sem alterá-lo).
+    const rule = readScheduleRule(quiz.settings);
+    const scheduleEligible = !rule.enabled || score >= rule.minScore;
+
     const { data: submission } = await supabaseAdmin
       .from("quiz_submissions")
       .insert({
@@ -238,7 +242,12 @@ export const submitQuiz = createServerFn({ method: "POST" })
         answers: data.answers,
         score,
         classification,
-        tracking: t,
+        tracking: {
+          ...t,
+          schedule_eligible: String(scheduleEligible),
+          schedule_minimum_required: String(rule.enabled ? rule.minScore : 0),
+          schedule_rule_enabled: String(rule.enabled),
+        },
       })
       .select("id")
       .single();
@@ -246,6 +255,17 @@ export const submitQuiz = createServerFn({ method: "POST" })
     await supabaseAdmin.from("activities").insert([
       { organization_id: orgId, lead_id: leadId, type: "quiz_completed", title: "Quiz concluído", description: `Score ${score} — ${classification}` },
       { organization_id: orgId, lead_id: leadId, type: "stage_changed", title: `Lead entrou na pipeline` },
+      ...(rule.enabled
+        ? [
+            {
+              organization_id: orgId,
+              lead_id: leadId,
+              type: "note",
+              title: scheduleEligible ? "Qualificado para agendar" : "Bloqueado para agendar",
+              description: `Score ${score} · mínimo exigido ${rule.minScore}`,
+            },
+          ]
+        : []),
     ]);
 
     if (auto?.taskTitle) {
