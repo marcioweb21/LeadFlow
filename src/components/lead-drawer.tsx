@@ -1,0 +1,550 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { X, Loader2, Check } from "lucide-react";
+import { workspaceQuery } from "@/components/app-shell";
+import { PriorityBadge, formatDateTime, relativeTime } from "@/components/ui-bits";
+import { addLeadNote, completeTask, getLead, listLossReasons, moveLeadStage, updateLead } from "@/lib/crm.functions";
+import { rescheduleMeeting, setAppointmentStatus } from "@/lib/scheduling.functions";
+import { WhatsappButton } from "@/components/whatsapp-button";
+import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { STAGE_DOT } from "@/lib/pipeline-config";
+import { cn } from "@/lib/utils";
+
+const CLASSIFICATION_DOT: Record<string, string> = {
+  quente: "bg-emerald-500",
+  morno: "bg-orange-500",
+  frio: "bg-sky-500",
+  nurture: "bg-sky-500",
+  desqualificado: "bg-rose-500",
+};
+
+function initials(name?: string | null) {
+  if (!name) return "?";
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+}
+
+function Field({ label, value }: { label: string; value?: string | number | null | undefined }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="break-words text-sm">{value === 0 ? "0" : value || "Não informado"}</p>
+    </div>
+  );
+}
+
+function EditableField({
+  label,
+  value,
+  leadId,
+  field,
+  type = "text",
+}: {
+  label: string;
+  value: string | null | undefined;
+  leadId: string;
+  field: "name" | "company" | "whatsapp" | "email" | "instagram";
+  type?: string;
+}) {
+  const queryClient = useQueryClient();
+  const update = useServerFn(updateLead);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value ?? "");
+
+  const mutation = useMutation({
+    mutationFn: () => update({ data: { id: leadId, patch: { [field]: draft.trim() || null } as never } }),
+    onSuccess: () => {
+      toast.success("Lead atualizado");
+      setEditing(false);
+      queryClient.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (editing) {
+    return (
+      <div className="min-w-0 space-y-1">
+        <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
+        <div className="flex items-center gap-1.5">
+          <Input autoFocus type={type} className="h-8" value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <Button size="sm" className="h-8" disabled={mutation.isPending} onClick={() => mutation.mutate()}>
+            OK
+          </Button>
+          <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditing(false)}>
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      className="min-w-0 text-left"
+      onClick={() => {
+        setDraft(value ?? "");
+        setEditing(true);
+      }}
+      title="Editar"
+    >
+      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="break-words text-sm hover:text-primary">{value || "Não informado"}</p>
+    </button>
+  );
+}
+
+export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const fetchLead = useServerFn(getLead);
+  const move = useServerFn(moveLeadStage);
+  const done = useServerFn(completeTask);
+  const note = useServerFn(addLeadNote);
+  const fetchReasons = useServerFn(listLossReasons);
+  const reschedule = useServerFn(rescheduleMeeting);
+  const setStatus = useServerFn(setAppointmentStatus);
+
+  const workspace = useQuery(workspaceQuery);
+  const { data, isLoading } = useQuery({ queryKey: ["lead", id], queryFn: () => fetchLead({ data: { id } }) });
+  const reasons = useQuery({ queryKey: ["loss-reasons"], queryFn: () => fetchReasons() });
+
+  const [noteText, setNoteText] = useState("");
+  const [newSlot, setNewSlot] = useState("");
+  const [stageOpen, setStageOpen] = useState(false);
+
+  const invalidate = () => queryClient.invalidateQueries();
+
+  const moveMutation = useMutation({
+    mutationFn: (vars: { stageId: string; lossReasonId?: string }) =>
+      move({ data: { leadId: id, stageId: vars.stageId, lossReasonId: vars.lossReasonId ?? null } }),
+    onSuccess: () => {
+      toast.success("Etapa atualizada");
+      setStageOpen(false);
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const doneMutation = useMutation({
+    mutationFn: (taskId: string) => done({ data: { id: taskId } }),
+    onSuccess: () => {
+      toast.success("Ação concluída");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const noteMutation = useMutation({
+    mutationFn: () => note({ data: { leadId: id, note: noteText.trim() } }),
+    onSuccess: () => {
+      toast.success("Observação adicionada");
+      setNoteText("");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: (vars: { appointmentId: string; status: "confirmed" | "completed" | "no_show" | "cancelled" }) =>
+      setStatus({ data: vars }),
+    onSuccess: () => {
+      toast.success("Reunião atualizada");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const rescheduleMutation = useMutation({
+    mutationFn: (appointmentId: string) => reschedule({ data: { appointmentId, startsAt: new Date(newSlot).toISOString() } }),
+    onSuccess: () => {
+      toast.success("Reunião remarcada");
+      setNewSlot("");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const lead = data?.lead;
+  const stages = workspace.data?.stages ?? [];
+  const currentStage = stages.find((s) => s.id === lead?.stage_id);
+  const openTasks = (data?.tasks ?? []).filter((t) => t.status === "pending");
+  const notes = (data?.activities ?? []).filter((a) => a.type === "note");
+  const appointment = (data?.appointments ?? []).find((a) => a.status !== "cancelled") ?? data?.appointments?.[0];
+  const submission = data?.detailedSubmissions?.[0];
+  const classDot = CLASSIFICATION_DOT[(lead?.classification ?? "").toLowerCase()] ?? "bg-slate-400";
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-foreground/20 backdrop-blur-[1px]" onClick={onClose}>
+      <div
+        className="flex h-full w-full flex-col bg-card shadow-2xl sm:max-w-[540px]"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label="Detalhes do lead"
+      >
+        {isLoading || !lead ? (
+          <div className="space-y-4 p-6">
+            <Skeleton className="h-10 w-2/3" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-40 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+        ) : (
+          <>
+            {/* Header */}
+            <div className="border-b border-border p-5">
+              <div className="flex items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+                  {initials(lead.name)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-base font-semibold">{lead.name}</h2>
+                  <p className="truncate text-xs text-muted-foreground">{lead.company || "Sem empresa"}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span>{lead.source || "Origem —"}</span>
+                    <span>•</span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className={cn("h-1.5 w-1.5 rounded-full", classDot)} />
+                      Score {lead.score ?? 0}
+                      {submission?.maxScore ? ` / ${submission.maxScore}` : ""} · {lead.classification || "sem classificação"}
+                    </span>
+                  </div>
+                </div>
+                <button onClick={onClose} className="rounded-md p-2 hover:bg-muted" aria-label="Fechar">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Etapa */}
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => setStageOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted"
+                >
+                  <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"] ?? "bg-slate-400")} />
+                  {currentStage?.name ?? "Sem etapa"}
+                  <span className="text-muted-foreground">▾</span>
+                </button>
+                {stageOpen && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {stages.map((s) => (
+                      <button
+                        key={s.id}
+                        onClick={() => moveMutation.mutate({ stageId: s.id })}
+                        className={cn(
+                          "rounded-full border px-2.5 py-1 text-xs transition-colors",
+                          s.id === currentStage?.id ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
+                        )}
+                      >
+                        {s.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {currentStage?.key === "perdido" && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {reasons.data?.map((r) => (
+                      <button
+                        key={r.id}
+                        className="rounded-full border border-border px-2.5 py-1 text-xs hover:bg-muted"
+                        onClick={() => moveMutation.mutate({ stageId: currentStage.id, lossReasonId: r.id })}
+                      >
+                        {r.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Ações rápidas */}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <WhatsappButton leadId={lead.id} />
+                <DeleteLeadButton leadId={lead.id} leadName={lead.name} onDeleted={onClose} variant="button" />
+              </div>
+            </div>
+
+            {/* Conteúdo */}
+            <Tabs defaultValue="resumo" className="flex min-h-0 flex-1 flex-col">
+              <TabsList className="mx-4 mt-3 flex w-auto flex-wrap justify-start gap-1">
+                <TabsTrigger value="resumo">Resumo</TabsTrigger>
+                <TabsTrigger value="quiz">Quiz</TabsTrigger>
+                <TabsTrigger value="atividades">Atividades</TabsTrigger>
+                <TabsTrigger value="timeline">Timeline</TabsTrigger>
+                <TabsTrigger value="marketing">Marketing</TabsTrigger>
+                <TabsTrigger value="reuniao">Reunião</TabsTrigger>
+              </TabsList>
+
+              <div className="min-h-0 flex-1 overflow-y-auto p-5">
+                {/* RESUMO */}
+                <TabsContent value="resumo" className="mt-0 space-y-5">
+                  <section>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Dados do lead</p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <EditableField label="Nome" value={lead.name} leadId={lead.id} field="name" />
+                      <EditableField label="WhatsApp" value={lead.whatsapp} leadId={lead.id} field="whatsapp" />
+                      <EditableField label="E-mail" value={lead.email} leadId={lead.id} field="email" />
+                      <EditableField label="Empresa" value={lead.company} leadId={lead.id} field="company" />
+                      <EditableField label="Instagram" value={lead.instagram} leadId={lead.id} field="instagram" />
+                      <Field label="Origem" value={lead.source} />
+                      <Field label="Campanha" value={lead.utm_campaign} />
+                      <Field label="Criado em" value={formatDateTime(lead.created_at)} />
+                      <Field label="Responsável" value={data.owner?.full_name ?? data.owner?.email} />
+                      <Field label="Score" value={`${lead.score ?? 0}${submission?.maxScore ? ` / ${submission.maxScore}` : ""}`} />
+                      <Field label="Classificação" value={lead.classification} />
+                      <div>
+                        <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Valor</p>
+                        <DealValueField leadId={lead.id} value={lead.deal_value} />
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="card-soft p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Próxima ação</p>
+                    <p className="mt-1 text-sm">{lead.next_action ?? "Nenhuma ação pendente"}</p>
+                    {lead.next_action_at && (
+                      <div className="mt-2 flex items-center gap-3">
+                        <PriorityBadge dueAt={lead.next_action_at} />
+                        <span className="text-xs text-muted-foreground">{formatDateTime(lead.next_action_at)}</span>
+                      </div>
+                    )}
+                  </section>
+
+                  {appointment && (
+                    <section className="card-soft p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Reunião</p>
+                      <p className="mt-1 text-sm">{formatDateTime(appointment.starts_at)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} minutos ·{" "}
+                        {appointment.status}
+                      </p>
+                    </section>
+                  )}
+
+                  <section>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tarefas abertas</p>
+                    {openTasks.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Nenhuma tarefa pendente.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {openTasks.map((t) => (
+                          <div key={t.id} className="flex items-center gap-3 rounded-lg border border-border p-3 text-sm">
+                            <span className="min-w-0 flex-1 truncate">{t.title}</span>
+                            <PriorityBadge dueAt={t.due_at} />
+                            <Button size="sm" variant="outline" disabled={doneMutation.isPending} onClick={() => doneMutation.mutate(t.id)}>
+                              <Check className="mr-1 h-3.5 w-3.5" /> Concluir
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </TabsContent>
+
+                {/* QUIZ */}
+                <TabsContent value="quiz" className="mt-0 space-y-5">
+                  {(data.detailedSubmissions ?? []).length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Este lead não respondeu nenhum formulário.</p>
+                  ) : (
+                    data.detailedSubmissions.map((s) => (
+                      <section key={s.id} className="space-y-3">
+                        <div className="card-soft p-4">
+                          <p className="text-sm font-semibold">{s.quizName}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">Concluído em {formatDateTime(s.created_at)}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Score {s.score}
+                            {s.maxScore ? ` / ${s.maxScore}` : ""} · {s.classification ?? "—"}
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          {s.items.map((item, i) => (
+                            <div key={i} className="rounded-lg border border-border p-3">
+                              <p className="text-xs font-medium text-muted-foreground">{item.question}</p>
+                              <p className={cn("mt-1 whitespace-pre-wrap break-words text-sm", !item.answer && "text-muted-foreground")}>
+                                {item.answer || "Não respondida"}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    ))
+                  )}
+                </TabsContent>
+
+                {/* ATIVIDADES */}
+                <TabsContent value="atividades" className="mt-0 space-y-5">
+                  <section>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Observações</p>
+                    <Textarea
+                      placeholder="Adicionar observação..."
+                      value={noteText}
+                      onChange={(e) => setNoteText(e.target.value)}
+                      className="min-h-[80px]"
+                    />
+                    <Button
+                      size="sm"
+                      className="mt-2"
+                      disabled={!noteText.trim() || noteMutation.isPending}
+                      onClick={() => noteMutation.mutate()}
+                    >
+                      {noteMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Adicionar
+                    </Button>
+                    <div className="mt-3 space-y-2">
+                      {notes.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma observação registrada.</p>}
+                      {notes.map((n) => (
+                        <div key={n.id} className="rounded-lg border border-border p-3 text-sm">
+                          <p className="whitespace-pre-wrap break-words">{n.description}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(n.created_at)}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tarefas</p>
+                    <div className="space-y-2">
+                      {(data.tasks ?? []).map((t) => (
+                        <div key={t.id} className="flex items-center gap-3 rounded-lg border border-border p-3 text-sm">
+                          <span className="min-w-0 flex-1 truncate">{t.title}</span>
+                          {t.status === "pending" ? (
+                            <>
+                              <PriorityBadge dueAt={t.due_at} />
+                              <Button size="sm" variant="outline" onClick={() => doneMutation.mutate(t.id)}>
+                                Concluir
+                              </Button>
+                            </>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">{t.status === "done" ? "Concluída" : "Cancelada"}</span>
+                          )}
+                        </div>
+                      ))}
+                      {(data.tasks ?? []).length === 0 && <p className="text-sm text-muted-foreground">Sem tarefas.</p>}
+                    </div>
+                  </section>
+                </TabsContent>
+
+                {/* TIMELINE */}
+                <TabsContent value="timeline" className="mt-0">
+                  <ol className="space-y-4 border-l border-border pl-4">
+                    {(data.activities ?? []).map((a) => (
+                      <li key={a.id} className="relative text-sm">
+                        <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-primary" />
+                        <p className="font-medium">{a.title}</p>
+                        {a.description && a.type === "note" && (
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-muted-foreground">{a.description}</p>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                          {formatDateTime(a.created_at)} · {relativeTime(a.created_at)}
+                        </p>
+                      </li>
+                    ))}
+                    {(data.activities ?? []).length === 0 && <p className="text-sm text-muted-foreground">Sem histórico.</p>}
+                  </ol>
+                </TabsContent>
+
+                {/* MARKETING */}
+                <TabsContent value="marketing" className="mt-0">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Source" value={lead.utm_source ?? lead.source} />
+                    <Field label="Medium" value={lead.utm_medium} />
+                    <Field label="Campaign" value={lead.utm_campaign} />
+                    <Field label="Content" value={lead.utm_content} />
+                    <Field label="Term" value={lead.utm_term} />
+                    <Field label="FBCLID" value={lead.fbclid} />
+                    <Field label="GCLID" value={lead.gclid} />
+                    <Field label="TTCLID" value={lead.ttclid} />
+                    <Field label="Referrer" value={lead.referrer} />
+                    <Field label="Landing page" value={lead.landing_page} />
+                    <Field label="Quiz" value={submission?.quizName} />
+                    <Field label="Data de entrada" value={formatDateTime(lead.created_at)} />
+                  </div>
+                </TabsContent>
+
+                {/* REUNIÃO */}
+                <TabsContent value="reuniao" className="mt-0 space-y-4">
+                  {!appointment ? (
+                    <p className="text-sm text-muted-foreground">Nenhuma reunião agendada para este lead.</p>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Field label="Data" value={new Date(appointment.starts_at).toLocaleDateString("pt-BR")} />
+                        <Field
+                          label="Horário"
+                          value={new Date(appointment.starts_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                        />
+                        <Field
+                          label="Duração"
+                          value={`${Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} minutos`}
+                        />
+                        <Field label="Status" value={appointment.status} />
+                        <Field label="Remarcações" value={appointment.reschedule_count} />
+                        <Field label="Fuso" value={appointment.timezone} />
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "confirmed" })}
+                        >
+                          Confirmar
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "completed" })}
+                        >
+                          Realizada
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "no_show" })}
+                        >
+                          No-show
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "cancelled" })}
+                        >
+                          Cancelar reunião
+                        </Button>
+                      </div>
+
+                      <div className="card-soft space-y-2 p-4">
+                        <Label className="text-xs">Reagendar</Label>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Input type="datetime-local" className="h-9 w-56" value={newSlot} onChange={(e) => setNewSlot(e.target.value)} />
+                          <Button
+                            size="sm"
+                            disabled={!newSlot || rescheduleMutation.isPending}
+                            onClick={() => rescheduleMutation.mutate(appointment.id)}
+                          >
+                            Reagendar
+                          </Button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </TabsContent>
+              </div>
+            </Tabs>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

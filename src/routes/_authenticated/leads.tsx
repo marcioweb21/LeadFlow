@@ -3,17 +3,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Plus, Search, X } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { z } from "zod";
 import { AppShell, workspaceQuery } from "@/components/app-shell";
-import { EmptyState, PriorityBadge, StageBadge, formatCurrency, formatDateTime, relativeTime } from "@/components/ui-bits";
-import { listLeads, getLead, createLead, updateLead, moveLeadStage, listLossReasons, completeTask } from "@/lib/crm.functions";
+import { EmptyState, PriorityBadge, StageBadge, relativeTime } from "@/components/ui-bits";
+import { listLeads, createLead } from "@/lib/crm.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { WhatsappButton } from "@/components/whatsapp-button";
 import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
-import { cn } from "@/lib/utils";
+import { LeadDrawer } from "@/components/lead-drawer";
 
 const searchSchema = z.object({ lead: z.string().optional() });
 
@@ -162,202 +161,5 @@ function LeadsPage() {
 
       {leadParam && <LeadDrawer id={leadParam} onClose={() => navigate({ search: {} })} />}
     </AppShell>
-  );
-}
-
-function LeadDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const fetchLead = useServerFn(getLead);
-  const move = useServerFn(moveLeadStage);
-  const update = useServerFn(updateLead);
-  const done = useServerFn(completeTask);
-  const fetchReasons = useServerFn(listLossReasons);
-
-  const workspace = useQuery(workspaceQuery);
-  const { data, isLoading } = useQuery({ queryKey: ["lead", id], queryFn: () => fetchLead({ data: { id } }) });
-  const reasons = useQuery({ queryKey: ["loss-reasons"], queryFn: () => fetchReasons() });
-  const [meeting, setMeeting] = useState("");
-
-  const invalidate = () => queryClient.invalidateQueries();
-
-  const moveMutation = useMutation({
-    mutationFn: (vars: { stageId: string; lossReasonId?: string; dealValue?: number }) =>
-      move({ data: { leadId: id, stageId: vars.stageId, lossReasonId: vars.lossReasonId ?? null, dealValue: vars.dealValue ?? null } }),
-    onSuccess: () => {
-      toast.success("Etapa atualizada — próxima ação recalculada");
-      invalidate();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const meetingMutation = useMutation({
-    mutationFn: () => update({ data: { id, patch: { meeting_at: new Date(meeting).toISOString() } } }),
-    onSuccess: () => {
-      toast.success("Reunião agendada");
-      invalidate();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const doneMutation = useMutation({
-    mutationFn: (taskId: string) => done({ data: { id: taskId } }),
-    onSuccess: () => {
-      toast.success("Ação concluída");
-      invalidate();
-    },
-  });
-
-  const lead = data?.lead;
-  const currentStage = workspace.data?.stages.find((s) => s.id === lead?.stage_id);
-
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-foreground/20" onClick={onClose}>
-      <div className="h-full w-full max-w-xl overflow-y-auto bg-card p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between">
-          <div>
-            <h2 className="text-lg font-semibold">{isLoading ? "Carregando…" : lead?.name}</h2>
-            <p className="text-sm text-muted-foreground">{lead?.company ?? "Sem empresa"}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {lead && <WhatsappButton leadId={lead.id} />}
-            {lead && <DeleteLeadButton leadId={lead.id} leadName={lead.name} onDeleted={onClose} />}
-            <button onClick={onClose} className="rounded-md p-2 hover:bg-muted" aria-label="Fechar">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {lead && (
-          <div className="mt-5 space-y-6">
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <Info label="WhatsApp" value={lead.whatsapp} />
-              <Info label="E-mail" value={lead.email} />
-              <Info label="Instagram" value={lead.instagram} />
-              <Info label="Origem" value={lead.source} />
-              <Info label="Score" value={`${lead.score ?? 0} · ${lead.classification ?? "—"}`} />
-              <div>
-                <p className="text-xs text-muted-foreground">Valor</p>
-                <DealValueField leadId={lead.id} value={lead.deal_value} />
-              </div>
-              <Info label="Reunião" value={formatDateTime(lead.meeting_at)} />
-              <Info label="UTM source" value={lead.utm_source} />
-            </div>
-
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Etapa do funil</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {workspace.data?.stages.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => moveMutation.mutate({ stageId: s.id })}
-                    className={cn(
-                      "rounded-full border px-2.5 py-1 text-xs transition-colors",
-                      s.id === currentStage?.id ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
-                    )}
-                  >
-                    {s.name}
-                  </button>
-                ))}
-              </div>
-              {currentStage?.key === "perdido" && (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {reasons.data?.map((r) => (
-                    <button
-                      key={r.id}
-                      className="rounded-full border border-border px-2.5 py-1 text-xs hover:bg-muted"
-                      onClick={() => moveMutation.mutate({ stageId: currentStage.id, lossReasonId: r.id })}
-                    >
-                      {r.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="card-soft p-4">
-              <p className="text-sm font-medium">Próxima ação</p>
-              <p className="mt-1 text-sm text-muted-foreground">{lead.next_action ?? "Nenhuma ação pendente"}</p>
-              {lead.next_action_at && (
-                <div className="mt-2 flex items-center gap-3">
-                  <PriorityBadge dueAt={lead.next_action_at} />
-                  <span className="text-xs text-muted-foreground">{formatDateTime(lead.next_action_at)}</span>
-                </div>
-              )}
-              <div className="mt-3 flex flex-wrap items-end gap-2">
-                <div className="space-y-1">
-                  <Label className="text-xs">Agendar reunião</Label>
-                  <Input type="datetime-local" value={meeting} onChange={(e) => setMeeting(e.target.value)} className="h-9" />
-                </div>
-                <Button size="sm" variant="outline" disabled={!meeting} onClick={() => meetingMutation.mutate()}>
-                  Salvar
-                </Button>
-              </div>
-            </div>
-
-            {data.tasks.filter((t) => t.status === "pending").length > 0 && (
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tarefas abertas</p>
-                <div className="mt-2 space-y-2">
-                  {data.tasks
-                    .filter((t) => t.status === "pending")
-                    .map((t) => (
-                      <div key={t.id} className="flex items-center gap-3 rounded-lg border border-border p-3 text-sm">
-                        <span className="flex-1">{t.title}</span>
-                        <PriorityBadge dueAt={t.due_at} />
-                        <Button size="sm" variant="outline" onClick={() => doneMutation.mutate(t.id)}>Concluir</Button>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            )}
-
-            {data.submissions.length > 0 && (
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Respostas do quiz</p>
-                <div className="mt-2 space-y-2">
-                  {data.submissions.map((s) => (
-                    <div key={s.id} className="rounded-lg border border-border p-3 text-sm">
-                      <p className="font-medium">
-                        Score {s.score} · {s.classification}
-                      </p>
-                      <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
-                        {Array.isArray(s.answers) &&
-                          (s.answers as { question: string; answer: string }[]).map((a, i) => (
-                            <li key={i}>
-                              <span className="font-medium text-foreground">{a.question}:</span> {a.answer}
-                            </li>
-                          ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Timeline</p>
-              <ol className="mt-2 space-y-3 border-l border-border pl-4">
-                {data.activities.map((a) => (
-                  <li key={a.id} className="relative text-sm">
-                    <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-primary" />
-                    <p>{a.title}</p>
-                    <p className="text-xs text-muted-foreground">{formatDateTime(a.created_at)}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Info({ label, value }: { label: string; value: string | null | undefined }) {
-  return (
-    <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="truncate">{value || "—"}</p>
-    </div>
   );
 }
