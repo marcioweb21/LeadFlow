@@ -89,35 +89,9 @@ export async function registerSaleConversion(params: {
     .single();
   if (error) throw new Error(error.message);
 
-  // Purchase via Conversions API — event_id = conversion_id (deduplicação/reprocessamento).
-  let metaStatus: string | null = null;
-  try {
-    const { sendMetaCapiEvent } = await import("@/lib/meta.server");
-    const res = await sendMetaCapiEvent({
-      orgId,
-      eventName: "Purchase",
-      eventId: conversion.id,
-      pixelId: lead.pixel_id ?? null,
-      eventSourceUrl: lead.landing_page ?? null,
-      actionSource: "system_generated",
-      value,
-      currency: "BRL",
-      user: { email: lead.email, phone: lead.whatsapp, name: lead.name },
-      custom: {
-        content_name: lead.funnel_name ?? "Pipeline",
-        segment: lead.segment ?? null,
-        lead_id: lead.id,
-        utm_campaign: lead.utm_campaign ?? null,
-      },
-    });
-    metaStatus = res.sent ? "sent" : (res.error ?? "error");
-  } catch (e) {
-    metaStatus = (e as Error).message;
-  }
-  await supabase
-    .from("conversions")
-    .update({ meta_status: metaStatus, meta_sent_at: metaStatus === "sent" ? new Date().toISOString() : null })
-    .eq("id", conversion.id);
+  // O envio para a Meta NÃO acontece aqui: quem decide é a configuração de eventos
+  // da pipeline (⚙️ Eventos de Conversão), processada por `meta-conversions.server`.
+  const metaStatus: string | null = null;
 
   await supabase.from("activities").insert({
     organization_id: orgId,
