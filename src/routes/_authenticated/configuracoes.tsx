@@ -54,7 +54,9 @@ export const Route = createFileRoute("/_authenticated/configuracoes")({
 
 const ROLES = [
   { value: "admin", label: "Administrador" },
+  { value: "ceo", label: "CEO / Dono" },
   { value: "manager", label: "Gestor" },
+  { value: "closer", label: "Closer" },
   { value: "sdr", label: "SDR" },
   { value: "viewer", label: "Visualizador" },
 ] as const;
@@ -170,14 +172,14 @@ function TeamCard() {
   const { data } = useQuery({ queryKey: ["team"], queryFn: () => list() });
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
-  const [role, setRoleValue] = useState<"admin" | "manager" | "sdr" | "viewer">("sdr");
+  const [role, setRoleValue] = useState<"admin" | "manager" | "sdr" | "viewer" | "closer" | "ceo">("sdr");
   const [password, setPassword] = useState("");
   const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries();
 
   const roleMutation = useMutation({
-    mutationFn: (v: { userId: string; role: "admin" | "manager" | "sdr" | "viewer" }) => setRole({ data: v }),
+    mutationFn: (v: { userId: string; role: "admin" | "manager" | "sdr" | "viewer" | "closer" | "ceo" }) => setRole({ data: v }),
     onSuccess: () => {
       toast.success("Papel atualizado");
       invalidate();

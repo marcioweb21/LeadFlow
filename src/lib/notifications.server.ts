@@ -162,8 +162,8 @@ export async function dispatch(input: DispatchInput): Promise<{ status: string; 
         .from("notifications")
         .update({
           grouped_count: count,
-          title: def.label,
-          body: `${count} atualizações: ${input.message}`,
+          title: input.title,
+          body: count > 1 ? `${input.message} (${count} atualizações agrupadas)` : input.message,
           read_at: null,
           priority,
           action_url: input.actionUrl ?? null,
