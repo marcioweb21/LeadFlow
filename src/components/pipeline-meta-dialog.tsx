@@ -104,7 +104,7 @@ function StageRow({
   stage: { id: string; name: string };
   config: Config | null;
   onSave: (payload: { eventName: string; isActive: boolean; valueMode: ValueMode; fixedValue: number | null; currency: string }) => void;
-  onDelete?: () => void;
+  onDelete?: (() => void) | undefined;
 }) {
   const [eventName, setEventName] = useState(config?.event_name ?? "");
   const [isActive, setIsActive] = useState(config?.is_active ?? true);
