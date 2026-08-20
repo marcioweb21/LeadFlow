@@ -70,6 +70,34 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
     };
   });
 
+export type ScheduleRule = {
+  enabled: boolean;
+  minScore: number;
+  blockedTitle: string;
+  blockedMessage: string;
+  altEnabled: boolean;
+  altLabel: string;
+  altUrl: string;
+  thankYouScheduled: string;
+};
+
+/** Lê a regra de agendamento por pontuação salva nas configurações do quiz (desativada por padrão). */
+export function readScheduleRule(settings: unknown): ScheduleRule {
+  const raw = ((settings ?? {}) as Record<string, any>)["scheduleRule"] ?? {};
+  return {
+    enabled: Boolean(raw.enabled),
+    minScore: Number.isFinite(Number(raw.minScore)) ? Number(raw.minScore) : 0,
+    blockedTitle: raw.blockedTitle || "Seu perfil ainda não está qualificado para agendar uma reunião.",
+    blockedMessage:
+      raw.blockedMessage ||
+      "Com base nas respostas fornecidas, neste momento seu perfil não atende aos critérios necessários para agendar uma reunião estratégica.",
+    altEnabled: Boolean(raw.altEnabled),
+    altLabel: raw.altLabel || "Falar com nossa equipe",
+    altUrl: raw.altUrl || "",
+    thankYouScheduled: raw.thankYouScheduled || "Você receberá lembretes antes do horário combinado.",
+  };
+}
+
 export const submitQuiz = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
