@@ -1,7 +1,7 @@
 export type StoredAuthSession = {
   access_token: string;
   refresh_token: string;
-  expires_at?: number;
+  expires_at: number | undefined;
   expires_in: number;
   token_type: string;
   user: {

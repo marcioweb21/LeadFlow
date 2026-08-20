@@ -41,7 +41,6 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { clearStoredSession } from "@/lib/auth-session";
 import { getWorkspace, bootstrapOrganization } from "@/lib/org.functions";
 import { Button } from "@/components/ui/button";
