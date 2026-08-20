@@ -1,10 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BarChart3, KanbanSquare, ListChecks, Shield, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { getSitePixelId } from "@/lib/tracking.functions";
-import { useMetaPixel } from "@/hooks/use-pixel";
 
 
 export const Route = createFileRoute("/")({
@@ -35,10 +31,6 @@ const FEATURES = [
 ];
 
 function Landing() {
-  const fetchPixel = useServerFn(getSitePixelId);
-  const { data: pixel } = useQuery({ queryKey: ["site-pixel"], queryFn: () => fetchPixel(), staleTime: 5 * 60_000 });
-  useMetaPixel(pixel?.pixelId);
-
   return (
     <div className="min-h-screen bg-background">
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
