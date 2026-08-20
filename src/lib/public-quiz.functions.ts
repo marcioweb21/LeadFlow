@@ -333,6 +333,17 @@ export const submitQuiz = createServerFn({ method: "POST" })
       submissionId: submission?.id ?? null,
       resultTitle: settings.resultTitle ?? "Obrigado!",
       resultText: settings.resultText ?? "Recebemos suas respostas. Em breve entraremos em contato.",
+      scheduleEligible,
+      scheduleRule: {
+        enabled: rule.enabled,
+        minScore: rule.minScore,
+        blockedTitle: rule.blockedTitle,
+        blockedMessage: rule.blockedMessage,
+        altEnabled: rule.altEnabled,
+        altLabel: rule.altLabel,
+        altUrl: rule.altUrl,
+        thankYouScheduled: rule.thankYouScheduled,
+      },
     };
   });
 
