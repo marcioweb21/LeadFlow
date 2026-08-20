@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { clearStoredSession } from "@/lib/auth-session";
 import { getWorkspace, bootstrapOrganization } from "@/lib/org.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -198,9 +199,10 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
   const isActive = (to: string) => pathname === to || pathname.startsWith(to + "/");
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await queryClient.cancelQueries();
     queryClient.clear();
-    navigate({ to: "/auth" });
+    clearStoredSession();
+    await navigate({ to: "/auth", replace: true });
   };
 
   const visibleGroups = GROUPS.map((g) => ({
