@@ -70,6 +70,34 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
     };
   });
 
+export type ScheduleRule = {
+  enabled: boolean;
+  minScore: number;
+  blockedTitle: string;
+  blockedMessage: string;
+  altEnabled: boolean;
+  altLabel: string;
+  altUrl: string;
+  thankYouScheduled: string;
+};
+
+/** Lê a regra de agendamento por pontuação salva nas configurações do quiz (desativada por padrão). */
+export function readScheduleRule(settings: unknown): ScheduleRule {
+  const raw = ((settings ?? {}) as Record<string, any>)["scheduleRule"] ?? {};
+  return {
+    enabled: Boolean(raw.enabled),
+    minScore: Number.isFinite(Number(raw.minScore)) ? Number(raw.minScore) : 0,
+    blockedTitle: raw.blockedTitle || "Seu perfil ainda não está qualificado para agendar uma reunião.",
+    blockedMessage:
+      raw.blockedMessage ||
+      "Com base nas respostas fornecidas, neste momento seu perfil não atende aos critérios necessários para agendar uma reunião estratégica.",
+    altEnabled: Boolean(raw.altEnabled),
+    altLabel: raw.altLabel || "Falar com nossa equipe",
+    altUrl: raw.altUrl || "",
+    thankYouScheduled: raw.thankYouScheduled || "Você receberá lembretes antes do horário combinado.",
+  };
+}
+
 export const submitQuiz = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
@@ -201,6 +229,10 @@ export const submitQuiz = createServerFn({ method: "POST" })
       leadId = created.id;
     }
 
+    // Regra de agendamento por pontuação (consome o score já calculado, sem alterá-lo).
+    const rule = readScheduleRule(quiz.settings);
+    const scheduleEligible = !rule.enabled || score >= rule.minScore;
+
     const { data: submission } = await supabaseAdmin
       .from("quiz_submissions")
       .insert({
@@ -210,7 +242,12 @@ export const submitQuiz = createServerFn({ method: "POST" })
         answers: data.answers,
         score,
         classification,
-        tracking: t,
+        tracking: {
+          ...t,
+          schedule_eligible: String(scheduleEligible),
+          schedule_minimum_required: String(rule.enabled ? rule.minScore : 0),
+          schedule_rule_enabled: String(rule.enabled),
+        },
       })
       .select("id")
       .single();
@@ -218,6 +255,17 @@ export const submitQuiz = createServerFn({ method: "POST" })
     await supabaseAdmin.from("activities").insert([
       { organization_id: orgId, lead_id: leadId, type: "quiz_completed", title: "Quiz concluído", description: `Score ${score} — ${classification}` },
       { organization_id: orgId, lead_id: leadId, type: "stage_changed", title: `Lead entrou na pipeline` },
+      ...(rule.enabled
+        ? [
+            {
+              organization_id: orgId,
+              lead_id: leadId,
+              type: "note",
+              title: scheduleEligible ? "Qualificado para agendar" : "Bloqueado para agendar",
+              description: `Score ${score} · mínimo exigido ${rule.minScore}`,
+            },
+          ]
+        : []),
     ]);
 
     if (auto?.taskTitle) {
@@ -285,6 +333,17 @@ export const submitQuiz = createServerFn({ method: "POST" })
       submissionId: submission?.id ?? null,
       resultTitle: settings.resultTitle ?? "Obrigado!",
       resultText: settings.resultText ?? "Recebemos suas respostas. Em breve entraremos em contato.",
+      scheduleEligible,
+      scheduleRule: {
+        enabled: rule.enabled,
+        minScore: rule.minScore,
+        blockedTitle: rule.blockedTitle,
+        blockedMessage: rule.blockedMessage,
+        altEnabled: rule.altEnabled,
+        altLabel: rule.altLabel,
+        altUrl: rule.altUrl,
+        thankYouScheduled: rule.thankYouScheduled,
+      },
     };
   });
 
@@ -299,10 +358,19 @@ export const bookQuizSlot = createServerFn({ method: "POST" })
 
     const { data: submission } = await supabaseAdmin
       .from("quiz_submissions")
-      .select("id, lead_id, organization_id, quiz_id")
+      .select("id, lead_id, organization_id, quiz_id, score")
       .eq("id", data.submissionId)
       .maybeSingle();
     if (!submission?.lead_id) throw new Error("Sessão inválida. Refaça o formulário.");
+
+    // Regra de pontuação validada no servidor — nunca confiar no frontend.
+    if (submission.quiz_id) {
+      const { data: quiz } = await supabaseAdmin.from("quizzes").select("settings").eq("id", submission.quiz_id).maybeSingle();
+      const rule = readScheduleRule(quiz?.settings);
+      if (rule.enabled && (submission.score ?? 0) < rule.minScore) {
+        throw new Error("Seu perfil não atende aos critérios necessários para agendar uma reunião.");
+      }
+    }
 
     const calendar = await loadCalendarBySlug(data.calendarSlug);
     if (!calendar || !calendar.is_active || calendar.organization_id !== submission.organization_id) {

@@ -74,6 +74,7 @@ function PublicQuizPage() {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, { label: string; value: unknown }>>({});
   const [submissionId, setSubmissionId] = useState<string | null>(null);
+  const [result, setResult] = useState<{ scheduleEligible: boolean; scheduleRule: any } | null>(null);
   const [sent, setSent] = useState(false);
   useMetaPixel(data.metaPixelId);
   const once = useOnceTracker();
@@ -179,6 +180,7 @@ function PublicQuizPage() {
     },
     onSuccess: (res) => {
       setSubmissionId(res.submissionId ?? null);
+      setResult({ scheduleEligible: res.scheduleEligible !== false, scheduleRule: res.scheduleRule ?? null });
       setSent(true);
       // Lead somente após o lead ser salvo com sucesso no banco, uma única vez.
       once("lead", () =>
@@ -198,13 +200,39 @@ function PublicQuizPage() {
 
   const thankYou = ((data.quiz.settings ?? {}) as Record<string, any>)["thankYou"] ?? "Obrigado! Em breve entraremos em contato.";
 
-  if (sent && schedulingCalendar && submissionId) {
+  const rule = result?.scheduleRule;
+  const blocked = Boolean(schedulingCalendar) && result != null && result.scheduleEligible === false;
+
+  if (sent && blocked) {
+    const url = (rule?.altUrl ?? "").trim();
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+        <div className="w-full max-w-xl rounded-2xl bg-card p-10 text-center shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)]">
+          <h1 className="text-xl font-normal leading-snug">{rule?.blockedTitle}</h1>
+          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{rule?.blockedMessage}</p>
+          {rule?.altEnabled && url && (
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-7 inline-flex items-center justify-center rounded-full bg-quiz px-8 py-3 text-sm font-semibold text-quiz-foreground transition-opacity hover:opacity-90"
+            >
+              {rule.altLabel}
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (sent && schedulingCalendar && submissionId && result?.scheduleEligible !== false) {
     return (
       <SchedulingStep
         calendarSlug={schedulingCalendar.slug}
         submissionId={submissionId}
         title={data.schedulingTitle}
         subtitle={data.schedulingSubtitle}
+        successMessage={rule?.thankYouScheduled ?? "Você receberá lembretes antes do horário combinado."}
       />
     );
   }
@@ -387,11 +415,13 @@ function SchedulingStep({
   submissionId,
   title,
   subtitle,
+  successMessage,
 }: {
   calendarSlug: string;
   submissionId: string;
   title: string;
   subtitle: string;
+  successMessage: string;
 }) {
   const fetchPage = useServerFn(getBookingPage);
   const fetchMonth = useServerFn(getBookingMonth);
@@ -473,7 +503,7 @@ function SchedulingStep({
           <p className="mt-2 text-sm text-muted-foreground">
             {new Date(done).toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short", timeZone: timezone })}
           </p>
-          <p className="mt-4 text-xs text-muted-foreground">Você receberá lembretes antes do horário combinado.</p>
+          <p className="mt-4 whitespace-pre-line text-xs text-muted-foreground">{successMessage}</p>
         </div>
       </div>
     );
