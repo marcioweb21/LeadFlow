@@ -294,6 +294,11 @@ export async function moveLeadToStageKey(orgId: string, leadId: string, stageKey
 
   const eventName = STAGE_EVENT[stage.key];
   if (eventName) await recordEvent(orgId, leadId, eventName, { stage: stage.key });
+
+  // Mesma regra da movimentação manual: a conversão vem da configuração da pipeline.
+  const { processMetaConversion } = await import("@/lib/meta-conversions.server");
+  await processMetaConversion({ orgId, leadId, stageId: stage.id }).catch(() => null);
+
   await runAutomations(orgId, leadId, "stage_entered", stage.key);
 }
 
