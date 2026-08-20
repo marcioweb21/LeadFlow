@@ -6,7 +6,7 @@ export type StoredAuthSession = {
   token_type: string;
   user: {
     id: string;
-    email?: string;
+    email: string | undefined;
   };
 };
 
