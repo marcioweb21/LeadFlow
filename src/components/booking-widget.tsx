@@ -127,10 +127,17 @@ export function BookingWidget({
   };
 
   const confirm = () => {
-    if (!selectedSlot) return toast.error("Escolha um horário disponível.");
-    if (!form.name.trim() || form.name.trim().length < 2) return toast.error("Informe seu nome completo.");
+    if (!selectedSlot) {
+      toast.error("Escolha um horário disponível.");
+      return;
+    }
+    if (form.name.trim().length < 2) {
+      toast.error("Informe seu nome completo.");
+      return;
+    }
     if (!hideContactFields && !form.whatsapp.trim() && !form.email.trim()) {
-      return toast.error("Informe WhatsApp ou e-mail para o contato.");
+      toast.error("Informe WhatsApp ou e-mail para o contato.");
+      return;
     }
     onConfirm({ startsAt: selectedSlot, contact: form, notes });
   };
