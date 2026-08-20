@@ -536,6 +536,88 @@ function QuizEditor() {
             )}
           </div>
 
+          <div className="card-soft space-y-3 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold">Regras de agendamento</p>
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={scheduleRule.enabled}
+                  onChange={(e) => setScheduleRule((r) => ({ ...r, enabled: e.target.checked }))}
+                />
+                Exigir pontuação mínima
+              </label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Quando desativado, todos os leads que chegam à etapa de agendamento podem agendar normalmente.
+            </p>
+            {scheduleRule.enabled && (
+              <>
+                <div className="space-y-1.5">
+                  <Label>Pontuação mínima</Label>
+                  <Input
+                    type="number"
+                    value={scheduleRule.minScore}
+                    onChange={(e) => setScheduleRule((r) => ({ ...r, minScore: Number(e.target.value) || 0 }))}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    O lead poderá agendar somente se atingir esta pontuação ou uma pontuação superior.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Título para leads não qualificados</Label>
+                  <Input
+                    value={scheduleRule.blockedTitle}
+                    onChange={(e) => setScheduleRule((r) => ({ ...r, blockedTitle: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Mensagem para leads que não podem agendar</Label>
+                  <Textarea
+                    rows={3}
+                    value={scheduleRule.blockedMessage}
+                    onChange={(e) => setScheduleRule((r) => ({ ...r, blockedMessage: e.target.value }))}
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={scheduleRule.altEnabled}
+                    onChange={(e) => setScheduleRule((r) => ({ ...r, altEnabled: e.target.checked }))}
+                  />
+                  Exibir botão alternativo para leads bloqueados
+                </label>
+                {scheduleRule.altEnabled && (
+                  <>
+                    <div className="space-y-1.5">
+                      <Label>Texto do botão</Label>
+                      <Input
+                        value={scheduleRule.altLabel}
+                        onChange={(e) => setScheduleRule((r) => ({ ...r, altLabel: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Destino (URL ou WhatsApp)</Label>
+                      <Input
+                        placeholder="https://wa.me/5511999999999"
+                        value={scheduleRule.altUrl}
+                        onChange={(e) => setScheduleRule((r) => ({ ...r, altUrl: e.target.value }))}
+                      />
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+            <div className="space-y-1.5">
+              <Label>Mensagem de obrigado após agendar</Label>
+              <Textarea
+                rows={2}
+                value={scheduleRule.thankYouScheduled}
+                onChange={(e) => setScheduleRule((r) => ({ ...r, thankYouScheduled: e.target.value }))}
+              />
+            </div>
+          </div>
+
 
           <div className="card-soft space-y-3 p-4">
             <p className="text-sm font-semibold">Rastreamento</p>
