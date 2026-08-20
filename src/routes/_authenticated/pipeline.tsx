@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -10,6 +11,7 @@ import { WhatsappButton } from "@/components/whatsapp-button";
 import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
 import { cn } from "@/lib/utils";
 import { PipelineMetaDialog } from "@/components/pipeline-meta-dialog";
+import { LeadDrawer } from "@/components/lead-drawer";
 
 export const Route = createFileRoute("/_authenticated/pipeline")({
   head: () => ({
@@ -29,6 +31,8 @@ function PipelinePage() {
   const queryClient = useQueryClient();
   const fetchLeads = useServerFn(listLeads);
   const move = useServerFn(moveLeadStage);
+
+  const [openLead, setOpenLead] = useState<string | null>(null);
 
   const workspace = useQuery(workspaceQuery);
   const leads = useQuery({ queryKey: ["leads", ""], queryFn: () => fetchLeads({ data: {} }) });
@@ -71,10 +75,14 @@ function PipelinePage() {
               {total > 0 && <p className="mb-2 text-xs text-muted-foreground">{formatCurrency(total)}</p>}
               <div className="space-y-2">
                 {items.map((lead) => (
-                  <Link
+                  <div
                     key={lead.id}
-                    to="/leads"
-                    search={{ lead: lead.id }}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setOpenLead(lead.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") setOpenLead(lead.id);
+                    }}
                     draggable
                     onDragStart={(e) => e.dataTransfer.setData("text/lead", lead.id)}
                     className="card-soft block cursor-grab p-3 active:cursor-grabbing"
@@ -84,11 +92,11 @@ function PipelinePage() {
                         <p className="truncate text-sm font-medium">{lead.name}</p>
                         <p className="truncate text-xs text-muted-foreground">{lead.company ?? lead.source ?? "—"}</p>
                       </div>
-                      <span onClick={(e) => e.preventDefault()}>
+                      <span onClick={(e) => e.stopPropagation()}>
                         <DeleteLeadButton leadId={lead.id} leadName={lead.name} className="p-1" />
                       </span>
                     </div>
-                    <div className="mt-2" onClick={(e) => e.preventDefault()}>
+                    <div className="mt-2" onClick={(e) => e.stopPropagation()}>
                       <DealValueField leadId={lead.id} value={lead.deal_value} className="text-xs" />
                     </div>
                     <div className="mt-2 flex items-center justify-between">
@@ -98,7 +106,7 @@ function PipelinePage() {
                         <WhatsappButton leadId={lead.id} size="icon" variant="ghost" iconOnly className="h-6 w-6" />
                       </span>
                     </div>
-                  </Link>
+                  </div>
                 ))}
                 {items.length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">Vazio</p>}
               </div>
@@ -106,6 +114,7 @@ function PipelinePage() {
           );
         })}
       </div>
+      {openLead && <LeadDrawer id={openLead} onClose={() => setOpenLead(null)} />}
     </AppShell>
   );
 }
