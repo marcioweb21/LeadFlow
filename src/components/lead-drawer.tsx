@@ -325,7 +325,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                 <TabsTrigger value="quiz">Respostas do Quiz</TabsTrigger>
                 <TabsTrigger value="atividades">Atividades</TabsTrigger>
                 <TabsTrigger value="marketing">Marketing</TabsTrigger>
-                <TabsTrigger value="historico">Histórico</TabsTrigger>
+                {/* <TabsTrigger value="historico">Histórico</TabsTrigger> */}
                 {/* <TabsTrigger value="reuniao">Reunião</TabsTrigger> */}
               </TabsList>
 
@@ -492,7 +492,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                           </li>
                         ))}
                       </ol>
-                      <TabsTrigger value="historico" asChild>
+                      <TabsTrigger value="atividades" asChild>
                         <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground">
                           Ver todas atividades
                         </Button>
@@ -501,7 +501,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                   </div>
                 </TabsContent>
 
-                {/* ATIVIDADES */}
+                {/* HISTÓRICO INTEGRADO EM ATIVIDADES */}
                 <TabsContent value="atividades" className="mt-0 space-y-5">
                   <section>
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Observações</p>
