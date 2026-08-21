@@ -89,6 +89,7 @@ const GROUPS: NavGroup[] = [
       { to: "/quizzes", label: "Formulários", icon: ClipboardList, roles: LEADERSHIP },
       { to: "/agendamentos", label: "Agendamentos", icon: Calendar, roles: COMMERCIAL },
       { to: "/pipeline", label: "Funis", icon: GitBranch, roles: COMMERCIAL },
+      { to: "/agenda", label: "Agenda", icon: CalendarDays, roles: COMMERCIAL },
     ],
   },
   {
