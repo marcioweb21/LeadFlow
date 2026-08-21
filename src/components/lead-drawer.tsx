@@ -164,8 +164,10 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
 
   const invalidate = () => queryClient.invalidateQueries();
 
+  const updateLeadFn = useServerFn(updateLead);
+
   const updateMutation = useMutation({
-    mutationFn: (patch: any) => update({ data: { id, patch } }),
+    mutationFn: (patch: any) => updateLeadFn({ data: { id, patch } }),
     onSuccess: () => {
       toast.success("Lead atualizado");
       invalidate();
