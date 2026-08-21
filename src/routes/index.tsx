@@ -34,255 +34,383 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-{`Continue a implementação do módulo Financeiro.
+{`Finalize o módulo Financeiro da agência.
 
-Não altere funcionalidades já existentes.
+Não altere funcionalidades existentes fora do Financeiro.
 
-Integre estas novas funcionalidades às páginas implementadas anteriormente.
+Não refaça as páginas anteriores.
 
-FLUXO DE CAIXA
+Apenas complete as funcionalidades restantes e faça a integração final entre todas as áreas.
 
-Criar uma página completa de fluxo de caixa.
+APROVAÇÕES
 
-INDICADORES
+Criar central de aprovações.
 
 Mostrar:
 
-Saldo atual
+descrição
 
-Entradas previstas
+solicitante
 
-Saídas previstas
+categoria
 
-Saldo projetado
+valor
 
-CÁLCULO
+data
 
-Saldo projetado:
-
-Saldo atual
-
-Entradas previstas
-
-Saídas previstas
-
-PERÍODOS
-
-Permitir:
-
-7 dias
-
-30 dias
-
-60 dias
-
-90 dias
-
-12 meses
-
-GRÁFICO
-
-Mostrar evolução do caixa.
-
-Diferenciar visualmente:
-
-saldo atual
-
-entradas
-
-saídas
-
-projeção
-
-Considerar:
-
-cobranças pendentes
-
-cobranças recorrentes
-
-despesas recorrentes
-
-pagamentos previstos
-
-recebimentos previstos
-
-CONTAS FINANCEIRAS
-
-Criar uma área para cadastrar contas.
-
-Exemplos:
-
-Banco Inter
-
-Nubank
-
-Mercado Pago
-
-Stripe
-
-Conta empresarial
-
-Dinheiro
-
-Campos:
-
-nome
-
-tipo
-
-saldo inicial
-
-saldo atual
+vencimento
 
 status
 
+Ações:
+
+APROVAR
+
+RECUSAR
+
+VER DETALHES
+
+Tipos:
+
+despesas
+
+reembolsos
+
+descontos
+
+estornos
+
+pagamentos extraordinários
+
+cancelamentos
+
+alterações financeiras
+
+Registrar:
+
+solicitante
+
+aprovador
+
+data/hora
+
+observação
+
+CHURN
+
+Criar página de análise de churn.
+
+CARDS
+
 Mostrar:
 
-Saldo consolidado
+Churn de clientes
 
-Somar todas as contas ativas.
+Churn de receita
 
-Quando houver pagamento ou despesa:
+Clientes cancelados
 
-Atualizar automaticamente a conta correspondente.
+MRR perdido
 
-CLIENTES
-
-A página Clientes do Financeiro deve utilizar os clientes já existentes no sistema.
-
-IMPORTANTE:
-
-Não duplicar clientes.
-
-Se o cliente já existir no CRM, utilizar o mesmo registro.
-
-FICHA FINANCEIRA DO CLIENTE
-
-Ao abrir um cliente mostrar:
-
-Nome
-
-Status
-
-Serviços
-
-Responsável
-
-Data de entrada
-
-INDICADORES
+TABELA
 
 Mostrar:
+
+Cliente
 
 MRR
 
-Receita total
+Data de entrada
 
-Total recebido
-
-Total em aberto
-
-LTV
+Data de cancelamento
 
 Tempo como cliente
 
-CONTRATOS
+Motivo
+
+MRR perdido
+
+MOTIVOS
+
+Criar:
+
+Preço
+
+Resultado
+
+Cliente internalizou
+
+Falta de orçamento
+
+Atendimento
+
+Mudança de estratégia
+
+Concorrência
+
+Outro
+
+Permitir novos motivos.
+
+MÉTRICAS
 
 Mostrar:
 
-Serviço
+MRR perdido por churn
 
-Valor mensal
+Churn por motivo
 
-Data de início
+Churn por serviço
 
-Vencimento
+Churn por responsável
 
-Recorrência
+Tempo médio até cancelamento
 
-Status
+LTV médio
 
-EXTRATO
+TIMELINE
 
-Criar histórico financeiro:
+Criar timeline financeira global.
 
-Contrato iniciado
+Registrar automaticamente:
 
-Cobrança criada
+nova cobrança
 
-Pagamento recebido
+pagamento
 
-Cobrança vencida
+despesa
 
-Pagamento atrasado
+lançamento
 
-Desconto
+aprovação
 
-Estorno
+inadimplência
 
-Cancelamento
+cancelamento
 
-INTEGRAÇÃO COM CRM
+alteração de contrato
 
-Quando possível, utilizar os dados existentes do CRM.
+estorno
 
-Não criar um segundo cadastro de cliente.
+Exemplo:
 
-A mesma empresa deve aparecer:
+09:00
 
-CRM
+Cliente ABC ficou inadimplente
 
-Financeiro
+R$ 2.500
+
+10:30
+
+Cliente XYZ realizou pagamento
+
+R$ 3.000
+
+14:00
+
+Nova despesa aguardando aprovação
+
+R$ 1.200
+
+FILTROS
+
+Permitir:
+
+Todos
+
+Receitas
+
+Despesas
+
+Pagamentos
 
 Cobranças
 
-Lançamentos
+Inadimplência
 
 Churn
 
-CENTROS DE CUSTO
+Aprovações
 
-Criar suporte a centros de custo.
+INTEGRAÇÃO FINAL
 
-Exemplos:
+Garantir que todas as áreas compartilhem os mesmos dados.
 
-Tráfego Pago
+PAGAMENTO
 
-Social Media
+Quando pagamento for registrado:
 
-Comercial
+Pagamento recebido
 
-Operacional
+↓
 
-Administrativo
+Atualizar cobrança
 
-Tecnologia
+↓
 
-Gestão
+Criar/atualizar lançamento
 
-Permitir associar receitas e despesas aos centros de custo.
+↓
 
-FORMAS DE PAGAMENTO
+Atualizar cliente
 
-Criar cadastro de:
+↓
 
-PIX
+Atualizar conta
 
-boleto
+↓
 
-cartão
+Atualizar receita
 
-transferência
+↓
 
-dinheiro
+Atualizar MRR quando aplicável
 
-débito automático
+↓
 
-outros
+Atualizar Overview
 
-Permitir criar novas formas.
+↓
 
-Finalize quando Fluxo de Caixa, Contas e Clientes estiverem funcionando e integrados.`}
+Atualizar Fluxo de Caixa
+
+↓
+
+Registrar Timeline
+
+COBRANÇA VENCIDA
+
+Cobrança vence sem pagamento:
+
+↓
+
+Status vencido
+
+↓
+
+A Receber
+
+↓
+
+Inadimplência
+
+↓
+
+Overview
+
+↓
+
+Timeline
+
+CLIENTE CANCELADO
+
+Cliente cancelado:
+
+↓
+
+Finalizar recorrência
+
+↓
+
+Registrar churn
+
+↓
+
+Calcular MRR perdido
+
+↓
+
+Atualizar receita projetada
+
+↓
+
+Atualizar Overview
+
+↓
+
+Timeline
+
+PERMISSÕES
+
+Criar permissões específicas:
+
+visualizar financeiro
+
+criar lançamento
+
+editar lançamento
+
+excluir lançamento
+
+criar despesa
+
+aprovar despesa
+
+visualizar salários
+
+visualizar lucro
+
+gerenciar contas
+
+gerenciar clientes financeiros
+
+Respeitar o sistema de usuários/permissões já existente.
+
+CONFIGURAÇÕES
+
+Criar dentro das configurações financeiras:
+
+categorias
+
+contas
+
+formas de pagamento
+
+centros de custo
+
+motivos de churn
+
+regras de aprovação
+
+recorrências
+
+permissões
+
+REGRAS FINAIS
+
+Não duplicar clientes.
+
+Não duplicar lançamentos.
+
+Não utilizar dados mockados.
+
+Todos os dados devem vir do banco.
+
+Toda alteração deve atualizar os indicadores relacionados.
+
+Todas as páginas devem possuir:
+
+loading
+
+empty state
+
+error state
+
+success state
+
+Ações destrutivas devem exigir confirmação.
+
+Manter o design atual da aplicação.
+
+Manter sidebar atual.
+
+Manter tipografia, espaçamento, ícones, bordas e componentes existentes.
+
+O objetivo final é ter um Financeiro completo para uma agência de marketing, no qual:
+
+Clientes → Contratos → Cobranças → Recebimentos → Receita → MRR → Despesas → Caixa → Lucro → Inadimplência → Churn
+
+estejam todos conectados e utilizando a mesma fonte de dados.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
