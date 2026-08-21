@@ -426,7 +426,6 @@ export function AgendaView() {
               <AgendaMeetingCard 
                 appointment={(appointments as any[])?.find(a => a.id === activeDragId)} 
                 onClick={() => {}}
-                isDragging
               />
             </div>
           ) : null}
@@ -475,6 +474,50 @@ export function AgendaView() {
           onClose={() => setLeadDrawerId(null)} 
         />
       )}
+    </div>
+  );
+}
+
+import { useDroppable, useDraggable } from "@dnd-kit/core";
+
+function TimeSlot({ id, appointments, onMeetingClick }: { id: string; appointments: any[]; onMeetingClick: (id: string) => void }) {
+  const { isOver, setNodeRef } = useDroppable({ id });
+
+  return (
+    <div 
+      ref={setNodeRef}
+      className={cn(
+        "border-l border-border p-1 relative min-h-[100px] transition-colors",
+        isOver && "bg-primary/5 ring-2 ring-primary ring-inset"
+      )}
+    >
+      {appointments.map((apt) => (
+        <DraggableMeetingCard 
+          key={apt.id} 
+          appointment={apt} 
+          onClick={() => onMeetingClick(apt.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function DraggableMeetingCard({ appointment, onClick }: { appointment: any; onClick: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: appointment.id,
+  });
+
+  const style = transform ? {
+    transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
+  } : undefined;
+
+  if (isDragging) {
+    return <div ref={setNodeRef} className="opacity-0 mb-1 h-24" style={style} />;
+  }
+
+  return (
+    <div ref={setNodeRef} style={style} {...listeners} {...attributes}>
+      <AgendaMeetingCard appointment={appointment} onClick={onClick} />
     </div>
   );
 }
