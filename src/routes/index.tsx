@@ -34,157 +34,213 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 8 — FILA E WORKER DE EXECUÇÃO
+        {`ETAPA 8 — RETRIES, ERROS E IDEMPOTÊNCIA
 
-Agora implemente a infraestrutura necessária para processar as execuções pendentes.
+Agora implemente o sistema de segurança das execuções.
 
-IMPORTANTE:
+Esse bloco é CRÍTICO porque o WhatsApp é uma ação externa.
 
-Não executar automações diretamente na requisição do usuário.
+Uma falha de rede pode acontecer depois que a mensagem foi enviada, mas antes que o CRM receba a confirmação.
+
+Se simplesmente fizermos retry:
+
+a mesma mensagem poderá ser enviada duas vezes.
+
+Portanto, toda ação externa precisa possuir uma estratégia de idempotência. :contentReference[oaicite:3]{index=3}
+
+================================
+
+IDEMPOTENCY KEY
+
+Para cada execução de ação:
+
+gerar uma chave determinística.
 
 Exemplo:
 
-Usuário muda lead para Follow-up 1.
+automation_execution_id + step_id
 
-A requisição NÃO deve ficar esperando:
+Essa chave deverá identificar aquela ação lógica.
 
-WhatsApp
-
-+
-
-1 dia
-
-+
-
-outro WhatsApp.
-
-O evento deve apenas criar/enfileirar o trabalho.
+Não gerar uma nova chave a cada retry.
 
 ================================
 
-QUEUE
+EXEMPLO
 
-Criar ou utilizar a infraestrutura de fila/background job já existente no projeto.
+execution:
 
-Se já existir um sistema de jobs:
+abc123
 
-UTILIZAR O EXISTENTE.
+step:
 
-Não criar dois sistemas concorrentes.
+step456
 
-================================
+key:
 
-JOBS
+abc123-step456
 
-Preparar jobs equivalentes a:
+Retry 1:
 
-processAutomationEnrollment
+abc123-step456
 
-processAutomationExecution
+Retry 2:
 
-processDueAutomationExecutions
+abc123-step456
 
-================================
-
-DUE
-
-O worker deverá buscar execuções:
-
-status = waiting
-
-e:
-
-resume_at <= now
-
-Essas execuções devem voltar para:
-
-pending
-
-ou ser diretamente processadas de forma segura.
+Sempre a mesma chave.
 
 ================================
 
-LOCK
+BANCO
 
-Evitar que dois workers processem o mesmo execution simultaneamente.
+Preparar proteção contra duplicidade.
 
-Utilizar mecanismo de lock/claim seguro.
+Exemplo:
 
-Exemplo conceitual:
+UNIQUE:
 
-UPDATE ... WHERE status = 'pending'
+automation_execution_id + step_id
 
-e verificar quantas linhas foram alteradas.
-
-Somente o worker que conseguiu assumir o registro poderá executar.
+ou equivalente.
 
 ================================
 
-CONCORRÊNCIA
+ERROS
 
-Preparar suporte para múltiplos workers futuramente.
+Classificar erros:
 
-Não depender de:
+TEMPORÁRIO
 
-"somente um servidor estará rodando."
+Exemplos:
 
-================================
+- timeout;
 
-RECUPERAÇÃO
+- conexão;
 
-Se um worker morrer durante uma execução:
+- rate limit;
 
-o sistema precisa conseguir identificar execução abandonada.
+- indisponibilidade temporária da API.
 
-Preparar:
+PERMANENTE
 
-locked_at
+Exemplos:
 
-locked_by
+- número inválido;
 
-heartbeat_at
+- arquivo inexistente;
 
-ou mecanismo equivalente.
+- configuração inválida;
+
+- template inválido.
 
 ================================
 
 RETRY
 
-Falhas temporárias poderão voltar para a fila.
+Erro temporário:
 
-Não repetir indefinidamente.
+retry.
+
+Erro permanente:
+
+failed.
 
 ================================
 
-LIMITES
+BACKOFF
 
-Adicionar proteção contra:
+Preparar retry progressivo.
 
-- loop infinito;
+Exemplo:
 
-- milhares de steps em uma única execução;
+1º retry:
 
-- automação corrompida;
+30 segundos
 
-- processamento excessivo.
+2º:
+
+2 minutos
+
+3º:
+
+10 minutos
+
+Depois:
+
+falha definitiva.
+
+Os valores podem ficar configuráveis futuramente.
+
+================================
+
+HISTÓRICO
+
+Registrar:
+
+attempts
+
+last_attempt_at
+
+next_retry_at
+
+last_error
+
+error_code
+
+================================
+
+STATUS
+
+Execution:
+
+failed
+
+não significa necessariamente:
+
+Enrollment:
+
+failed
+
+Uma etapa pode falhar e permitir:
+
+- retry;
+
+- intervenção manual;
+
+- encerramento.
+
+================================
+
+ERRO VISÍVEL
+
+No CRM, o usuário deverá posteriormente conseguir ver:
+
+"Mensagem falhou"
+
+Erro:
+
+"WhatsApp indisponível"
+
+Tentativas:
+
+2/3
+
+Próxima tentativa:
+
+18:40
 
 ================================
 
 IMPORTANTE
 
-O worker NÃO deve depender da interface do Lovable.
+Não esconder erros.
 
-A automação deve continuar funcionando mesmo com:
+Não fazer retry infinito.
 
-- navegador fechado;
+Não duplicar mensagens.
 
-- usuário offline;
-
-- página fechada;
-
-- refresh;
-
-- deploy do frontend.`}
+A lógica de retry deve ser segura para APIs externas. Sistemas de execução durável normalmente assumem que workers podem receber uma tarefa mais de uma vez e recomendam idempotência nos efeitos externos. :contentReference[oaicite:4]{index=4}`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
