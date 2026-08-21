@@ -34,299 +34,181 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 9 — VALIDAÇÃO COMPLETA DO MONITORAMENTO
+        {`ETAPA 10 — MODELO DE DADOS DO AGENDAMENTO
 
-Agora testar toda a camada de monitoramento.
+Agora vamos preparar a estrutura das automações para trabalhar corretamente com AGENDAMENTOS.
 
-================================
+IMPORTANTE:
 
-TESTE 1
+O agendamento será a fonte de verdade para todas as automações relacionadas à reunião.
 
-Criar automação ativa.
+NÃO calcular lembretes com base no horário em que o lead entrou na automação.
 
-Verificar:
-
-AUTOMAÇÕES ATIVAS +1
+Sempre utilizar o horário real do agendamento.
 
 ================================
 
-TESTE 2
+DADOS NECESSÁRIOS
 
-Colocar lead dentro da automação.
+A execução de uma automação de agendamento deverá conseguir acessar:
 
-Verificar:
+appointment_id
 
-LEADS EM AUTOMAÇÃO +1
+lead_id
 
-================================
+responsible_id
 
-TESTE 3
+start_at
 
-Executar step.
+end_at
 
-Verificar:
+timezone
 
-EXECUÇÕES +1
+status
 
-================================
+meeting_type
 
-TESTE 4
+meeting_link
 
-Colocar execução em waiting.
+location
 
-Verificar:
+created_at
 
-AGUARDANDO +1
-
-================================
-
-TESTE 5
-
-Executar com sucesso.
-
-Verificar:
-
-status = completed
+updated_at
 
 ================================
 
-TESTE 6
+STATUS
 
-Simular erro.
+Preparar suporte para:
 
-Verificar:
+scheduled
 
-status = failed
+confirmed
 
-Falha aparece no dashboard.
+rescheduled
 
-================================
+canceled
 
-TESTE 7
+completed
 
-Abrir execução.
+no_show
 
-Verificar timeline:
-
-Trigger
-
-↓
-
-Step 1
-
-↓
-
-Step 2
-
-↓
-
-Step 3
-
-================================
-
-TESTE 8
-
-Abrir condição.
-
-Verificar:
-
-caminho escolhido.
-
-================================
-
-TESTE 9
-
-Abrir WhatsApp.
-
-Verificar:
-
-número utilizado;
-
-mensagem;
-
-message ID;
-
-resultado.
-
-================================
-
-TESTE 10
-
-Simular retry.
-
-Verificar:
-
-attempts atualizado.
-
-================================
-
-TESTE 11
-
-Simular automação pausada.
-
-Verificar:
-
-novos enrollments não entram.
-
-================================
-
-TESTE 12
-
-Arquivar automação.
-
-Verificar:
-
-histórico permanece.
-
-================================
-
-TESTE 13
-
-Renomear automação.
-
-Verificar:
-
-histórico antigo permanece identificável.
-
-================================
-
-TESTE 14
-
-Filtrar:
-
-Falhas
-
-Verificar somente executions failed.
-
-================================
-
-TESTE 15
-
-Filtrar:
-
-Aguardando
-
-Verificar somente executions waiting.
-
-================================
-
-TESTE 16
-
-Buscar por lead.
-
-Verificar:
-
-todas as executions daquele lead.
-
-================================
-
-TESTE 17
-
-REGRESSÃO
-
-Testar:
-
-- Leads
-
-- Pipeline
-
-- WhatsApp
-
-- Conversas
-
-- Agendamentos
-
-- Tarefas
-
-- Dashboard
-
-- Automações
-
-Nada existente pode ser quebrado.
-
-================================
-
-RESULTADO ESPERADO
-
-Ao finalizar esta etapa, a aba Automações deverá permitir:
-
-CRIAR
-
-↓
-
-ATIVAR
-
-↓
-
-EXECUTAR
-
-↓
-
-ACOMPANHAR
-
-↓
-
-INVESTIGAR
-
-↓
-
-CORRIGIR
-
-O usuário deverá conseguir saber:
-
-"Quantos leads estão nas minhas automações?"
-
-"Qual automação está funcionando?"
-
-"Qual está falhando?"
-
-"Qual lead está aguardando?"
-
-"Qual será a próxima ação?"
-
-"Qual mensagem foi enviada?"
-
-"Por que uma mensagem falhou?"
-
-"Qual caminho da automação o lead percorreu?"
+pending
 
 ================================
 
 IMPORTANTE
 
-Não implementar ainda:
+O status do agendamento deve permanecer sincronizado com o sistema de agendamento já existente.
 
-- notificações automáticas de erro;
+Não criar um segundo calendário.
 
-- relatórios avançados;
+Não criar uma segunda fonte de verdade.
 
-- métricas comerciais avançadas;
+================================
 
-- A/B testing;
+VARIÁVEIS
 
-- otimização automática.
+Adicionar variáveis disponíveis para mensagens:
 
-Esses recursos ficarão para etapas posteriores.
+{{nome}}
 
-A próxima etapa será:
+{{data_reuniao}}
 
-ETAPA 10 — AUTOMAÇÕES DE AGENDAMENTO, CONFIRMAÇÃO E LEMBRETES.
+{{hora_reuniao}}
 
-Nela vamos estruturar especificamente os funis que você mencionou:
+{{data_hora_reuniao}}
 
-CONFIRMAÇÃO DE AGENDAMENTO
+{{link_reuniao}}
 
-LEMBRETE 24H
+{{responsavel}}
 
-LEMBRETE 1H
+{{tipo_reuniao}}
 
-LEMBRETE 15MIN
+{{timezone}}
 
-NO-SHOW
+================================
 
-PÓS-REUNIÃO
+EXEMPLO
 
-sem misturar isso com os funis normais de follow-up.`}
+Mensagem:
+
+Olá {{nome}}!
+
+Sua reunião está marcada para {{data_reuniao}} às {{hora_reuniao}}.
+
+Link:
+
+{{link_reuniao}}
+
+================================
+
+TIMEZONE
+
+Sempre utilizar o timezone do agendamento.
+
+Caso o agendamento possua timezone próprio:
+
+usar o timezone do agendamento.
+
+Caso não possua:
+
+usar timezone da organização.
+
+Nunca assumir UTC ou outro timezone fixo.
+
+================================
+
+REAGENDAMENTO
+
+Quando um agendamento for alterado:
+
+o sistema deverá reconhecer que:
+
+start_at mudou.
+
+As automações relacionadas ao horário precisam ser recalculadas.
+
+================================
+
+CANCELAMENTO
+
+Quando status = canceled:
+
+as automações de lembrete daquele agendamento deverão ser interrompidas.
+
+Não apagar histórico.
+
+================================
+
+MÚLTIPLOS AGENDAMENTOS
+
+Um mesmo lead pode possuir vários agendamentos.
+
+Cada automação deverá identificar o:
+
+appointment_id
+
+ao qual está vinculada.
+
+Não misturar o horário de uma reunião com outro agendamento do mesmo lead.
+
+================================
+
+IMPORTANTE
+
+O appointment_id deverá acompanhar o enrollment da automação.
+
+Exemplo:
+
+enrollment
+
+lead_id = 123
+
+appointment_id = 456
+
+Assim o motor sabe exatamente qual reunião está sendo acompanhada.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
