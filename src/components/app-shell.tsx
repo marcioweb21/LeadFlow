@@ -175,7 +175,19 @@ function OnboardingCard({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function AppShell({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: React.ReactNode; children: React.ReactNode }) {
+export function AppShell({
+  title,
+  subtitle,
+  actions,
+  children,
+  fullBleed = false,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+  fullBleed?: boolean;
+}) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
