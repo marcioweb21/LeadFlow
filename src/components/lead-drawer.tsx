@@ -381,7 +381,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                         </div>
                       </div>
 
-                      <div className="card-soft p-4">
+                      <div className="card-soft p-4 relative">
                         <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Etapa do Funil</p>
                         <div className="mt-3">
                           <button
@@ -396,6 +396,20 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                             <span className="text-muted-foreground">▾</span>
                           </button>
                         </div>
+                        {stageOpen && (
+                          <div className="absolute left-4 right-4 top-full z-10 mt-1 rounded-md border border-border bg-popover p-1 shadow-lg">
+                            {stages.map((s) => (
+                              <button
+                                key={s.id}
+                                onClick={() => moveMutation.mutate({ stageId: s.id })}
+                                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-muted text-left"
+                              >
+                                <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[s.color ?? "slate"])} />
+                                {s.name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       {appointment && (
