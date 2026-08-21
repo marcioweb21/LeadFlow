@@ -242,7 +242,7 @@ export async function getDaySlots(calendar: BookingCalendar, date: string, exclu
 /** Revalidação final: o slot precisa existir e estar livre neste instante. */
 export async function assertSlotBookable(calendar: BookingCalendar, startsAt: string, excludeAppointmentId?: string) {
   const p = zonedParts(new Date(startsAt), calendar.timezone);
-  const { slots } = await getDaySlots(calendar, dateKey(p.year, p.month, p.day));
+  const { slots } = await getDaySlots(calendar, dateKey(p.year, p.month, p.day), excludeAppointmentId);
   const slot = slots.find((s) => s.start === new Date(startsAt).toISOString());
   if (!slot) throw new Error("Horário inválido para esta agenda. Escolha outro horário.");
   if (!slot.available) throw new Error("Esse horário acabou de ser reservado. Escolha outro horário.");
