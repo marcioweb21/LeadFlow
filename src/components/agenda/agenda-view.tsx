@@ -198,9 +198,17 @@ export function AgendaView() {
     const overId = over.id as string;
     if (!overId.startsWith("slot-")) return;
 
-    const [_, dateStr, hourStr] = overId.split("-");
+    const parts = overId.split("-");
+    const dateStr = parts.slice(1, 4).join("-");
+    const hourStr = parts[4];
+    
     const newDate = parseISO(dateStr);
-    const newStartsAt = set(newDate, { hours: parseInt(hourStr), minutes: 0, seconds: 0, milliseconds: 0 });
+    const newStartsAt = set(newDate, { 
+      hours: parseInt(hourStr), 
+      minutes: 0, 
+      seconds: 0, 
+      milliseconds: 0 
+    });
 
     if (newStartsAt.toISOString() === appointment.starts_at) return;
 
