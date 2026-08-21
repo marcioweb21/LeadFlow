@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -14,7 +15,15 @@ import {
   Tag, 
   MoreHorizontal,
   Mail,
-  Phone
+  Phone,
+  Clock,
+  ExternalLink,
+  MessageSquare,
+  CheckCircle2,
+  CalendarCheck2,
+  XCircle,
+  AlertCircle,
+  UserPlus
 } from "lucide-react";
 import { 
   format, 
@@ -46,7 +55,20 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { listAgendaAppointments } from "@/lib/agenda.functions";
+import { rescheduleMeeting, setAppointmentStatus } from "@/lib/scheduling.functions";
 import { workspaceQuery } from "@/components/app-shell";
+import { LeadDrawer } from "@/components/lead-drawer";
+import { toast } from "sonner";
+import { 
+  Sheet, 
+  SheetContent, 
+  SheetHeader, 
+  SheetTitle,
+  SheetDescription,
+  SheetFooter
+} from "@/components/ui/sheet";
+import { formatDateTime } from "@/components/ui-bits";
+import { WhatsappButton } from "@/components/whatsapp-button";
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   scheduled: { label: "Agendada", color: "bg-blue-100 text-blue-700 border-blue-200" },
@@ -78,6 +100,8 @@ export function AgendaView() {
     onlyMine: false,
     search: "",
   });
+  const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
+  const [leadDrawerId, setLeadDrawerId] = useState<string | null>(null);
 
   const { data: workspace } = useQuery(workspaceQuery);
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 0 });
@@ -290,7 +314,11 @@ export function AgendaView() {
                     return (
                       <div key={day.toString()} className="border-l border-border p-1 relative">
                         {slotAppointments.map((apt) => (
-                          <AgendaMeetingCard key={apt.id} appointment={apt} />
+                          <AgendaMeetingCard 
+                            key={apt.id} 
+                            appointment={apt} 
+                            onClick={() => setSelectedMeetingId(apt.id)}
+                          />
                         ))}
                       </div>
                     );
