@@ -326,6 +326,37 @@ Nela vamos transformar o motor em algo que você consegue acompanhar visualmente
 
 "quantos leads estão nessa automação, em qual etapa cada um está, quais mensagens foram enviadas, quais falharam e por quê."`}
       </div>
+      
+      <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
+        <img src="/leadflow-logo.png" alt="LeadFlow" className="h-8 w-auto object-contain" />
+        <div className="ml-auto flex gap-2">
+          <Link to="/auth">
+            <Button variant="ghost" size="sm">Entrar</Button>
+          </Link>
+          <Link to="/auth">
+            <Button size="sm">Começar grátis</Button>
+          </Link>
+        </div>
+      </header>
+
+      <section className="mx-auto max-w-4xl px-6 py-20 text-center">
+        <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
+          Para agências de marketing e vendas
+        </p>
+        <h1 className="mt-6 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+          Qual lead atender agora — e exatamente o que fazer com ele
+        </h1>
+        <p className="mx-auto mt-5 max-w-2xl text-base text-muted-foreground">
+          Do quiz de captação ao contrato fechado: captação, qualificação, CRM, pipeline inteligente e a fila de tarefas
+          do SDR em um único fluxo conectado.
+        </p>
+        <div className="mt-8 flex justify-center gap-3">
+          <Link to="/auth">
+            <Button size="lg">
+              Criar minha operação <ArrowRight className="ml-1.5 h-4 w-4" />
+            </Button>
+          </Link>
+        </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-6 pb-24">
