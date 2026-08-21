@@ -34,233 +34,221 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`Agora continue a implementação do sidebar existente.
+        {`IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 6
 
-Não recrie o componente.
+Integração final, segurança e validação
 
-Nesta etapa vamos implementar a área inferior do sidebar, seguindo fielmente o print.
+Esta é a etapa final da implementação da Agenda Comercial.
 
-ABAS
+Não adicionar novas funcionalidades desnecessárias. Revisar e integrar tudo que foi implementado nas etapas anteriores.
 
-Criar as seguintes abas:
+1. REGRA DE OURO
 
-Respostas do Quiz
+A Agenda deve funcionar como uma:
 
-Atividades
+CENTRAL DE COMANDO DO SDR
 
-Tarefas
+O SDR não deve precisar:
 
-Notas
+ir no funil
+→ procurar lead
+→ abrir lead
+→ procurar reunião
+→ descobrir horário
+→ voltar
+→ procurar outro lead
 
-Histórico
+O fluxo deve ser:
 
-A aba padrão ao abrir um lead deve ser:
+Agenda → reunião → lead → ação.
 
-Respostas do Quiz
+Tudo deve estar conectado.
 
-A aba ativa deve possuir:
+2. FLUXO PRINCIPAL
 
-texto destacado;
+Validar:
 
-linha inferior;
+Dashboard
+↓
+Agenda de hoje
+↓
+Ver agenda
+↓
+Agenda semanal
+↓
+Selecionar reunião
+↓
+Drawer da reunião
+↓
+Confirmar / entrar em contato / reagendar / abrir lead
+↓
+Drawer completo do lead
+↓
+Operar lead
+↓
+Voltar para Agenda mantendo o contexto
 
-aparência semelhante ao print.
+3. ISOLAMENTO DE WORKSPACE
 
-RESPOSTAS DO QUIZ
+Garantir que:
 
-Mostrar as respostas reais do quiz daquele lead.
+usuários só visualizem dados do próprio workspace
 
-Cada pergunta deve ser exibida em um card.
+reuniões sejam isoladas por workspace
 
-Estrutura:
+leads sejam isolados por workspace
 
-Pergunta
+tarefas sejam isoladas por workspace
 
-Resposta
+calendários sejam isolados por workspace
 
-Exemplo:
+responsáveis sejam isolados por workspace
 
-Qual o tamanho aproximado da área?
+Nunca permitir vazamento de dados entre workspaces.
 
-Entre 100 e 200m²
+4. NÃO QUEBRAR FUNCIONALIDADES
 
-Outro:
+Não modificar o funcionamento atual de:
 
-Qual o investimento previsto para este projeto?
+CRM
 
-Entre R$ 5.000 e R$ 10.000
+Leads
 
-Regras:
+Funis
 
-utilizar dados reais;
+Formulários
 
-preservar ordem original;
+Quiz
 
-mostrar todas as perguntas;
+Respostas
 
-não criar respostas fictícias;
+Pixel
 
-não truncar informações importantes;
+Conversion API
 
-permitir scroll pelo container principal.
+Automações
 
-ATIVIDADES
+WhatsApp
 
-Criar timeline das atividades reais do lead.
+Workspaces
 
-Exibir:
+Usuários
 
-evento;
+Permissões
 
-descrição;
+A Agenda deve ser integrada à arquitetura existente.
 
-usuário responsável;
+5. DADOS
 
-data;
+Não criar:
 
-horário.
+leads fictícios
 
-Exemplos:
+reuniões fictícias
 
-Lead criado
+tarefas fictícias
 
-Lead movido para outra etapa
+calendários paralelos
 
-Reunião agendada
+registros duplicados
 
-Valor alterado
+Utilizar somente os dados reais existentes.
 
-Responsável alterado
+6. SINCRONIZAÇÃO
 
-Criar botão:
-
-Ver todas as atividades
-
-Utilizar o histórico/atividade já existente.
-
-Não criar uma segunda fonte de dados.
-
-TAREFAS
-
-Mostrar tarefas vinculadas ao lead.
-
-Cada tarefa deve mostrar:
-
-título;
-
-responsável;
-
-data;
-
-horário;
-
-status;
-
-prioridade.
-
-Adicionar:
-
-Criar tarefa
-
-Ao clicar, abrir o sistema de criação de tarefa já existente.
-
-Permitir concluir tarefas diretamente quando a arquitetura atual permitir.
-
-NOTAS
-
-Criar uma área para notas internas.
-
-Mostrar:
-
-conteúdo;
-
-autor;
-
-data;
-
-horário.
-
-Adicionar opção:
-
-Nova nota
-
-Salvar a nota vinculada ao lead.
-
-Utilizar a estrutura existente se já houver.
-
-HISTÓRICO
-
-Mostrar uma timeline de alterações importantes.
-
-Exemplos:
-
-Lead criado;
-
-responsável alterado;
-
-etapa alterada;
-
-status alterado;
-
-valor alterado;
-
-reunião criada;
-
-reunião alterada;
-
-tarefa criada;
-
-tarefa concluída;
-
-nota adicionada.
-
-Cada item deve mostrar:
-
-ação;
-
-usuário;
-
-data;
-
-horário.
-
-UX
-
-As abas devem trocar apenas o conteúdo inferior.
-
-Não recarregar a página.
-
-Não fechar o sidebar.
-
-Não perder o lead selecionado.
-
-Não alterar a Pipeline.
-
-O scroll deve continuar sendo independente.
-
-CRITÉRIO DE ACEITE
+Toda alteração de reunião deve refletir imediatamente nos componentes relacionados.
 
 Testar:
 
-abrir lead;
+Agendamento
 
-abrir Respostas do Quiz;
+Criar reunião → aparece na Agenda.
 
-trocar para Atividades;
+Reagendamento
 
-trocar para Tarefas;
+Alterar horário → horário antigo libera imediatamente e novo horário fica ocupado.
 
-trocar para Notas;
+Responsável
 
-trocar para Histórico;
+Alterar responsável → atualizar reunião, lead, tarefas e calendário conforme configuração.
 
-voltar para Respostas;
+Confirmação
 
-confirmar que o lead continua correto;
+Confirmar reunião → atualizar status e timeline.
 
-confirmar que os dados são reais;
+No-show
 
-confirmar que o sidebar continua com scroll independente.`}
+Marcar no-show → atualizar reunião, lead, timeline e próxima ação.
+
+Realizada
+
+Marcar realizada → registrar resultado e atualizar indicadores.
+
+Cancelamento
+
+Cancelar → retirar da disponibilidade e atualizar dados relacionados.
+
+7. PERFORMANCE
+
+A Agenda deve priorizar:
+
+carregamento rápido
+
+poucos cliques
+
+atualização em tempo real
+
+interface limpa
+
+operação simples
+
+Não criar uma interface excessivamente complexa.
+
+8. TESTE FINAL
+
+Antes de finalizar, testar:
+
+Abrir Agenda.
+
+Visualizar semana.
+
+Filtrar por responsável.
+
+Filtrar por status.
+
+Abrir reunião.
+
+Abrir lead.
+
+Voltar para reunião.
+
+Reagendar.
+
+Confirmar reunião.
+
+Marcar no-show.
+
+Reagendar no-show.
+
+Marcar reunião como realizada.
+
+Alterar responsável.
+
+Arrastar reunião para outro horário.
+
+Verificar liberação do horário anterior.
+
+Verificar atualização das tarefas.
+
+Verificar atualização do Dashboard.
+
+Verificar timeline.
+
+Verificar isolamento entre workspaces.
+
+Confirmar que nenhuma funcionalidade existente foi quebrada.
+
+O resultado final deve ser uma Agenda Comercial integrada ao Veazzy, funcionando como agenda + central de tarefas + acompanhamento de reuniões + acesso rápido ao lead.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
