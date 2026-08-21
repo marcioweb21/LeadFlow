@@ -200,7 +200,7 @@ export function AgendaView() {
 
     const parts = overId.split("-");
     const dateStr = parts.slice(1, 4).join("-");
-    const hourStr = parts[4];
+    const hourStr = parts[4] || "0";
     
     const newDate = parseISO(dateStr);
     const newStartsAt = set(newDate, { 
