@@ -33,6 +33,203 @@ const FEATURES = [
 function Landing() {
   return (
     <div className="min-h-screen bg-background">
+      <div className="hidden">
+        'IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 2
+
+Drawer da reunião e acesso ao lead
+
+Continue a implementação da Agenda criada na Parte 1.
+
+Não recrie a Agenda. Não alterar funcionalidades existentes.
+
+1. CLIQUE NA REUNIÃO
+
+Ao clicar em uma reunião na Agenda, abrir um drawer/modal sobre a própria página.
+
+Não abrir nova aba.
+
+O drawer deve mostrar:
+
+Informações do lead
+
+Nome
+
+WhatsApp
+
+Empresa
+
+Instagram
+
+Serviço interessado
+
+Faturamento
+
+Origem
+
+Responsável
+
+Informações da reunião
+
+Data
+
+Horário
+
+Duração
+
+Tipo
+
+Responsável
+
+Status
+
+Link da reunião
+
+2. AÇÕES DA REUNIÃO
+
+Adicionar:
+
+Confirmar reunião
+
+Entrar em contato
+
+Reagendar
+
+Marcar como realizada
+
+Marcar como no-show
+
+Cancelar
+
+Também mostrar:
+
+tarefas pendentes
+
+lembretes
+
+última interação
+
+próxima ação
+
+3. BOTÃO ABRIR LEAD
+
+Adicionar:
+
+Abrir lead
+
+Ao clicar, abrir o drawer completo do lead sobre a interface atual.
+
+Não abrir nova aba.
+
+4. DRAWER COMPLETO DO LEAD
+
+Utilizar a estrutura já existente no CRM.
+
+Mostrar:
+
+Dados do lead
+
+Nome
+
+WhatsApp
+
+Empresa
+
+Instagram
+
+Responsável
+
+Pipeline
+
+Etapa atual
+
+Valor do lead
+
+Data de criação
+
+Origem
+
+Respostas
+
+Mostrar todas as respostas completas fornecidas pelo lead no formulário/quiz.
+
+Reunião
+
+Data
+
+Horário
+
+Status
+
+Responsável
+
+Link
+
+Próxima ação
+
+Ação
+
+Prazo
+
+Responsável
+
+Status
+
+Tarefas
+
+Mostrar tarefas relacionadas ao lead.
+
+Timeline
+
+Mostrar:
+
+criação do lead
+
+mudanças de etapa
+
+alterações de responsável
+
+agendamento
+
+confirmação
+
+reagendamento
+
+mensagens
+
+tarefas
+
+automações
+
+eventos
+
+O usuário deve conseguir operar o lead diretamente desse drawer.
+
+5. NAVEGAÇÃO
+
+Fluxo:
+
+Agenda
+→ reunião
+→ drawer da reunião
+→ Abrir lead
+→ drawer completo do lead
+
+Ao fechar o drawer do lead, retornar para o drawer da reunião.
+
+Ao fechar a reunião, retornar para a Agenda mantendo o mesmo período e filtros.
+
+Não perder o contexto da Agenda.
+
+6. INTEGRAÇÃO
+
+Todas as informações devem vir dos dados reais existentes.
+
+Não duplicar leads, reuniões ou tarefas.
+
+Respeitar workspace, permissões e usuários existentes.
+
+Não alterar o funcionamento atual do CRM.' (on element 'body' at '/src/routes/index.tsx:1')
+      </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
         <img src="/leadflow-logo.png" alt="LeadFlow" className="h-8 w-auto object-contain" />

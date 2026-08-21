@@ -69,6 +69,12 @@ import {
 } from "@/components/ui/sheet";
 import { formatDateTime } from "@/components/ui-bits";
 import { WhatsappButton } from "@/components/whatsapp-button";
+import { 
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   scheduled: { label: "Agendada", color: "bg-blue-100 text-blue-700 border-blue-200" },
@@ -368,6 +374,16 @@ function MeetingDrawer({
     return list.find((a: any) => a.id === appointmentId);
   }, [appointments, appointmentId]);
 
+  const rescheduleMutation = useMutation({
+    mutationFn: (startsAt: string) =>
+      rescheduleMeeting({ data: { appointmentId: appointmentId!, startsAt } }),
+    onSuccess: () => {
+      toast.success("Reunião remarcada");
+      queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const statusMutation = useMutation({
     mutationFn: (status: "confirmed" | "completed" | "no_show" | "cancelled" | "scheduled") =>
       setStatus({ data: { appointmentId: appointmentId!, status } }),
@@ -421,6 +437,31 @@ function MeetingDrawer({
                 Confirmar
               </Button>
               <WhatsappButton leadId={lead?.id} className="w-full justify-start" />
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    className="justify-start gap-2 h-9 text-xs"
+                    disabled={rescheduleMutation.isPending}
+                  >
+                    <CalendarIcon className="h-4 w-4 text-amber-500" />
+                    Reagendar
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    onSelect={(date) => {
+                      if (date) {
+                        const newDate = new Date(start);
+                        newDate.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+                        rescheduleMutation.mutate(newDate.toISOString());
+                      }
+                    }}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
               <Button 
                 variant="outline" 
                 className="justify-start gap-2 h-9 text-xs"
