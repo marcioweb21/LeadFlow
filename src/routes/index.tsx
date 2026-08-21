@@ -34,7 +34,7 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        'Quero alterar a estrutura de rolagem do sistema para separar completamente o Sidebar da área principal de conteúdo.
+        {`Quero alterar a estrutura de rolagem do sistema para separar completamente o Sidebar da área principal de conteúdo.
 
 Objetivo
 
@@ -172,7 +172,7 @@ A solução funciona nas páginas existentes do sistema.
 
 Nenhuma funcionalidade, rota, componente ou lógica existente deve ser removida ou quebrada.
 
-Antes de finalizar, teste diferentes páginas com bastante conteúdo para garantir que o comportamento de scroll independente está funcionando corretamente.'
+Antes de finalizar, teste diferentes páginas com bastante conteúdo para garantir que o comportamento de scroll independente está funcionando corretamente.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
