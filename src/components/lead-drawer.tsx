@@ -452,32 +452,55 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                 </TabsContent>
 
                 {/* QUIZ */}
-                <TabsContent value="quiz" className="mt-0 space-y-5">
-                  {(data.detailedSubmissions ?? []).length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Este lead não respondeu nenhum formulário.</p>
-                  ) : (
-                    data.detailedSubmissions.map((s) => (
-                      <section key={s.id} className="space-y-3">
-                        <div className="card-soft p-4">
-                          <p className="text-sm font-semibold">{s.quizName}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">Concluído em {formatDateTime(s.created_at)}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Score {s.score}{s.maxScore ? ` / ${s.maxScore}` : ""} · {s.classification ?? "—"}
-                          </p>
-                        </div>
-                        <div className="space-y-2">
-                          {s.items.map((item, i) => (
-                            <div key={i} className="rounded-lg border border-border p-3">
-                              <p className="text-xs font-medium text-muted-foreground">{item.question}</p>
-                              <p className={cn("mt-1 whitespace-pre-wrap break-words text-sm", !item.answer && "text-muted-foreground")}>
-                                {item.answer || "Não respondida"}
-                              </p>
+                <TabsContent value="quiz" className="mt-0">
+                  <div className="grid grid-cols-[1fr_220px] gap-6">
+                    <div className="space-y-4">
+                      {(data.detailedSubmissions ?? []).length === 0 ? (
+                        <p className="text-sm text-muted-foreground italic">Este lead não respondeu nenhum formulário.</p>
+                      ) : (
+                        data.detailedSubmissions.map((s) => (
+                          <div key={s.id} className="space-y-4">
+                            <div className="border-b border-border pb-2">
+                              <p className="text-sm font-bold text-primary">{s.quizName}</p>
+                              <div className="mt-1 flex items-center gap-3 text-[10px] text-muted-foreground uppercase font-semibold">
+                                <span>{formatDateTime(s.created_at)}</span>
+                                <span>Score {s.score}{s.maxScore ? `/${s.maxScore}` : ""}</span>
+                                {s.classification && <span className="text-primary">{s.classification}</span>}
+                              </div>
                             </div>
-                          ))}
-                        </div>
-                      </section>
-                    ))
-                  )}
+                            <div className="space-y-4">
+                              {s.items.map((item, i) => (
+                                <div key={i} className="space-y-1">
+                                  <p className="text-[11px] font-medium text-muted-foreground/80">{item.question}</p>
+                                  <p className={cn("text-sm font-medium leading-relaxed", !item.answer && "text-muted-foreground italic text-xs")}>
+                                    {item.answer || "Não respondida"}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="border-l border-border pl-6 space-y-4">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Atividades Recentes</p>
+                      <ol className="space-y-4">
+                        {(data.activities ?? []).slice(0, 8).map((a) => (
+                          <li key={a.id} className="relative pl-4 text-xs">
+                            <span className="absolute left-0 top-1.5 h-1.5 w-1.5 rounded-full bg-primary/40" />
+                            <p className="font-semibold text-foreground/80 leading-snug">{a.title}</p>
+                            <p className="mt-0.5 text-[10px] text-muted-foreground/60">
+                              {formatDateTime(a.created_at)}
+                            </p>
+                          </li>
+                        ))}
+                      </ol>
+                      <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground" onClick={() => toast.info("Timeline completa na aba Histórico")}>
+                        Ver todas atividades
+                      </Button>
+                    </div>
+                  </div>
                 </TabsContent>
 
                 {/* ATIVIDADES */}
