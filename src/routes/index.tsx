@@ -34,121 +34,255 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`Agora prepare a estrutura de mensagens que será utilizada pelas automações.
+        {`ETAPA 6 — VALIDAÇÃO COMPLETA DAS AÇÕES WHATSAPP
 
-IMPORTANTE:
+Agora valide completamente os recursos de WhatsApp adicionados às automações.
 
-Antes de criar uma tabela nova, verifique se o CRM já possui uma estrutura adequada de templates de mensagens.
+================================
 
-Se já existir, reutilize-a.
+TESTE 1 — TEXTO
 
-O objetivo é NÃO duplicar o sistema de mensagens que já existe no CRM.
+Criar:
 
-Precisamos separar:
+WhatsApp — Texto
 
-AUTOMAÇÃO
-↓
-ETAPA
-↓
-TEMPLATE DE MENSAGEM
-↓
-ENVIO
+Mensagem:
 
-Uma mensagem não deve ficar obrigatoriamente escrita diretamente dentro da automação.
+Olá {{nome}}, tudo bem?
 
-Queremos permitir que um mesmo template seja reutilizado por várias automações.
+Salvar.
 
-Exemplo:
+Resultado:
 
-Template:
+Node mostra:
 
-"Olá {{nome}}, tudo bem?"
+WhatsApp
 
-Pode ser utilizado em:
+Olá {{nome}}, tudo bem?
 
-Follow-up 1;
+================================
 
-Follow-up 2;
+TESTE 2 — VARIÁVEIS
 
-recuperação de leads;
-
-outras automações.
-
-A estrutura de templates deverá suportar, quando aplicável:
-
-id
-
-organization_id / workspace_id
-
-name
-
-channel
-
-message_type
-
-content
-
-media_url
-
-variables
-
-created_by
-
-created_at
-
-updated_at
-
-is_active
-
-O channel deverá permitir futuramente:
-
-whatsapp
-
-O message_type deverá permitir:
-
-text
-
-audio
-
-image
-
-video
-
-file
-
-link
-
-Não é necessário implementar todos os tipos agora, mas a estrutura precisa ser extensível.
-
-Prepare suporte para variáveis dinâmicas, como:
+Inserir:
 
 {{nome}}
-{{telefone}}
-{{empresa}}
+
 {{responsavel}}
+
 {{data_reuniao}}
+
 {{hora_reuniao}}
-{{link_reuniao}}
 
-IMPORTANTE:
+Validar:
 
-Não hardcode essas variáveis na interface.
+- inserção;
 
-A estrutura deverá permitir que o sistema tenha um catálogo de variáveis disponíveis posteriormente.
+- persistência;
 
-Também mantenha compatibilidade com a API de WhatsApp que já está conectada ao CRM.
+- preview;
 
-NÃO altere a integração atual do WhatsApp.
+- identificação das variáveis.
 
-NÃO envie nenhuma mensagem nesta etapa.
+================================
 
-NÃO implemente ainda o editor de templates.
+TESTE 3 — TEMPLATE
 
-Estamos apenas preparando a arquitetura de dados para que a etapa de WhatsApp das automações possa reutilizar mensagens de forma segura.
+Selecionar um template existente.
 
-Garanta isolamento por organização/workspace.
+Resultado:
 
-Uma empresa não pode utilizar templates pertencentes a outra empresa.`}
+Conteúdo carregado.
+
+Alterar conteúdo.
+
+Resultado:
+
+Template original não é alterado acidentalmente.
+
+================================
+
+TESTE 4 — ÁUDIO
+
+Adicionar áudio.
+
+Salvar.
+
+Recarregar.
+
+Resultado:
+
+Arquivo continua configurado.
+
+================================
+
+TESTE 5 — IMAGEM
+
+Adicionar imagem.
+
+Salvar.
+
+Recarregar.
+
+Resultado:
+
+Imagem permanece configurada.
+
+================================
+
+TESTE 6 — VÍDEO
+
+Adicionar vídeo.
+
+Salvar.
+
+Recarregar.
+
+Resultado:
+
+Vídeo permanece configurado.
+
+================================
+
+TESTE 7 — ARQUIVO
+
+Adicionar documento.
+
+Salvar.
+
+Recarregar.
+
+Resultado:
+
+Documento permanece configurado.
+
+================================
+
+TESTE 8 — NÚMERO DO RESPONSÁVEL
+
+Selecionar:
+
+"Número do responsável pelo lead"
+
+Resultado:
+
+A configuração é salva como regra.
+
+Não resolver número agora.
+
+================================
+
+TESTE 9 — NÚMERO ESPECÍFICO
+
+Selecionar um número WhatsApp existente.
+
+Salvar.
+
+Recarregar.
+
+Resultado:
+
+Número continua selecionado.
+
+================================
+
+TESTE 10 — ORGANIZAÇÃO
+
+Usuário da empresa A não deve conseguir utilizar:
+
+- template da empresa B;
+
+- arquivo da empresa B;
+
+- conexão WhatsApp da empresa B.
+
+================================
+
+TESTE 11 — DUPLICIDADE
+
+Garantir que clicar duas vezes rapidamente em salvar/adicionar não crie:
+
+- dois nodes;
+
+- dois uploads;
+
+- duas configurações.
+
+================================
+
+TESTE 12 — REGRESSÃO
+
+Verificar:
+
+- Conversas;
+
+- WhatsApp manual;
+
+- Leads;
+
+- Pipeline;
+
+- Agendamentos;
+
+- Tarefas;
+
+- Automações;
+
+- Dashboard.
+
+Nada existente pode ser quebrado.
+
+================================
+
+REGRA CRÍTICA
+
+Durante todos esses testes:
+
+NENHUMA mensagem real deve ser enviada automaticamente.
+
+Abrir o editor:
+
+NÃO envia.
+
+Salvar:
+
+NÃO envia.
+
+Editar:
+
+NÃO envia.
+
+Selecionar template:
+
+NÃO envia.
+
+Fazer upload:
+
+NÃO envia.
+
+Alterar número:
+
+NÃO envia.
+
+Somente o futuro MOTOR DE EXECUÇÃO poderá iniciar o envio.
+
+Ao finalizar, a Etapa 6 deverá deixar os nodes WhatsApp completamente configuráveis e preparados para execução real.
+
+A próxima etapa será responsável por implementar:
+
+ESPERAS
+
++
+
+CONDIÇÕES
+
++
+
+RAMIFICAÇÕES
+
++
+
+REGRAS TEMPORAIS`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
