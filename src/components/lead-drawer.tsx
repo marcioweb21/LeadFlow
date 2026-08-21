@@ -336,74 +336,139 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
 
               <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-24">
                 {/* RESUMO */}
-                <TabsContent value="resumo" className="mt-0 space-y-5">
-                  <div className="grid grid-cols-[200px_1fr] gap-8">
-                    {/* Coluna Esquerda: Contato/UTMs */}
-                    <div className="space-y-6 border-r border-border pr-6">
-                      <section className="space-y-4">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Contato</p>
-                        <div className="space-y-3">
-                          <EditableField label="Nome" value={lead.name} leadId={lead.id} field="name" icon={User} />
-                          <EditableField label="WhatsApp" value={lead.whatsapp} leadId={lead.id} field="whatsapp" icon={MessageCircle} />
-                          <EditableField label="E-mail" value={lead.email} leadId={lead.id} field="email" icon={Mail} />
-                          <EditableField label="Empresa" value={lead.company} leadId={lead.id} field="company" icon={Globe} />
-                          <EditableField label="Instagram" value={lead.instagram} leadId={lead.id} field="instagram" icon={Instagram} />
-                        </div>
+                <TabsContent value="resumo" className="mt-0">
+                  <div className="grid grid-cols-[45fr_1px_55fr] gap-0">
+                    {/* Coluna Esquerda: Contato/Informações (~45%) */}
+                    <div className="space-y-6 py-2 pr-6">
+                      <section className="space-y-5">
+                        <EditableField
+                          label="WhatsApp"
+                          value={lead.whatsapp}
+                          leadId={lead.id}
+                          field="whatsapp"
+                          icon={MessageCircle}
+                          whatsappButton={lead.whatsapp ? <WhatsappButton leadId={lead.id} size="icon" className="h-7 w-7" /> : null}
+                        />
+                        <EditableField label="E-mail" value={lead.email} leadId={lead.id} field="email" icon={Mail} />
+                        <EditableField label="Instagram" value={lead.instagram} leadId={lead.id} field="instagram" icon={Instagram} />
+                        <EditableField label="Origem" value={lead.source} leadId={lead.id} field="source" icon={Globe} />
+                        <EditableField label="Campanha" value={lead.utm_campaign} leadId={lead.id} field="utm_campaign" icon={Target} />
                       </section>
 
-                      <section className="space-y-4">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Marketing</p>
-                        <div className="space-y-2">
-                          <EditableField label="Origem" value={lead.source} leadId={lead.id} field="source" icon={Globe} />
-                          <EditableField label="Campanha" value={lead.utm_campaign} leadId={lead.id} field="utm_campaign" icon={Target} />
-                          <EditableField label="Mídia" value={lead.utm_medium} leadId={lead.id} field="utm_medium" icon={Share2} />
-                          <EditableField label="Conteúdo" value={lead.utm_content} leadId={lead.id} field="utm_content" icon={Hash} />
+                      <section className="space-y-4 pt-4 border-t border-border/50">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50">UTMs</p>
+                        <div className="grid gap-x-4 gap-y-3">
+                          <Field label="Source" value={lead.utm_source} icon={Globe} />
+                          <Field label="Medium" value={lead.utm_medium} icon={Share2} />
+                          <Field label="Campaign" value={lead.utm_campaign} icon={Target} />
+                          <Field label="Content" value={lead.utm_content} icon={Hash} />
+                          <Field label="Term" value={lead.utm_term} icon={Tag} />
                         </div>
                       </section>
                     </div>
 
-                    {/* Coluna Direita: Cards Comerciais */}
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="card-soft p-4">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Responsável</p>
-                          <div className="mt-3 flex items-center gap-2">
-                            <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
+                    {/* Separador Vertical */}
+                    <div className="w-[1px] bg-border/50" />
+
+                    {/* Coluna Direita: Cards Comerciais (~55%) */}
+                    <div className="space-y-4 py-2 pl-6">
+                      {/* Responsável */}
+                      <div className="rounded-lg border border-border/50 bg-card p-3 shadow-sm">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Responsável</p>
+                        <div className="mt-3 flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs font-semibold overflow-hidden border border-border/50">
                               {initials(data.owner?.full_name ?? data.owner?.email)}
                             </div>
-                            <p className="text-sm font-medium">{data.owner?.full_name ?? data.owner?.email ?? "Não atribuído"}</p>
+                            <p className="text-[13px] font-medium text-foreground/80 truncate max-w-[120px]">
+                              {data.owner?.full_name ?? data.owner?.email ?? "Não atribuído"}
+                            </p>
                           </div>
+                          <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" onClick={() => toast.info("Em breve: Alterar responsável")}>
+                            Alterar
+                          </Button>
                         </div>
-                        <div className="card-soft p-4">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Valor do Cliente</p>
-                          <div className="mt-3">
+                      </div>
+
+                      {/* Reunião */}
+                      <div className="rounded-lg border border-border/50 bg-card p-3 shadow-sm">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Reunião</p>
+                        {appointment ? (
+                          <div className="mt-2 space-y-1">
+                            <p className="text-[13px] font-bold text-foreground/90">{formatDateTime(appointment.starts_at)}</p>
+                            <p className="text-[11px] text-muted-foreground/70">
+                              Duração: {Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} min
+                            </p>
+                            <Button variant="link" size="sm" className="h-auto p-0 mt-1 text-[11px] text-primary" onClick={() => navigate({ to: '/agenda' })}>
+                              Ver no calendário
+                            </Button>
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-[12px] text-muted-foreground italic">Nenhuma reunião agendada</p>
+                        )}
+                      </div>
+
+                      {/* Valor do Cliente */}
+                      <div className="rounded-lg border border-border/50 bg-card p-3 shadow-sm">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Valor do Cliente</p>
+                        <div className="mt-2 flex items-center justify-between">
+                          <div className="text-lg font-bold text-foreground/90 tracking-tight">
                             <DealValueField leadId={lead.id} value={lead.deal_value} />
                           </div>
                         </div>
                       </div>
 
-                      <div className="card-soft p-4 relative">
+                      {/* Próxima Ação */}
+                      <div className="rounded-lg border border-border/50 bg-card p-3 shadow-sm relative">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Próxima Ação</p>
+                        {lead.next_action ? (
+                          <div className="mt-3 space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-[13px] font-medium text-foreground/80 leading-snug">{lead.next_action}</p>
+                              {lead.next_action_at && <PriorityBadge dueAt={lead.next_action_at} className="mt-0.5 shrink-0" />}
+                            </div>
+                            <div className="flex flex-col gap-0.5">
+                              {lead.next_action_at && (
+                                <p className="text-[11px] text-muted-foreground/70">
+                                  Data: {formatDateTime(lead.next_action_at)}
+                                </p>
+                              )}
+                              <p className="text-[11px] text-muted-foreground/70">
+                                Responsável: {data.owner?.full_name ?? "Sistema"}
+                              </p>
+                            </div>
+                            <Button variant="outline" size="sm" className="w-full h-8 text-[11px] mt-1" onClick={() => toast.info("Ação concluída")}>
+                              Marcar como concluída
+                            </Button>
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-[12px] text-muted-foreground italic">Nenhuma ação pendente</p>
+                        )}
+                      </div>
+                      
+                      {/* Seletor de Etapa (Movido para card compacto) */}
+                      <div className="rounded-lg border border-border/50 bg-card p-3 shadow-sm relative">
                         <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Etapa do Funil</p>
                         <div className="mt-3">
                           <button
                             type="button"
                             onClick={() => setStageOpen((v) => !v)}
-                            className="flex w-full items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm hover:bg-muted"
+                            className="flex w-full items-center justify-between rounded-md border border-border/50 bg-background px-3 py-1.5 text-[13px] hover:bg-muted transition-colors"
                           >
                             <div className="flex items-center gap-2">
-                              <span className={cn("h-2 w-2 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"])} />
-                              {currentStage?.name ?? "Sem etapa"}
+                              <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"])} />
+                              <span className="font-medium text-foreground/80">{currentStage?.name ?? "Sem etapa"}</span>
                             </div>
-                            <span className="text-muted-foreground">▾</span>
+                            <span className="text-muted-foreground/50 text-[10px]">▼</span>
                           </button>
                         </div>
                         {stageOpen && (
-                          <div className="absolute left-4 right-4 top-full z-10 mt-1 rounded-md border border-border bg-popover p-1 shadow-lg">
+                          <div className="absolute left-0 right-0 top-full z-20 mt-1 rounded-md border border-border bg-popover p-1 shadow-xl">
                             {stages.map((s) => (
                               <button
                                 key={s.id}
                                 onClick={() => moveMutation.mutate({ stageId: s.id })}
-                                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-muted text-left"
+                                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-[12px] hover:bg-muted text-left transition-colors"
                               >
                                 <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[s.color ?? "slate"])} />
                                 {s.name}
@@ -412,42 +477,6 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                           </div>
                         )}
                       </div>
-
-                      {appointment && (
-                        <div className="card-soft p-4 border-l-4 border-l-primary">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Reunião agendada</p>
-                          <p className="mt-2 text-sm font-semibold">{formatDateTime(appointment.starts_at)}</p>
-                          <p className="text-xs text-muted-foreground">{appointment.status} · {Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} min</p>
-                          <Button variant="link" size="sm" className="h-auto p-0 mt-2 text-xs" onClick={() => navigate({ to: '/agenda' })}>Ver no calendário</Button>
-                        </div>
-                      )}
-
-                      {lead.next_action && (
-                        <div className="card-soft p-4">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Próxima Ação</p>
-                          <div className="mt-2 flex items-center justify-between">
-                            <p className="text-sm">{lead.next_action}</p>
-                            {lead.next_action_at && <PriorityBadge dueAt={lead.next_action_at} />}
-                          </div>
-                          {lead.next_action_at && <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(lead.next_action_at)}</p>}
-                        </div>
-                      )}
-
-                      {openTasks.length > 0 && (
-                        <div className="card-soft p-4">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Tarefas Pendentes</p>
-                          <div className="mt-3 space-y-2">
-                            {openTasks.slice(0, 2).map((t) => (
-                              <div key={t.id} className="flex items-center justify-between text-xs">
-                                <span className="truncate flex-1 pr-2">{t.title}</span>
-                                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => doneMutation.mutate(t.id)}>
-                                  <Check className="h-3 w-3" />
-                                </Button>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </TabsContent>
