@@ -91,8 +91,10 @@ export function AgendaView() {
   const { data: appointments, isLoading } = useQuery({
     queryKey: ["agenda-appointments", queryRange, filters],
     queryFn: () => listAgendaAppointments({
-      ...queryRange,
-      ...filters
+      data: {
+        ...queryRange,
+        ...filters
+      }
     }),
   });
 

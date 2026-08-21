@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { startOfDay, endOfDay, startOfWeek, endOfWeek, parseISO } from "date-fns";
 
 export const listAgendaAppointments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -66,8 +65,6 @@ export const listAgendaAppointments = createServerFn({ method: "GET" })
       query = query.eq("status", data.status);
     }
 
-    // Nota: 'type' e 'pipeline' podem exigir lógica extra se forem campos de metadados ou tabelas relacionadas
-    // Por enquanto, filtros básicos baseados nas colunas existentes.
     if (data.source && data.source !== "all") {
       query = query.eq("source", data.source);
     }
