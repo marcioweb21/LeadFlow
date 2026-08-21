@@ -513,20 +513,42 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                       )}
                     </div>
 
-                    <div className="border-l border-border pl-6 space-y-4">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Atividades Recentes</p>
-                      <ol className="space-y-4">
-                        {(data.activities ?? []).slice(0, 8).map((a) => (
-                          <li key={a.id} className="relative pl-4 text-xs">
-                            <span className="absolute left-0 top-1.5 h-1.5 w-1.5 rounded-full bg-primary/40" />
-                            <p className="font-semibold text-foreground/80 leading-snug">{a.title}</p>
-                            <p className="mt-0.5 text-[10px] text-muted-foreground/60">
-                              {formatDateTime(a.created_at)}
-                            </p>
-                          </li>
+                    <div className="border-l border-border pl-6 space-y-5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Atividades Recentes</p>
+                      </div>
+                      
+                      <div className="relative space-y-6 before:absolute before:inset-y-0 before:left-[3px] before:w-[1px] before:bg-border/50">
+                        {(data.activities ?? []).slice(0, 5).map((a) => (
+                          <div key={a.id} className="relative pl-6">
+                            <span className="absolute left-0 top-1 h-[7px] w-[7px] rounded-full bg-primary ring-[3px] ring-background" />
+                            <div className="space-y-0.5">
+                              <p className="text-[12px] font-semibold text-foreground/90 leading-tight">{a.title}</p>
+                              {a.description && (
+                                <p className="text-[11px] text-muted-foreground/70 line-clamp-2 leading-relaxed">
+                                  {a.description}
+                                </p>
+                              )}
+                              <div className="flex items-center gap-2 mt-1">
+                                <p className="text-[10px] text-muted-foreground/50 font-medium">
+                                  {formatDateTime(a.created_at)}
+                                </p>
+                                <span className="text-[10px] text-muted-foreground/30">•</span>
+                                <p className="text-[10px] text-muted-foreground/50 font-medium">
+                                  {a.type === 'system' ? 'Sistema' : (data.owner?.full_name ?? 'Usuário')}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
                         ))}
-                      </ol>
-                      <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground" onClick={() => toast.info("Timeline completa na aba Histórico")}>
+                      </div>
+
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full text-[10px] h-7 font-semibold text-muted-foreground hover:text-primary transition-colors" 
+                        onClick={() => toast.info("Timeline completa na aba Histórico")}
+                      >
                         Ver todas atividades
                       </Button>
                     </div>
@@ -618,19 +640,47 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
             </Tabs>
 
             {/* Footer Fixo */}
-            <div className="mt-auto flex shrink-0 flex-wrap items-center gap-2 border-t border-border bg-card p-4">
-              <WhatsappButton leadId={lead.id} className="flex-1" />
-              <Button variant="outline" size="sm" className="flex-1" asChild>
-                <a href={`tel:${lead.whatsapp || ""}`}><Phone className="mr-2 h-4 w-4" /> Ligar</a>
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setTaskOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" /> Tarefa
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => navigate({ to: "/agenda" })}>
-                <Calendar className="mr-2 h-4 w-4" /> Agenda
-              </Button>
-              <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={handleDisqualify}>
-                <Ban className="mr-2 h-4 w-4" /> Desqualificar
+            <div className="mt-auto flex shrink-0 items-center justify-between gap-2 border-t border-border/50 bg-background p-4 shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
+              <div className="flex flex-1 items-center gap-2">
+                <WhatsappButton 
+                  leadId={lead.id} 
+                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold" 
+                  showText
+                  iconOnly={false}
+                />
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold" 
+                  asChild
+                >
+                  <a href={`tel:${lead.whatsapp || ""}`}><Phone className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" /> Ligar</a>
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold"
+                  onClick={() => setTaskOpen(true)}
+                >
+                  <Plus className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" /> Tarefa
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold"
+                  onClick={() => navigate({ to: "/agenda" })}
+                >
+                  <Calendar className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" /> Agenda
+                </Button>
+              </div>
+              
+              <Button 
+                variant="destructive" 
+                size="sm" 
+                className="h-9 px-4 shadow-sm text-xs font-semibold bg-red-600 hover:bg-red-700"
+                onClick={handleDisqualify}
+              >
+                <Ban className="mr-2 h-3.5 w-3.5" /> Desqualificar
               </Button>
             </div>
           </>
