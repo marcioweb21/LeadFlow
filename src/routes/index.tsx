@@ -34,133 +34,209 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 7 — ESPERA TEMPORAL AVANÇADA
+        {`ETAPA 7 — SISTEMA DE CONDIÇÕES
 
-Agora implemente as opções avançadas do node Aguardar.
+Agora implemente completamente o node:
 
-Além de:
+CONDIÇÃO
 
-"Aguardar X minutos"
+Esse node será responsável por decidir qual caminho o lead deverá seguir.
 
-o usuário deverá poder escolher:
+Estrutura:
 
-"Até um horário"
+ENTRADA
+
+↓
+
+CONDIÇÃO
+
+↙       ↘
+
+SIM      NÃO
+
+================================
+
+CAMPOS
+
+O usuário deverá escolher:
+
+Campo
+
+Operador
+
+Valor
+
+================================
+
+CAMPOS DISPONÍVEIS
+
+Preparar suporte para:
+
+LEAD
+
+- nome
+
+- telefone
+
+- email
+
+- cidade
+
+- empresa
+
+- score
+
+PIPELINE
+
+- pipeline
+
+- etapa
+
+WHATSAPP
+
+- última mensagem
+
+- última mensagem recebida
+
+- última mensagem enviada
+
+- respondeu
+
+- conversa aberta
+
+AGENDAMENTO
+
+- possui agendamento
+
+- data do agendamento
+
+- horário
+
+- status do agendamento
+
+TAGS
+
+- possui tag
+
+SISTEMA
+
+- responsável
+
+- origem
+
+- campanha
+
+- UTM
+
+================================
+
+OPERADORES
+
+Para texto:
+
+- é igual a
+
+- não é igual a
+
+- contém
+
+- não contém
+
+- começa com
+
+- termina com
+
+- está preenchido
+
+- não está preenchido
+
+Para números:
+
+- igual a
+
+- diferente de
+
+- maior que
+
+- maior ou igual
+
+- menor que
+
+- menor ou igual
+
+Para booleanos:
+
+- é verdadeiro
+
+- é falso
+
+================================
+
+EXEMPLOS
+
+Score:
+
+maior que 70
+
+Resultado:
+
+SIM → lead qualificado
+
+NÃO → follow-up
+
+Outro:
+
+Etapa = "Reunião marcada"
+
+SIM → confirmação
+
+NÃO → continuar follow-up
+
+Outro:
+
+Lead respondeu = verdadeiro
+
+SIM → encerrar
+
+NÃO → próxima mensagem
+
+================================
+
+IMPORTANTE
+
+Não deixar o usuário escrever livremente o nome dos campos.
+
+Os campos devem vir de uma estrutura controlada.
+
+Não permitir operadores incompatíveis com o tipo do campo.
+
+Exemplo:
+
+Não permitir:
+
+Score contém "abc"
+
+================================
+
+PREVIEW
+
+Mostrar resumo:
+
+"Se Score for maior que 70"
 
 ou:
 
-"Até uma data"
+"Se Lead respondeu"
 
 ================================
-OPÇÃO 1 — ATÉ HORÁRIO
 
-Exemplo:
+CONFIGURAÇÃO
 
-"Aguardar até 08:00."
+Salvar tudo na configuração do automation_step.
 
-Configuração:
+Não executar ainda.
 
-wait_type = until_time
-
-time = 08:00
-
-timezone = timezone da organização
-
-Exemplo prático:
-
-Lead responde às 22:00.
-
-Automação:
-
-Aguardar até 08:00.
-
-A mensagem NÃO deve ser enviada às 22:00.
-
-Ela deverá ficar pendente até o próximo horário válido.
-
-================================
-OPÇÃO 2 — ATÉ DATA
-
-Exemplo:
-
-"Aguardar até 25/08/2026 às 09:00."
-
-Configuração:
-
-date
-
-time
-
-timezone
-
-================================
-OPÇÃO 3 — HORÁRIO COMERCIAL
-
-Adicionar futuramente suporte para:
-
-"Executar somente dentro do horário permitido."
-
-Exemplo:
-
-Segunda a sexta
-
-08:00 → 18:00
-
-Se uma mensagem estiver programada para 22:00:
-
-ela deverá aguardar até o próximo horário permitido.
-
-================================
-TIMEZONE
-
-Utilizar o timezone configurado pela organização.
-
-Não usar timezone fixo no código.
-
-Se o CRM estiver configurado para:
-
-America/Sao_Paulo
-
-utilizar esse timezone.
-
-================================
-INTERFACE
-
-Mostrar visualmente:
-
-Aguardar:
-
-○ Por duração
-○ Até horário
-○ Até data/hora
-○ Até evento
-
-Quando selecionar "Até horário":
-
-mostrar:
-
-Horário:
-[08:00]
-
-Quando selecionar "Até data/hora":
-
-mostrar:
-
-Data:
-[25/08/2026]
-
-Horário:
-[09:00]
-
-================================
-IMPORTANTE
-
-Essas configurações devem ser persistentes.
-
-Não utilizar timer do navegador.
-
-Não iniciar execução real.
-
-O motor futuro deverá interpretar essas configurações.' (on element 'body' at '/src/routes/index.tsx:1')`}
+Não avaliar condições no frontend como se fossem execução real.' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
