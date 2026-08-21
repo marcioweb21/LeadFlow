@@ -34,209 +34,207 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 7 — SISTEMA DE CONDIÇÕES
+        {`ETAPA 7 — MÚLTIPLAS CONDIÇÕES
 
-Agora implemente completamente o node:
+Agora evolua o node de condição para permitir múltiplas regras.
 
-CONDIÇÃO
+Isso será necessário para criar regras comerciais mais inteligentes.
 
-Esse node será responsável por decidir qual caminho o lead deverá seguir.
+Exemplo:
 
-Estrutura:
+Score > 70
 
-ENTRADA
+E
 
-↓
+Orçamento >= 1500
 
-CONDIÇÃO
+E
 
-↙       ↘
-
-SIM      NÃO
-
-================================
-
-CAMPOS
-
-O usuário deverá escolher:
-
-Campo
-
-Operador
-
-Valor
-
-================================
-
-CAMPOS DISPONÍVEIS
-
-Preparar suporte para:
-
-LEAD
-
-- nome
-
-- telefone
-
-- email
-
-- cidade
-
-- empresa
-
-- score
-
-PIPELINE
-
-- pipeline
-
-- etapa
-
-WHATSAPP
-
-- última mensagem
-
-- última mensagem recebida
-
-- última mensagem enviada
-
-- respondeu
-
-- conversa aberta
-
-AGENDAMENTO
-
-- possui agendamento
-
-- data do agendamento
-
-- horário
-
-- status do agendamento
-
-TAGS
-
-- possui tag
-
-SISTEMA
-
-- responsável
-
-- origem
-
-- campanha
-
-- UTM
-
-================================
-
-OPERADORES
-
-Para texto:
-
-- é igual a
-
-- não é igual a
-
-- contém
-
-- não contém
-
-- começa com
-
-- termina com
-
-- está preenchido
-
-- não está preenchido
-
-Para números:
-
-- igual a
-
-- diferente de
-
-- maior que
-
-- maior ou igual
-
-- menor que
-
-- menor ou igual
-
-Para booleanos:
-
-- é verdadeiro
-
-- é falso
-
-================================
-
-EXEMPLOS
-
-Score:
-
-maior que 70
+Lead respondeu = SIM
 
 Resultado:
 
-SIM → lead qualificado
+Lead realmente qualificado.
 
-NÃO → follow-up
+================================
 
-Outro:
+INTERFACE
 
-Etapa = "Reunião marcada"
+Dentro do node Condição:
 
-SIM → confirmação
+"Regras"
 
-NÃO → continuar follow-up
+Regra 1
 
-Outro:
+[Campo]
 
-Lead respondeu = verdadeiro
+[Operador]
 
-SIM → encerrar
+[Valor]
 
-NÃO → próxima mensagem
+Botão:
+
+"+ Adicionar regra"
+
+Ao adicionar:
+
+Regra 2
+
+================================
+
+OPERADORES DE GRUPO
+
+Mostrar:
+
+Todas as condições
+
+OU
+
+Qualquer condição
+
+Visualmente:
+
+"Todas devem ser verdadeiras"
+
+ou:
+
+"Qualquer uma pode ser verdadeira"
+
+================================
+
+EXEMPLO AND
+
+TODAS:
+
+Score > 70
+
+AND
+
+Orçamento >= 1500
+
+AND
+
+Tem WhatsApp = SIM
+
+Resultado:
+
+SIM somente quando todas forem verdadeiras.
+
+================================
+
+EXEMPLO OR
+
+QUALQUER:
+
+Lead pediu reunião
+
+OR
+
+Lead possui score > 90
+
+Resultado:
+
+SIM se qualquer condição for verdadeira.
+
+================================
+
+RESUMO
+
+Mostrar uma representação legível:
+
+Se:
+
+Score > 70
+
+E:
+
+Orçamento >= R$ 1.500
+
+E:
+
+WhatsApp = preenchido
+
+Então:
+
+SIM
+
+================================
+
+EDIÇÃO
+
+Permitir:
+
+- adicionar;
+
+- remover;
+
+- duplicar;
+
+- reordenar regras.
+
+================================
+
+VALIDAÇÃO
+
+Não permitir salvar uma regra incompleta.
+
+Exemplo:
+
+Score
+
+> 
+
+[sem valor]
+
+deve ser inválido quando o operador exigir valor.
+
+Para:
+
+"está preenchido"
+
+não exigir valor.
 
 ================================
 
 IMPORTANTE
 
-Não deixar o usuário escrever livremente o nome dos campos.
+Preparar a estrutura para suportar condições complexas no futuro.
 
-Os campos devem vir de uma estrutura controlada.
+Não criar um parser inseguro de strings.
 
-Não permitir operadores incompatíveis com o tipo do campo.
+Representar as condições como dados estruturados.
 
-Exemplo:
+Exemplo conceitual:
 
-Não permitir:
+{
 
-Score contém "abc"
+  "logic": "AND",
 
-================================
+  "rules": [
 
-PREVIEW
+    {
 
-Mostrar resumo:
+      "field": "score",
 
-"Se Score for maior que 70"
+      "operator": "greater_than",
 
-ou:
+      "value": 70
 
-"Se Lead respondeu"
+    },
 
-================================
+    {
 
-CONFIGURAÇÃO
+      "field": "budget",
 
-Salvar tudo na configuração do automation_step.
+      "operator": "greater_or_equal",
 
-Não executar ainda.
+      "value": 1500
 
-Não avaliar condições no frontend como se fossem execução real.' (on element 'body' at '/src/routes/index.tsx:1')`}
+    }
+
+  ]
+
+}' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
