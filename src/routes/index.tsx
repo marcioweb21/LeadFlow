@@ -34,221 +34,149 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 6
+        {`Agora vamos finalizar as ações do sidebar.
 
-Integração final, segurança e validação
+Não recrie componentes ou integrações existentes.
 
-Esta é a etapa final da implementação da Agenda Comercial.
+Utilize as funções, hooks, mutations e componentes já existentes no CRM.
 
-Não adicionar novas funcionalidades desnecessárias. Revisar e integrar tudo que foi implementado nas etapas anteriores.
+FOOTER FIXO
 
-1. REGRA DE OURO
+O footer deve permanecer fixo na parte inferior do sidebar mesmo durante o scroll.
 
-A Agenda deve funcionar como uma:
+Seguir o print.
 
-CENTRAL DE COMANDO DO SDR
+Criar os botões:
 
-O SDR não deve precisar:
+Enviar WhatsApp
 
-ir no funil
-→ procurar lead
-→ abrir lead
-→ procurar reunião
-→ descobrir horário
-→ voltar
-→ procurar outro lead
+Ao clicar:
 
-O fluxo deve ser:
+abrir a conversa correta do lead;
 
-Agenda → reunião → lead → ação.
+utilizar o número correto;
 
-Tudo deve estar conectado.
+utilizar a integração WhatsApp já existente;
 
-2. FLUXO PRINCIPAL
+não criar conversa duplicada.
 
-Validar:
+Ligar
 
-Dashboard
-↓
-Agenda de hoje
-↓
-Ver agenda
-↓
-Agenda semanal
-↓
-Selecionar reunião
-↓
-Drawer da reunião
-↓
-Confirmar / entrar em contato / reagendar / abrir lead
-↓
-Drawer completo do lead
-↓
-Operar lead
-↓
-Voltar para Agenda mantendo o contexto
+Utilizar o telefone do lead.
 
-3. ISOLAMENTO DE WORKSPACE
+Se o sistema já possui componente de ligação, utilizar o existente.
 
-Garantir que:
+Criar tarefa
 
-usuários só visualizem dados do próprio workspace
+Abrir o formulário/modal de criação de tarefa já existente.
 
-reuniões sejam isoladas por workspace
+A tarefa deve ser automaticamente vinculada ao lead atual.
 
-leads sejam isolados por workspace
+Agendar reunião
 
-tarefas sejam isoladas por workspace
+Abrir o fluxo de agendamento já existente.
 
-calendários sejam isolados por workspace
+A reunião deve ficar vinculada ao lead.
 
-responsáveis sejam isolados por workspace
+Não criar um novo calendário.
 
-Nunca permitir vazamento de dados entre workspaces.
+Desqualificar
 
-4. NÃO QUEBRAR FUNCIONALIDADES
+Botão vermelho semelhante ao print.
 
-Não modificar o funcionamento atual de:
+Ao clicar:
 
-CRM
+utilizar o fluxo de desqualificação já existente;
 
-Leads
+se existirem motivos de desqualificação, mostrar os motivos;
 
-Funis
+atualizar status;
 
-Formulários
+atualizar Kanban;
 
-Quiz
+registrar histórico;
 
-Respostas
+executar automações existentes.
 
-Pixel
+Não duplicar a lógica de status.
 
-Conversion API
+HEADER
 
-Automações
+Garantir também que os botões do header funcionem:
 
-WhatsApp
+Editar;
 
-Workspaces
+Expandir;
 
-Usuários
+Menu;
 
-Permissões
+Fechar.
 
-A Agenda deve ser integrada à arquitetura existente.
+O botão Editar deve utilizar a edição existente do lead.
 
-5. DADOS
+Expandir deve permitir visualizar o lead em uma área maior, mantendo os dados.
+
+Menu deve utilizar ações existentes ou preparar estrutura para ações adicionais.
+
+Fechar deve fechar o sidebar sem recarregar a página.
+
+COMPORTAMENTO APÓS AÇÕES
+
+Depois de qualquer ação:
+
+atualizar os dados do sidebar;
+
+atualizar o Kanban quando necessário;
+
+não recarregar a aplicação inteira;
+
+não perder o lead selecionado;
+
+não gerar dados duplicados;
+
+atualizar o histórico.
+
+IMPORTANTE
 
 Não criar:
 
-leads fictícios
+nova integração WhatsApp;
 
-reuniões fictícias
+novo calendário;
 
-tarefas fictícias
+nova tabela de leads;
 
-calendários paralelos
+nova tabela de usuários;
 
-registros duplicados
+nova pipeline;
 
-Utilizar somente os dados reais existentes.
+nova lógica de score;
 
-6. SINCRONIZAÇÃO
+nova lógica de status.
 
-Toda alteração de reunião deve refletir imediatamente nos componentes relacionados.
+Tudo deve reutilizar a arquitetura atual.
+
+TESTES
 
 Testar:
 
-Agendamento
+WhatsApp;
 
-Criar reunião → aparece na Agenda.
+ligação;
 
-Reagendamento
+criação de tarefa;
 
-Alterar horário → horário antigo libera imediatamente e novo horário fica ocupado.
+agendamento;
 
-Responsável
+desqualificação;
 
-Alterar responsável → atualizar reunião, lead, tarefas e calendário conforme configuração.
+edição;
 
-Confirmação
+fechamento;
 
-Confirmar reunião → atualizar status e timeline.
+expansão.
 
-No-show
-
-Marcar no-show → atualizar reunião, lead, timeline e próxima ação.
-
-Realizada
-
-Marcar realizada → registrar resultado e atualizar indicadores.
-
-Cancelamento
-
-Cancelar → retirar da disponibilidade e atualizar dados relacionados.
-
-7. PERFORMANCE
-
-A Agenda deve priorizar:
-
-carregamento rápido
-
-poucos cliques
-
-atualização em tempo real
-
-interface limpa
-
-operação simples
-
-Não criar uma interface excessivamente complexa.
-
-8. TESTE FINAL
-
-Antes de finalizar, testar:
-
-Abrir Agenda.
-
-Visualizar semana.
-
-Filtrar por responsável.
-
-Filtrar por status.
-
-Abrir reunião.
-
-Abrir lead.
-
-Voltar para reunião.
-
-Reagendar.
-
-Confirmar reunião.
-
-Marcar no-show.
-
-Reagendar no-show.
-
-Marcar reunião como realizada.
-
-Alterar responsável.
-
-Arrastar reunião para outro horário.
-
-Verificar liberação do horário anterior.
-
-Verificar atualização das tarefas.
-
-Verificar atualização do Dashboard.
-
-Verificar timeline.
-
-Verificar isolamento entre workspaces.
-
-Confirmar que nenhuma funcionalidade existente foi quebrada.
-
-O resultado final deve ser uma Agenda Comercial integrada ao Veazzy, funcionando como agenda + central de tarefas + acompanhamento de reuniões + acesso rápido ao lead.`}
+Confirmar que todas as ações funcionam sem quebrar a Pipeline.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
