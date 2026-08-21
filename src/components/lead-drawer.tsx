@@ -527,26 +527,22 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                           <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(n.created_at)}</p>
                         </div>
                       ))}
+                    <div className="mt-8 space-y-4 border-l border-border pl-4">
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Linha do Tempo</p>
+                      {(data.activities ?? []).map((a) => (
+                        <div key={a.id} className="relative text-sm">
+                          <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-primary" />
+                          <p className="font-medium">{a.title}</p>
+                          {a.description && a.type === "note" && (
+                            <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-muted-foreground">{a.description}</p>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            {formatDateTime(a.created_at)} · {relativeTime(a.created_at)}
+                          </p>
+                        </div>
+                      ))}
                     </div>
                   </section>
-                </TabsContent>
-
-                {/* HISTÓRICO */}
-                <TabsContent value="historico" className="mt-0">
-                  <ol className="space-y-4 border-l border-border pl-4">
-                    {(data.activities ?? []).map((a) => (
-                      <li key={a.id} className="relative text-sm">
-                        <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-primary" />
-                        <p className="font-medium">{a.title}</p>
-                        {a.description && a.type === "note" && (
-                          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-muted-foreground">{a.description}</p>
-                        )}
-                        <p className="text-xs text-muted-foreground">
-                          {formatDateTime(a.created_at)} · {relativeTime(a.created_at)}
-                        </p>
-                      </li>
-                    ))}
-                  </ol>
                 </TabsContent>
 
                 {/* MARKETING */}
