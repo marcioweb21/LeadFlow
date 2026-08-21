@@ -852,10 +852,10 @@ function ReschedulePopover({
   const { data: workspace } = useQuery(workspaceQuery);
   const getSlots = useServerFn(getAvailableSlots);
 
-  const { data: slots, isLoading: isLoadingSlots } = useQuery({
+  const { data: slotsData, isLoading: isLoadingSlots } = useQuery({
     queryKey: ["available-slots", appointment.calendar_id, date, appointment.id],
-    queryFn: () => {
-      if (!date) return [];
+    queryFn: async () => {
+      if (!date) return { status: "unavailable", slots: [] };
       return getSlots({
         data: {
           calendarId: appointment.calendar_id,
@@ -872,8 +872,8 @@ function ReschedulePopover({
 
     const [hours, minutes] = selectedSlot.split(":").map(Number);
     const newStartsAt = set(date, { 
-      hours, 
-      minutes, 
+      hours: hours || 0, 
+      minutes: minutes || 0, 
       seconds: 0, 
       milliseconds: 0 
     });
