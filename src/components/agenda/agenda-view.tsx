@@ -881,8 +881,8 @@ function ReschedulePopover({
     onReschedule({
       startsAt: newStartsAt.toISOString(),
       durationMinutes: parseInt(duration),
-      ownerId: ownerId === "all" ? undefined : ownerId
-    });
+      ownerId: ownerId === "all" ? undefined : (ownerId as string)
+    } as any);
   };
 
   return (
