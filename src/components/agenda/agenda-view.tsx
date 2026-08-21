@@ -946,18 +946,18 @@ function ReschedulePopover({
             <div className="grid grid-cols-3 gap-1 max-h-32 overflow-y-auto pr-1">
               {isLoadingSlots ? (
                 <div className="col-span-3 text-[10px] text-center py-4 text-muted-foreground italic">Carregando...</div>
-              ) : (slots || []).length === 0 ? (
+              ) : (slotsData?.slots || []).length === 0 ? (
                 <div className="col-span-3 text-[10px] text-center py-4 text-muted-foreground italic">Nenhum horário</div>
               ) : (
-                (slots || []).map((slot: string) => (
+                (slotsData?.slots || []).map((slotInfo: any) => (
                   <Button
-                    key={slot}
-                    variant={selectedSlot === slot ? "default" : "outline"}
+                    key={slotInfo.time}
+                    variant={selectedSlot === slotInfo.time ? "default" : "outline"}
                     size="sm"
                     className="h-7 text-[10px] px-0"
-                    onClick={() => setSelectedSlot(slot)}
+                    onClick={() => setSelectedSlot(slotInfo.time)}
                   >
-                    {slot}
+                    {slotInfo.time}
                   </Button>
                 ))
               )}
