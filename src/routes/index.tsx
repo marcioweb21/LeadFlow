@@ -34,297 +34,227 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 8 — TESTE COMPLETO DO MOTOR DE EXECUÇÃO
+        {`ETAPA 9 — DASHBOARD GERAL DE AUTOMAÇÕES
 
-Agora valide completamente o motor de execução.
+Agora vamos criar o DASHBOARD da aba Automações.
+
+O objetivo é que o usuário consiga entender rapidamente a saúde das automações sem precisar abrir cada fluxo individualmente.
 
 IMPORTANTE:
 
-Começar pelos testes em ambiente controlado.
+Utilizar dados reais do banco.
 
-Utilizar modo de teste/sandbox quando disponível.
+NÃO criar números fictícios.
 
-Não enviar mensagens reais para leads sem autorização.
+NÃO criar métricas estáticas.
 
-================================
-
-TESTE 1 — ENTRADA
-
-Lead entra em uma etapa configurada.
-
-Resultado:
-
-Enrollment criado.
+NÃO duplicar informações já existentes em outros dashboards do CRM sem necessidade.
 
 ================================
 
-TESTE 2 — PRIMEIRO STEP
+ESTRUTURA
 
-Primeiro step:
+Na parte superior da aba Automações mostrar:
 
-WhatsApp.
+AUTOMAÇÕES
 
-Resultado:
+[ + Nova automação ]
 
-Execution criada.
+Abaixo:
 
-Step processado.
-
-Resultado registrado.
+Cards de indicadores.
 
 ================================
 
-TESTE 3 — DELAY
+CARD 1
 
-Depois do WhatsApp:
+AUTOMAÇÕES ATIVAS
 
-Aguardar 1 dia.
+Mostrar:
 
-Resultado:
-
-status = waiting
-
-resume_at configurado.
-
-Worker não fica preso.
+quantidade de automações com status active.
 
 ================================
 
-TESTE 4 — REINÍCIO
+CARD 2
 
-Criar execução waiting.
+LEADS EM AUTOMAÇÃO
 
-Reiniciar serviço.
+Mostrar:
 
-Resultado:
+quantidade de enrollments ativos.
 
-execução permanece waiting.
+Considerar:
 
-Após chegar resume_at:
+pending
 
-worker recupera execução.
+running
 
-================================
+waiting
 
-TESTE 5 — CONDIÇÃO
+Não considerar:
 
-Lead respondeu:
+completed
 
-SIM.
+exited
 
-Fluxo segue pelo caminho YES.
-
-================================
-
-TESTE 6 — NÃO
-
-Lead não respondeu.
-
-Fluxo segue pelo caminho NO.
+canceled
 
 ================================
 
-TESTE 7 — SAÍDA
+CARD 3
 
-Lead responde.
+EXECUÇÕES HOJE
 
-Regra:
+Mostrar:
 
-"Remover quando responder."
-
-Resultado:
-
-enrollment = exited
-
-Nenhuma nova mensagem do follow-up deve ser enviada.
+quantidade de executions iniciadas no dia atual.
 
 ================================
 
-TESTE 8 — DUPLICIDADE
+CARD 4
 
-Enviar mesmo evento duas vezes.
+FALHAS
 
-Resultado:
+Mostrar:
 
-somente um enrollment.
-
-================================
-
-TESTE 9 — RETRY
-
-Simular erro temporário do WhatsApp.
-
-Resultado:
-
-retry criado.
+quantidade de executions failed no período selecionado.
 
 ================================
 
-TESTE 10 — IDEMPOTÊNCIA
+CARD 5
 
-Simular:
+AGUARDANDO
 
-API recebeu mensagem.
+Mostrar:
 
-CRM não recebeu resposta.
-
-Worker executa retry.
-
-Resultado:
-
-não enviar mensagem duplicada.
+quantidade de executions atualmente waiting.
 
 ================================
 
-TESTE 11 — ERRO PERMANENTE
+PERÍODO
 
-Simular número inválido.
+Adicionar seletor:
 
-Resultado:
+Hoje
 
-não fazer retry infinito.
+7 dias
 
-Execution:
+30 dias
 
-failed.
+90 dias
 
-Erro registrado.
-
-================================
-
-TESTE 12 — CONCORRÊNCIA
-
-Executar dois workers simultaneamente para a mesma execution.
-
-Resultado:
-
-somente um consegue processar.
+O período deve afetar as métricas temporais.
 
 ================================
 
-TESTE 13 — AUTOMAÇÃO PAUSADA
+GRÁFICO 1
 
-Automação:
+"Atividade das automações"
 
-paused.
+Mostrar evolução das execuções ao longo do tempo.
 
-Evento acontece.
+Separar:
 
-Resultado:
+- concluídas;
 
-não criar nova execução automática.
+- falhas;
 
-================================
-
-TESTE 14 — AUTOMAÇÃO ARQUIVADA
-
-Automação:
-
-archived.
-
-Evento acontece.
-
-Resultado:
-
-não iniciar.
+- em execução.
 
 ================================
 
-TESTE 15 — REGRESSÃO
+GRÁFICO 2
 
-Verificar:
+"Saúde das automações"
 
-- Leads;
+Mostrar:
 
-- Pipeline;
+Sucesso
 
-- WhatsApp;
+Falha
 
-- Conversas;
+Em andamento
 
-- Agendamentos;
-
-- Tarefas;
-
-- Dashboard;
-
-- Automações.
-
-Nada existente pode ser quebrado.
+Aguardando
 
 ================================
 
-RESULTADO FINAL
+TOP AUTOMAÇÕES
 
-Ao terminar esta etapa, deverá existir um fluxo funcional:
+Mostrar lista:
 
-EVENTO
+Automação
 
-↓
+Leads
 
-ENROLLMENT
+Execuções
 
-↓
+Sucesso
 
-EXECUTION
+Falhas
 
-↓
+Exemplo:
 
-STEP
+Follow-up 1
 
-↓
+142 leads
 
-AÇÃO
+318 execuções
 
-↓
+97% sucesso
 
-CHECKPOINT
+3% falhas
 
-↓
+Os números acima são apenas exemplo visual.
 
-PRÓXIMO STEP
+NÃO inserir esses valores no sistema.
 
-↓
+================================
 
-WAIT
+ALERTAS
 
-↓
+Se houver automações com falhas recentes:
 
-WORKER
+mostrar seção:
 
-↓
+"ATENÇÃO"
 
-CONTINUAÇÃO
+Exemplo:
 
-O sistema deve sobreviver a:
+⚠ Follow-up 2 possui 8 execuções com falha.
 
-- refresh;
+Botão:
 
-- navegador fechado;
+"Ver falhas"
 
-- usuário offline;
+================================
 
-- reinício do backend;
+IMPORTANTE
 
-- retry;
+O dashboard deve ser rápido.
 
-- webhook duplicado;
+Evitar carregar todos os logs individualmente para calcular cada card no frontend.
 
-- worker duplicado.
+Utilizar queries agregadas ou estrutura de métricas adequada.
 
-IMPORTANTE:
+Não fazer N+1 queries.
 
-Não criar uma segunda arquitetura de execução se o projeto já possuir filas, jobs ou workers.
+================================
 
-Reutilizar a infraestrutura existente sempre que possível.
+ATUALIZAÇÃO
 
-A próxima etapa será:
+Preparar atualização dos dados sem precisar recarregar toda a página.
 
-ETAPA 9 — MONITORAMENTO, HISTÓRICO E VISUALIZAÇÃO DAS EXECUÇÕES.
+Se realtime já existir no CRM:
 
-Nela vamos transformar o motor em algo que você consegue acompanhar visualmente dentro do CRM:
+utilizar a infraestrutura existente.
 
-"quantos leads estão nessa automação, em qual etapa cada um está, quais mensagens foram enviadas, quais falharam e por quê."`}
+Caso contrário:
+
+utilizar refresh controlado.
+
+Não criar polling agressivo.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
