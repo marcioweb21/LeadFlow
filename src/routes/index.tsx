@@ -34,161 +34,133 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 7 — SISTEMA DE ESPERA
+        {`ETAPA 7 — ESPERA TEMPORAL AVANÇADA
 
-Agora implemente completamente o sistema de ESPERA das automações.
+Agora implemente as opções avançadas do node Aguardar.
 
-O node "Aguardar" já existe visualmente no construtor.
+Além de:
 
-Agora precisamos transformar sua configuração em uma estrutura consistente que posteriormente poderá ser executada pelo motor de automação.
+"Aguardar X minutos"
 
-IMPORTANTE:
+o usuário deverá poder escolher:
 
-Nesta etapa NÃO criar o worker definitivo.
+"Até um horário"
 
-NÃO executar delays reais ainda.
+ou:
 
-O objetivo é configurar corretamente como uma espera deverá funcionar.
-
-================================
-
-TIPOS DE ESPERA
+"Até uma data"
 
 ================================
-
-O node "Aguardar" deverá suportar:
-
-1. Duração fixa
-
-2. Até horário específico
-
-3. Até data específica
-
-4. Até evento
-
-5. Janela de horário
-
-Nesta primeira implementação, todos deverão possuir estrutura própria.
-
-================================
-
-DURAÇÃO FIXA
-
-================================
-
-Exemplos:
-
-Aguardar 5 minutos
-
-Aguardar 2 horas
-
-Aguardar 1 dia
-
-Aguardar 3 dias
-
-Configuração:
-
-amount
-
-unit
+OPÇÃO 1 — ATÉ HORÁRIO
 
 Exemplo:
 
-{
+"Aguardar até 08:00."
 
-  "type": "duration",
+Configuração:
 
-  "amount": 1,
+wait_type = until_time
 
-  "unit": "day"
+time = 08:00
 
-}
+timezone = timezone da organização
 
-Unidades:
+Exemplo prático:
 
-- segundos
+Lead responde às 22:00.
 
-- minutos
+Automação:
 
-- horas
+Aguardar até 08:00.
 
-- dias
+A mensagem NÃO deve ser enviada às 22:00.
 
-================================
-
-COMPORTAMENTO
-
-Quando o motor for implementado posteriormente:
-
-Lead chega ao node.
-
-O sistema deverá registrar:
-
-wait_started_at
-
-e calcular:
-
-resume_at
-
-O lead NÃO deve ser considerado perdido.
-
-Ele deverá permanecer associado à execução da automação.
+Ela deverá ficar pendente até o próximo horário válido.
 
 ================================
+OPÇÃO 2 — ATÉ DATA
 
+Exemplo:
+
+"Aguardar até 25/08/2026 às 09:00."
+
+Configuração:
+
+date
+
+time
+
+timezone
+
+================================
+OPÇÃO 3 — HORÁRIO COMERCIAL
+
+Adicionar futuramente suporte para:
+
+"Executar somente dentro do horário permitido."
+
+Exemplo:
+
+Segunda a sexta
+
+08:00 → 18:00
+
+Se uma mensagem estiver programada para 22:00:
+
+ela deverá aguardar até o próximo horário permitido.
+
+================================
+TIMEZONE
+
+Utilizar o timezone configurado pela organização.
+
+Não usar timezone fixo no código.
+
+Se o CRM estiver configurado para:
+
+America/Sao_Paulo
+
+utilizar esse timezone.
+
+================================
+INTERFACE
+
+Mostrar visualmente:
+
+Aguardar:
+
+○ Por duração
+○ Até horário
+○ Até data/hora
+○ Até evento
+
+Quando selecionar "Até horário":
+
+mostrar:
+
+Horário:
+[08:00]
+
+Quando selecionar "Até data/hora":
+
+mostrar:
+
+Data:
+[25/08/2026]
+
+Horário:
+[09:00]
+
+================================
 IMPORTANTE
 
-Não utilizar setTimeout no frontend.
+Essas configurações devem ser persistentes.
 
 Não utilizar timer do navegador.
 
-Não depender da aba do CRM permanecer aberta.
+Não iniciar execução real.
 
-A espera deverá ser representada como DADO PERSISTENTE para que o futuro executor consiga retomá-la.
-
-================================
-
-INTERFACE
-
-Mostrar:
-
-"Aguardar"
-
-Quantidade
-
-Unidade
-
-Preview:
-
-"Aguardar 2 dias antes de continuar."
-
-================================
-
-VALIDAÇÃO
-
-Não permitir:
-
-- valor zero;
-
-- valor negativo;
-
-- unidade inválida.
-
-Permitir valores inteiros.
-
-Se futuramente houver necessidade de segundos, suportar.
-
-================================
-
-REGRA IMPORTANTE
-
-Uma espera NÃO significa enviar mensagem.
-
-Ela apenas pausa o caminho da execução.
-
-Salvar a configuração no automation_step.
-
-Não executar nada agora.' (on element 'body' at '/src/routes/index.tsx:1')`}
+O motor futuro deverá interpretar essas configurações.' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
