@@ -34,155 +34,177 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 6 — ARQUITETURA DAS AÇÕES WHATSAPP
+        {`ETAPA 6 — WHATSAPP TEXTO E VARIÁVEIS DINÂMICAS
 
-Agora vamos implementar a estrutura completa das AÇÕES DE WHATSAPP dentro do construtor visual de automações.
+Agora implemente completamente o node:
+
+WhatsApp — Texto
+
+Esse será o principal tipo de mensagem das automações.
+
+================================
+
+EDITOR
+
+================================
+
+Quando o usuário selecionar o node WhatsApp — Texto, abrir o painel lateral.
+
+Mostrar:
+
+"Enviar mensagem pelo WhatsApp"
+
+Campo:
+
+Mensagem
+
+Textarea grande.
+
+Exemplo:
+
+Olá {{nome}}, tudo bem?
+
+Vi que você demonstrou interesse em nossa solução.
+
+Podemos conversar?
+
+================================
+
+VARIÁVEIS
+
+================================
+
+Adicionar botão:
+
+"+ Inserir variável"
+
+Ao clicar, mostrar catálogo de variáveis.
+
+Categorias:
+
+LEAD
+
+- {{nome}}
+
+- {{telefone}}
+
+- {{email}}
+
+- {{empresa}}
+
+- {{cidade}}
+
+COMERCIAL
+
+- {{responsavel}}
+
+- {{pipeline}}
+
+- {{etapa}}
+
+- {{score}}
+
+AGENDAMENTO
+
+- {{data_reuniao}}
+
+- {{hora_reuniao}}
+
+- {{link_reuniao}}
+
+SISTEMA
+
+- {{data_atual}}
+
+- {{hora_atual}}
 
 IMPORTANTE:
 
-O CRM já possui WhatsApp conectado via API.
+Não inserir valores fixos no banco.
 
-NÃO recrie a integração.
+A mensagem deve armazenar os placeholders.
 
-NÃO substitua a API existente.
+Exemplo:
 
-NÃO altere o sistema atual de conversas.
+"Olá {{nome}}"
 
-NÃO altere o envio manual de mensagens.
+Somente durante a execução futura o sistema deverá transformar:
 
-As automações deverão utilizar a mesma infraestrutura de WhatsApp já existente.
+{{nome}}
 
-A estrutura deverá ser:
+em:
 
-AUTOMAÇÃO
-
-↓
-
-ETAPA
-
-↓
-
-AÇÃO WHATSAPP
-
-↓
-
-CONFIGURAÇÃO
-
-↓
-
-EXECUÇÃO FUTURA
-
-↓
-
-API WHATSAPP
-
-Nesta etapa vamos configurar as ações.
-
-O envio automático real será ativado posteriormente pelo motor de execução.
+"João"
 
 ================================
 
-TIPOS DE AÇÃO
+PREVIEW
 
 ================================
 
-Preparar os seguintes tipos:
+Mostrar uma prévia visual:
 
-whatsapp_message
+"Prévia da mensagem"
 
-whatsapp_audio
+Exemplo:
 
-whatsapp_image
+Olá João, tudo bem?
 
-whatsapp_video
+Use dados de exemplo somente para preview.
 
-whatsapp_file
-
-Cada tipo deverá possuir sua própria configuração.
-
-A configuração deve ficar armazenada na configuration da automation_step ou estrutura equivalente criada anteriormente.
+Deixar claramente separado do conteúdo real.
 
 ================================
 
-ESTRUTURA COMUM
+VALIDAÇÃO
 
 ================================
 
-Toda ação WhatsApp deverá poder armazenar:
+Impedir salvar uma mensagem completamente vazia.
 
-- tipo da mensagem;
+Permitir emojis.
 
-- número/origem do envio;
+Permitir quebras de linha.
 
-- destinatário;
+Preservar formatação básica de texto.
 
-- conteúdo;
+Não modificar automaticamente o conteúdo digitado.
 
-- template;
+Não remover variáveis válidas.
 
-- mídia;
+Caso exista uma variável inválida:
 
-- variáveis;
+mostrar aviso.
 
-- configurações adicionais.
+Exemplo:
 
-O destinatário deverá ser derivado do lead da execução.
+"Variável não reconhecida: {{nome_cliente}}"
 
-Não permitir que o usuário digite manualmente o telefone do lead como configuração padrão da automação.
-
-O sistema deverá utilizar o telefone associado ao lead.
+Não bloquear necessariamente o rascunho, mas impedir ativação se a variável for realmente inválida.
 
 ================================
 
-PREPARAÇÃO PARA EXECUÇÃO
+CONTADOR
 
 ================================
 
-Cada ação deverá possuir informações suficientes para que futuramente o motor saiba:
+Mostrar contador de caracteres.
 
-"Qual número deve enviar?"
-
-"Para qual lead?"
-
-"Qual conteúdo deve enviar?"
-
-"Qual tipo de mídia?"
-
-"Qual template?"
-
-"Quais variáveis precisam ser substituídas?"
-
-Ainda NÃO executar o envio automaticamente.
-
-Não chamar a API durante o carregamento ou edição do fluxo.
-
-A API só deverá ser chamada posteriormente pelo executor.
+Não impor um limite artificial menor que o suportado pela API.
 
 ================================
 
 IMPORTANTE
 
-================================
+Salvar a configuração na automation_step.
 
-Nenhuma alteração administrativa no CRM deve enviar uma mensagem.
+Não enviar mensagem.
 
-Editar uma automação:
+Não chamar API.
 
-NÃO envia mensagem.
+Não criar execução.
 
-Salvar uma automação:
-
-NÃO envia mensagem.
-
-Abrir uma automação:
-
-NÃO envia mensagem.
-
-Mover um node:
-
-NÃO envia mensagem.
-
-Somente o futuro motor de execução poderá chamar a API de envio.`}
+Apenas salvar a configuração do node.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
