@@ -363,10 +363,10 @@ function MeetingDrawer({
     enabled: !!appointmentId,
   });
 
-  const appointment = useMemo(() => 
-    appointments?.find((a: any) => a.id === appointmentId),
-    [appointments, appointmentId]
-  );
+  const appointment = useMemo(() => {
+    const list = Array.isArray(appointments) ? appointments : [];
+    return list.find((a: any) => a.id === appointmentId);
+  }, [appointments, appointmentId]);
 
   const statusMutation = useMutation({
     mutationFn: (status: "confirmed" | "completed" | "no_show" | "cancelled" | "scheduled") =>
