@@ -34,145 +34,169 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`Quero alterar a estrutura de rolagem do sistema para separar completamente o Sidebar da área principal de conteúdo.
+        {`Quero atualizar o popup/sidebar de detalhes do lead da Pipeline Inteligente.
 
-Objetivo
+Use o print anexado como referência visual principal. O resultado deve ficar o mais fiel possível ao layout apresentado.
 
-Quero que o Sidebar e a tela principal tenham rolagens independentes.
+Nesta primeira etapa, NÃO implemente todas as funcionalidades internas. Quero primeiro construir corretamente a estrutura visual e o comportamento base do sidebar.
 
-O Sidebar deve ter sua própria rolagem vertical.
+OBJETIVO
 
-A área de conteúdo ao lado deve ter sua própria rolagem vertical.
+Ao clicar em um lead no Kanban da Pipeline, abrir um sidebar lateral pela direita.
 
-O body/janela principal não deve criar uma terceira rolagem.
+O sidebar deve:
 
-O Sidebar deve permanecer fixo na lateral enquanto o usuário navega pelo conteúdo.
+abrir sobre a Pipeline atual;
 
-A área principal deve continuar ocupando todo o espaço disponível ao lado do Sidebar.
+ocupar aproximadamente 40% da largura da tela no desktop;
 
-Comportamento esperado
+possuir overlay escuro/translúcido sobre a Pipeline;
+
+manter a Pipeline visível ao fundo;
+
+entrar com uma animação suave pela direita;
+
+possuir botão de fechar;
+
+não navegar para outra página;
+
+não recarregar a página;
+
+não alterar a largura das colunas da Pipeline.
+
+ESTRUTURA
+
+Criar três áreas principais:
+
+Header fixo
+
+Conteúdo central com scroll independente
+
+Footer fixo com ações
 
 Estrutura:
 
-┌──────────────────┬────────────────────────────────────────────┐
-│                  │                                            │
-│     SIDEBAR      │             ÁREA PRINCIPAL                │
-│                  │                                            │
-│   ↕ rolagem      │             ↕ rolagem                     │
-│   independente   │             independente                  │
-│                  │                                            │
-│                  │                                            │
-└──────────────────┴────────────────────────────────────────────┘
+HEADER
+↓
+CONTEÚDO SCROLLÁVEL
+↓
+FOOTER FIXO
 
+HEADER
 
+Criar header semelhante ao print.
 
-Quando eu rolar o mouse sobre o Sidebar:
+Mostrar:
 
-Apenas o Sidebar deve rolar.
+nome do lead;
 
-A área principal não deve se mover.
+badge de status;
 
-Quando eu rolar o mouse sobre a área principal:
+score;
 
-Apenas a área principal deve rolar.
+origem;
 
-O Sidebar não deve se mover.
+campanha;
 
-Requisitos técnicos
+data de criação.
 
-Ajuste a arquitetura de layout para utilizar uma estrutura semelhante a:
+No canto direito:
 
-.app {
-  height: 100vh;
-  overflow: hidden;
-}
+editar;
 
-.sidebar {
-  height: 100vh;
-  overflow-y: auto;
-  flex-shrink: 0;
-}
+expandir;
 
-.main-content {
-  height: 100vh;
-  overflow-y: auto;
-  flex: 1;
-}
+menu;
 
+fechar.
 
+O header deve permanecer fixo durante o scroll.
 
-Se o projeto utilizar Tailwind, aplicar o equivalente com classes como:
+CONTEÚDO
 
-h-screen
-overflow-hidden
-overflow-y-auto
-flex
-flex-1
-shrink-0
+Criar uma área central com:
 
+overflow-y: auto
 
+Essa deve ser a única área responsável pela rolagem interna do sidebar.
 
-Importante
+O scroll do sidebar não pode movimentar a Pipeline.
 
-Não quero simplesmente aplicar position: fixed no Sidebar sem corrigir a estrutura de scroll.
+Evitar múltiplos containers com overflow.
 
-A hierarquia de layout deve garantir que:
+FOOTER
 
-O container principal ocupe exatamente 100vh.
+Criar uma barra inferior fixa.
 
-O body não tenha rolagem vertical desnecessária.
+Por enquanto, criar apenas os espaços dos botões:
 
-O Sidebar tenha overflow-y-auto.
+Enviar WhatsApp
 
-A área principal tenha overflow-y-auto.
+Ligar
 
-Os dois containers tenham altura independente.
+Criar tarefa
 
-O conteúdo da área principal não altere a altura do Sidebar.
+Agendar reunião
 
-O Sidebar não acompanhe a rolagem da área principal.
+Desqualificar
 
-Não sejam criadas barras de rolagem duplicadas ou triplas.
+Nesta etapa os botões podem utilizar as funções existentes ou placeholders visuais, caso a integração ainda não seja implementada.
 
-O comportamento atual de navegação, responsividade e componentes existentes seja preservado.
+IMPORTANTE
 
-Responsividade
+Não alterar a arquitetura existente da Pipeline.
 
-No desktop, manter:
+Não recriar o sistema de leads.
 
-Sidebar | Área Principal
+Não criar uma nova tabela.
 
+Não duplicar componentes existentes.
 
+Primeiro analise como o clique no lead já funciona e aproveite o estado existente.
 
-No mobile, preservar o comportamento atual do sistema, incluindo menu mobile/drawer caso já exista.
+O sidebar deve receber o ID do lead selecionado e carregar os dados do lead atual.
 
-Não remover funcionalidades existentes.
+RESPONSIVIDADE
 
-Header da área principal
+Desktop:
 
-Se existir um header/topbar dentro da área principal, ele deve continuar funcionando corretamente e não deve fazer com que o Sidebar seja afetado pela rolagem da página principal.
+largura aproximada de 40vw;
 
-Critério de aceitação
+largura máxima para manter boa leitura.
 
-Considere a implementação correta somente se:
+Tablet:
 
-Consigo rolar o Sidebar sem mover a área principal.
+aumentar proporcionalmente a largura.
 
-Consigo rolar a área principal sem mover o Sidebar.
+Mobile:
 
-Não existe uma terceira barra de rolagem no body.
+utilizar praticamente toda a largura;
 
-O Sidebar ocupa toda a altura disponível da tela.
+preservar header e footer.
 
-A área principal ocupa todo o espaço restante.
+CRITÉRIO DE ACEITE
 
-Não há overflow horizontal inesperado.
+Antes de finalizar, testar:
 
-A solução funciona nas páginas existentes do sistema.
+clicar em um lead;
 
-Nenhuma funcionalidade, rota, componente ou lógica existente deve ser removida ou quebrada.
+sidebar abrir;
 
-Antes de finalizar, teste diferentes páginas com bastante conteúdo para garantir que o comportamento de scroll independente está funcionando corretamente.`}
+fechar sidebar;
+
+abrir outro lead;
+
+rolar sidebar;
+
+confirmar que a Pipeline não rola junto;
+
+confirmar que header continua fixo;
+
+confirmar que footer continua fixo.
+
+Nesta etapa, priorize exclusivamente a estrutura, posicionamento, scroll independente e fidelidade visual ao print.
+
+Não avance para funcionalidades complexas ainda.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
