@@ -382,6 +382,7 @@ export async function rescheduleAppointment(params: {
     .update({
       starts_at: start,
       ends_at: ends,
+      owner_id: params.ownerId ?? appointment.owner_id,
       status: "rescheduled",
       rescheduled_from: previous,
       reschedule_count: (appointment.reschedule_count ?? 0) + 1,
