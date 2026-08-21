@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { X, Loader2, Check, Maximize2, MoreVertical, Phone, MessageCircle, Plus, Calendar, Ban, Edit2 } from "lucide-react";
+import { X, Loader2, Check, Maximize2, MoreVertical, Phone, MessageCircle, Plus, Calendar, Ban, Edit2, Mail, Instagram, Globe, Target, Link as LinkIcon, Tag, User, Hash } from "lucide-react";
 import { workspaceQuery } from "@/components/app-shell";
 import { PriorityBadge, formatDateTime, relativeTime } from "@/components/ui-bits";
 import { addLeadNote, completeTask, getLead, listLossReasons, moveLeadStage, updateLead, createTask } from "@/lib/crm.functions";
