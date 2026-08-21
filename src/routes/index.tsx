@@ -34,319 +34,177 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 5 — CONFIGURAÇÃO DOS NODES
+        {`ETAPA 5 — CONEXÕES ENTRE ETAPAS E RAMIFICAÇÕES
 
-Agora implemente o painel lateral de configuração de cada etapa.
+Agora implemente o sistema de CONEXÕES entre os nodes.
 
-Quando o usuário clicar em um node, o painel lateral deverá mostrar suas configurações.
-
-O painel deve ser contextual.
-
-Não mostrar configurações irrelevantes.
-
-================================
-
-GATILHO
-
-================================
-
-Mostrar:
-
-Tipo do gatilho
-
-Resumo
-
-Configuração atual
-
-Botão:
-
-"Editar gatilho"
-
-O botão deverá levar à configuração criada na Etapa 4.
-
-================================
-
-AGUARDAR
-
-================================
-
-Campos:
-
-Quantidade
-
-Unidade:
-
-- segundos
-
-- minutos
-
-- horas
-
-- dias
+O fluxo precisa representar relações entre etapas.
 
 Exemplo:
+
+Gatilho
+
+↓
 
 Aguardar
 
-[5] [minutos]
-
-Preparar também configuração futura para:
-
-"Executar somente dentro do horário permitido"
-
-Essa regra será aplicada posteriormente pelo motor.
-
-================================
-
-WHATSAPP TEXTO
-
-================================
-
-Mostrar:
-
-Número de envio
-
-Opções:
-
-- Número do responsável
-
-- Número específico
-
-Template/mensagem:
-
-Campo grande de texto.
-
-Permitir variáveis:
-
-{{nome}}
-
-{{telefone}}
-
-{{empresa}}
-
-{{responsavel}}
-
-{{data_reuniao}}
-
-{{hora_reuniao}}
-
-{{link_reuniao}}
-
-Adicionar botão:
-
-"Adicionar variável"
-
-Ainda não enviar.
-
-Adicionar contador de caracteres.
-
-================================
-
-WHATSAPP ÁUDIO
-
-================================
-
-Mostrar:
-
-Número de envio
-
-Arquivo de áudio
-
-Mensagem opcional
-
-Preparar upload utilizando a infraestrutura existente.
-
-Não implementar envio real.
-
-================================
-
-WHATSAPP IMAGEM
-
-================================
-
-Mostrar:
-
-Número de envio
-
-Imagem
-
-Legenda
-
-================================
-
-WHATSAPP VÍDEO
-
-================================
-
-Mostrar:
-
-Número de envio
-
-Vídeo
-
-Legenda
-
-================================
-
-WHATSAPP ARQUIVO
-
-================================
-
-Mostrar:
-
-Número de envio
-
-Arquivo
-
-Legenda
-
-================================
-
-CONDIÇÃO
-
-================================
-
-Mostrar:
-
-"Se..."
-
-Campo:
-
-Variável/campo
-
-Operador
-
-Valor
-
-Exemplos de operadores:
-
-- é igual a
-
-- não é igual a
-
-- contém
-
-- não contém
-
-- maior que
-
-- menor que
-
-- está preenchido
-
-- não está preenchido
-
-Preparar suporte futuro para:
-
-Lead respondeu?
-
-Score
-
-Etapa
-
-Tag
-
-Campo personalizado
-
-Agendamento
-
-Status
-
-================================
-
-ALTERAR ETAPA
-
-================================
-
-Mostrar:
-
-Pipeline
-
-Etapa
-
-================================
-
-ALTERAR RESPONSÁVEL
-
-================================
-
-Mostrar:
-
-Usuário/equipe
-
-================================
-
-TAG
-
-================================
-
-Adicionar:
-
-Tag
-
-Remover:
-
-Tag
-
-================================
-
-TAREFA
-
-================================
-
-Campos:
-
-Título
-
-Responsável
-
-Prazo
-
-================================
-
-NOTIFICAÇÃO
-
-================================
-
-Campos:
-
-Usuário
-
-Mensagem
-
-================================
-
-ENCERRAR
-
-================================
-
-Mostrar:
-
-"Esta etapa encerra a automação."
-
-IMPORTANTE:
-
-Todas as configurações devem ser persistidas na configuration da automation_step.
-
-Não espalhar configurações específicas desnecessariamente pelo frontend.
-
-Não executar ações.
-
-Não enviar WhatsApp.
-
-Ao alterar uma configuração, atualizar o node visual com um resumo.
-
-Exemplo:
-
-Aguardar 5 minutos
+↓
 
 WhatsApp
 
-"Olá {{nome}}, tudo bem?"
+↓
+
+Aguardar
+
+↓
 
 Condição
 
-"Lead respondeu?"`}
+Uma etapa deverá saber qual é sua próxima etapa.
+
+IMPORTANTE:
+
+Não depender somente de position para representar o fluxo.
+
+Position pode ser utilizada para ordenação visual, mas a relação lógica precisa estar representada de forma explícita.
+
+Prepare a arquitetura para uma estrutura equivalente a:
+
+automation_step_connections
+
+ou utilize uma estrutura existente caso ela já suporte isso.
+
+Uma conexão deverá possuir:
+
+- id;
+
+- automation_id;
+
+- source_step_id;
+
+- target_step_id;
+
+- connection_type;
+
+- position/configuração.
+
+connection_type poderá ser:
+
+- next
+
+- yes
+
+- no
+
+Para etapas normais:
+
+source
+
+↓
+
+next
+
+↓
+
+target
+
+Para condição:
+
+source
+
+↙       ↘
+
+yes     no
+
+================================
+
+CONDIÇÕES
+
+================================
+
+Uma condição deve possuir duas saídas:
+
+SIM
+
+NÃO
+
+Visualmente:
+
+           CONDIÇÃO
+
+           /      \\
+
+        SIM        NÃO
+
+         ↓          ↓
+
+      WhatsApp    Encerrar
+
+Cada saída deverá possuir seu próprio conector.
+
+Permitir conectar cada saída a uma etapa diferente.
+
+Também permitir futuramente que ambas apontem para a mesma etapa.
+
+================================
+
+RECONEXÃO
+
+================================
+
+Preparar o sistema para:
+
+Ramo SIM
+
+↓
+
+WhatsApp
+
+↓
+
+Próxima etapa
+
+Ramo NÃO
+
+↓
+
+Aguardar
+
+↓
+
+WhatsApp
+
+↓
+
+Próxima etapa
+
+================================
+
+VALIDAÇÃO
+
+================================
+
+Não permitir conexões:
+
+- entre automações diferentes;
+
+- com etapas inexistentes;
+
+- duplicadas;
+
+- apontando para si mesmas, salvo se posteriormente houver suporte explícito a loops.
+
+Nesta etapa NÃO permitir loops.
+
+Também impedir que o usuário crie uma estrutura impossível de interpretar.
+
+O canvas deverá atualizar visualmente a conexão imediatamente.
+
+Não executar o fluxo.
+
+Não enviar mensagens.
+
+Ao salvar, persistir as conexões corretamente.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
