@@ -640,19 +640,46 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
             </Tabs>
 
             {/* Footer Fixo */}
-            <div className="mt-auto flex shrink-0 flex-wrap items-center gap-2 border-t border-border bg-card p-4">
-              <WhatsappButton leadId={lead.id} className="flex-1" />
-              <Button variant="outline" size="sm" className="flex-1" asChild>
-                <a href={`tel:${lead.whatsapp || ""}`}><Phone className="mr-2 h-4 w-4" /> Ligar</a>
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setTaskOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" /> Tarefa
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => navigate({ to: "/agenda" })}>
-                <Calendar className="mr-2 h-4 w-4" /> Agenda
-              </Button>
-              <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={handleDisqualify}>
-                <Ban className="mr-2 h-4 w-4" /> Desqualificar
+            <div className="mt-auto flex shrink-0 items-center justify-between gap-2 border-t border-border/50 bg-background p-4 shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
+              <div className="flex flex-1 items-center gap-2">
+                <WhatsappButton 
+                  leadId={lead.id} 
+                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold" 
+                  showText
+                />
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold" 
+                  asChild
+                >
+                  <a href={`tel:${lead.whatsapp || ""}`}><Phone className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" /> Ligar</a>
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold"
+                  onClick={() => setTaskOpen(true)}
+                >
+                  <Plus className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" /> Tarefa
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold"
+                  onClick={() => navigate({ to: "/agenda" })}
+                >
+                  <Calendar className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" /> Agenda
+                </Button>
+              </div>
+              
+              <Button 
+                variant="destructive" 
+                size="sm" 
+                className="h-9 px-4 shadow-sm text-xs font-semibold bg-red-600 hover:bg-red-700"
+                onClick={handleDisqualify}
+              >
+                <Ban className="mr-2 h-3.5 w-3.5" /> Desqualificar
               </Button>
             </div>
           </>
