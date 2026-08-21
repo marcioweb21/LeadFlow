@@ -34,129 +34,155 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 6 — TEMPLATES DE MENSAGEM
+        {`ETAPA 6 — PREPARAÇÃO PARA ENVIO PELA API WHATSAPP
 
-Agora integre os nodes WhatsApp com o sistema de TEMPLATES criado/preparado anteriormente.
-
-O usuário deverá poder escolher entre:
-
-"Escrever mensagem"
-
-ou:
-
-"Usar template"
-
-================================
-
-USAR TEMPLATE
-
-================================
-
-Ao selecionar:
-
-"Usar template"
-
-mostrar os templates WhatsApp disponíveis para a organização/workspace atual.
-
-Exemplo:
-
-Follow-up inicial
-
-Confirmação de reunião
-
-Lembrete 24h
-
-Lembrete 1h
-
-Recuperação de lead
-
-O usuário seleciona um template.
-
-O conteúdo deverá aparecer no node.
-
-================================
-
-REUTILIZAÇÃO
-
-O mesmo template poderá ser usado em várias automações.
-
-Exemplo:
-
-Template:
-
-"Olá {{nome}}, confirmando nossa reunião de amanhã às {{hora_reuniao}}."
-
-Pode ser usado em:
-
-- Automação de confirmação;
-
-- Automação de lembrete;
-
-- Automação comercial.
-
-================================
-
-EDITAR TEMPLATE
-
-Se o usuário alterar o conteúdo diretamente no node:
-
-Não alterar automaticamente o template original.
-
-A ação deverá trabalhar com uma cópia/configuração própria ou deixar explícito que a mensagem foi personalizada.
-
-Evitar alterações acidentais em templates compartilhados.
-
-================================
-
-VARIÁVEIS
-
-O sistema deve validar as variáveis utilizadas.
-
-Exemplo:
-
-Template contém:
-
-{{nome}}
-
-{{data_reuniao}}
-
-A automação precisa saber que essas variáveis serão resolvidas durante a execução.
-
-================================
-
-PREVIEW
-
-Mostrar:
-
-"Prévia"
-
-com dados fictícios.
-
-Exemplo:
-
-Olá João!
-
-Sua reunião está confirmada para amanhã às 14:00.
+Agora conecte conceitualmente as ações WhatsApp ao serviço de WhatsApp já existente no CRM.
 
 IMPORTANTE:
 
-Deixar claro:
+NÃO recriar a integração.
 
-"Esta é apenas uma prévia."
+NÃO substituir a API.
 
-Não enviar mensagem.
+NÃO alterar o envio manual.
+
+NÃO alterar conversas.
+
+O objetivo é criar uma camada reutilizável para que o futuro motor de automação consiga chamar a mesma infraestrutura.
+
+Criar uma abstração de envio equivalente a:
+
+sendAutomationWhatsAppMessage()
+
+Essa função deverá receber futuramente informações como:
+
+- automation_id;
+
+- enrollment_id;
+
+- execution_id;
+
+- lead_id;
+
+- phone_number;
+
+- whatsapp_connection_id;
+
+- message_type;
+
+- content;
+
+- media;
+
+- variables.
+
+A função deverá:
+
+1. Validar os dados.
+
+2. Resolver o número.
+
+3. Resolver variáveis.
+
+4. Montar o payload.
+
+5. Chamar a integração WhatsApp existente.
+
+6. Retornar resultado estruturado.
+
+7. Registrar sucesso ou erro.
+
+IMPORTANTE:
+
+Nesta etapa NÃO executar automaticamente essa função.
+
+Ela deve ficar disponível para ser chamada posteriormente pelo motor.
 
 ================================
 
-VERSIONAMENTO FUTURO
+IDEMPOTÊNCIA
 
-Preparar a arquitetura para que alterações futuras em um template não quebrem automações já existentes de maneira inesperada.
+================================
 
-Se a arquitetura atual permitir versionamento, utilizar.
+Preparar suporte para:
 
-Caso não permita, armazenar uma referência segura à configuração utilizada pela etapa.
+execution_id
 
-Não implementar um sistema complexo de versionamento nesta etapa sem necessidade.`}
+ou outro identificador único.
+
+Uma mesma execução não deve enviar a mesma mensagem duas vezes caso o sistema receba uma repetição.
+
+A estrutura deverá permitir:
+
+idempotency_key
+
+por exemplo:
+
+automation_execution_id + step_id
+
+ou identificador equivalente.
+
+Não inventar uma solução incompatível com o sistema atual.
+
+================================
+
+RESULTADO
+
+A função deverá ser capaz de retornar futuramente algo equivalente a:
+
+success
+
+message_id
+
+provider_message_id
+
+error_code
+
+error_message
+
+================================
+
+LOG
+
+Preparar integração com automation_executions.
+
+Quando o executor futuro chamar a ação:
+
+deverá ser possível registrar:
+
+- horário;
+
+- número usado;
+
+- tipo;
+
+- resultado;
+
+- ID da mensagem;
+
+- erro.
+
+NÃO criar logs falsos agora.
+
+================================
+
+SEGURANÇA
+
+Não expor tokens da API no frontend.
+
+Toda comunicação sensível deverá permanecer no backend/ambiente seguro já utilizado pelo CRM.
+
+Nunca colocar credenciais WhatsApp em:
+
+- configuration da automation_step;
+
+- código frontend;
+
+- HTML;
+
+- logs públicos.
+
+Ao finalizar, confirme que a camada está pronta para ser utilizada pelo futuro executor.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
