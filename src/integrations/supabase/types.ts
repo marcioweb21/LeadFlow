@@ -860,6 +860,7 @@ export type Database = {
           name: string
           position: number
           step_type: string
+          template_id: string | null
           updated_at: string | null
         }
         Insert: {
@@ -872,6 +873,7 @@ export type Database = {
           name: string
           position: number
           step_type: string
+          template_id?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -884,6 +886,7 @@ export type Database = {
           name?: string
           position?: number
           step_type?: string
+          template_id?: string | null
           updated_at?: string | null
         }
         Relationships: [
@@ -892,6 +895,13 @@ export type Database = {
             columns: ["automation_id"]
             isOneToOne: false
             referencedRelation: "automation_flows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_steps_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "message_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -2091,6 +2101,59 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "loss_reasons_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_templates: {
+        Row: {
+          channel: string
+          content: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          media_url: string | null
+          message_type: string
+          name: string
+          organization_id: string
+          updated_at: string
+          variables: Json | null
+        }
+        Insert: {
+          channel: string
+          content?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          media_url?: string | null
+          message_type?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+          variables?: Json | null
+        }
+        Update: {
+          channel?: string
+          content?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          media_url?: string | null
+          message_type?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+          variables?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_templates_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
