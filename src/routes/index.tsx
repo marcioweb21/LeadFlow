@@ -282,7 +282,7 @@ RAMIFICAÇÕES
 
 +
 
-REGRAS TEMPORAIS`}
+REGRAS TEMPORAIS' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
