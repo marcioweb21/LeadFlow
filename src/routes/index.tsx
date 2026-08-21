@@ -34,165 +34,163 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 10 — GATILHOS DE AGENDAMENTO
+        {`ETAPA 10 — AUTOMAÇÃO DE CONFIRMAÇÃO
 
-Agora adicionar gatilhos específicos para automações relacionadas a reuniões.
+Agora criar a estrutura para automações de CONFIRMAÇÃO DE AGENDAMENTO.
 
-No construtor de automações, criar categoria:
+Essa será uma automação própria.
 
-AGENDAMENTO
+Nome sugerido:
 
-================================
-
-GATILHOS
-
-Adicionar:
-
-1. Agendamento criado
-
-2. Agendamento confirmado
-
-3. Agendamento reagendado
-
-4. Agendamento cancelado
-
-5. Agendamento realizado
-
-6. Agendamento marcado como no-show
+"Confirmação de Reunião"
 
 ================================
+
+FLUXO PADRÃO
 
 AGENDAMENTO CRIADO
 
-Trigger:
+        ↓
 
-appointment_created
+WHATSAPP
 
-Executar quando uma nova reunião for criada.
+        ↓
 
-Exemplo:
+AGUARDAR
 
-Lead agenda reunião.
+        ↓
 
-↓
+CONDIÇÃO
 
-Automação de confirmação inicia.
+        ↓
 
-================================
+CONFIRMOU?
 
-AGENDAMENTO CONFIRMADO
+      /    \\
 
-Trigger:
+    SIM     NÃO
 
-appointment_confirmed
+     │       │
 
-Executar quando:
+     ▼       ▼
 
-- lead confirma;
+   SAIR    FOLLOW-UP
 
-- usuário confirma;
+             │
 
-- sistema atualiza status.
+             ▼
 
-Não criar eventos duplicados se o status for atualizado várias vezes.
-
-================================
-
-REAGENDADO
-
-Trigger:
-
-appointment_rescheduled
-
-Quando:
-
-start_at muda
-
-ou o status correspondente indicar reagendamento.
-
-A automação deverá saber:
-
-horário anterior
-
-novo horário
+         ALERTAR SDR
 
 ================================
 
-CANCELADO
+MENSAGEM
 
-Trigger:
+O node WhatsApp deverá conseguir utilizar:
 
-appointment_canceled
+{{nome}}
 
-Esse evento deverá interromper automações relacionadas ao agendamento.
+{{data_reuniao}}
 
-================================
+{{hora_reuniao}}
 
-REALIZADO
+{{link_reuniao}}
 
-Trigger:
-
-appointment_completed
-
-Utilizado para:
-
-- pós-reunião;
-
-- tarefas;
-
-- follow-up comercial;
-
-- atualização de pipeline.
+{{responsavel}}
 
 ================================
 
-NO-SHOW
+EXEMPLO
 
-Trigger:
+Mensagem:
 
-appointment_no_show
+"Olá {{nome}}! Sua reunião estratégica está confirmada para {{data_reuniao}} às {{hora_reuniao}}.
 
-Utilizado para:
+Vou te enviar o link da reunião por aqui.
 
-- recuperação;
+{{link_reuniao}}
 
-- reagendamento;
+Se precisar remarcar, me avise."
 
-- follow-up específico.
+Não inserir essa mensagem como conteúdo fixo obrigatório.
+
+Ela é apenas exemplo.
 
 ================================
 
-FILTRO POR TIPO
+STATUS
 
-Permitir futuramente configurar:
+Após confirmação:
 
-"Executar somente para determinado tipo de reunião."
+appointment.status = confirmed
 
-Exemplo:
+ou utilizar o mecanismo de atualização de status já existente.
 
-Reunião Estratégica
+NÃO criar status paralelo.
+
+================================
+
+RESPOSTA
+
+Preparar a arquitetura para reconhecer:
+
+CONFIRMADO
+
+REMARCAR
+
+CANCELAR
+
+================================
+
+CONFIRMADO
+
+Se confirmado:
+
+marcar appointment como confirmed.
+
+Encerrar a parte de confirmação.
+
+A automação de lembretes poderá continuar separadamente.
+
+================================
+
+REMARCAR
+
+Se solicitar reagendamento:
+
+não continuar enviando mensagens antigas.
+
+Direcionar para processo de reagendamento.
+
+================================
+
+CANCELAR
+
+Se cancelar:
+
+interromper automações relacionadas ao appointment.
 
 ================================
 
 IMPORTANTE
 
-O trigger deve carregar o appointment_id.
+Confirmação e lembrete devem ser conceitos separados.
 
-Não criar automação genérica sem saber qual agendamento disparou o fluxo.
+Uma reunião pode estar:
 
-================================
+confirmada
 
-DUPLICIDADE
+e ainda receber:
 
-O mesmo evento não pode criar múltiplos enrollments para o mesmo:
+lembrete 24h
 
-automation_id
+lembrete 1h
 
-appointment_id
+etc.
 
-event_id
+Não encerrar automaticamente todas as automações quando houver confirmação.
 
-Utilizar idempotência.`}
+Somente encerrar a automação específica de confirmação.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
