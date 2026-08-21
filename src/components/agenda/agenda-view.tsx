@@ -329,18 +329,255 @@ export function AgendaView() {
           </div>
         </div>
       </div>
+
+      <MeetingDrawer 
+        appointmentId={selectedMeetingId} 
+        onClose={() => setSelectedMeetingId(null)}
+        onOpenLead={(id) => setLeadDrawerId(id)}
+      />
+
+      {leadDrawerId && (
+        <LeadDrawer 
+          id={leadDrawerId} 
+          onClose={() => setLeadDrawerId(null)} 
+        />
+      )}
     </div>
   );
 }
 
-function AgendaMeetingCard({ appointment }: { appointment: any }) {
+function MeetingDrawer({ 
+  appointmentId, 
+  onClose,
+  onOpenLead
+}: { 
+  appointmentId: string | null; 
+  onClose: () => void;
+  onOpenLead: (id: string) => void;
+}) {
+  const queryClient = useQueryClient();
+  const setStatus = useServerFn(setAppointmentStatus);
+  
+  const { data: appointments } = useQuery({
+    queryKey: ["agenda-appointments"],
+    enabled: !!appointmentId,
+  });
+
+  const appointment = useMemo(() => 
+    appointments?.find((a: any) => a.id === appointmentId),
+    [appointments, appointmentId]
+  );
+
+  const statusMutation = useMutation({
+    mutationFn: (status: "confirmed" | "completed" | "no_show" | "cancelled" | "scheduled") =>
+      setStatus({ data: { appointmentId: appointmentId!, status } }),
+    onSuccess: () => {
+      toast.success("Status atualizado");
+      queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (!appointment) return null;
+
+  const lead = appointment.leads;
+  const statusInfo = STATUS_MAP[appointment.status] || { label: appointment.status, color: "bg-slate-100" };
+  const start = parseISO(appointment.starts_at);
+  const end = parseISO(appointment.ends_at);
+  const duration = Math.round((end.getTime() - start.getTime()) / 60000);
+
+  return (
+    <Sheet open={!!appointmentId} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent className="sm:max-w-[500px] overflow-y-auto">
+        <SheetHeader className="border-b border-border pb-6">
+          <div className="flex items-center justify-between">
+            <Badge className={cn("px-2 py-0.5 text-[10px] font-bold uppercase", statusInfo.color)}>
+              {statusInfo.label}
+            </Badge>
+            <span className="text-xs text-muted-foreground flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              {duration} min
+            </span>
+          </div>
+          <SheetTitle className="text-xl mt-4">{lead?.name}</SheetTitle>
+          <SheetDescription className="flex items-center gap-2 mt-1">
+            <Building2 className="h-4 w-4" />
+            {lead?.company || "Sem empresa"}
+          </SheetDescription>
+        </SheetHeader>
+
+        <div className="py-6 space-y-8">
+          {/* Ações da Reunião */}
+          <section>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">Ações da Reunião</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <Button 
+                variant="outline" 
+                className="justify-start gap-2 h-9 text-xs"
+                onClick={() => statusMutation.mutate("confirmed")}
+                disabled={statusMutation.isPending || appointment.status === 'confirmed'}
+              >
+                <CalendarCheck2 className="h-4 w-4 text-emerald-500" />
+                Confirmar
+              </Button>
+              <WhatsappButton leadId={lead?.id} className="w-full justify-start" />
+              <Button 
+                variant="outline" 
+                className="justify-start gap-2 h-9 text-xs"
+                onClick={() => statusMutation.mutate("completed")}
+                disabled={statusMutation.isPending || appointment.status === 'completed'}
+              >
+                <CheckCircle2 className="h-4 w-4 text-primary" />
+                Realizada
+              </Button>
+              <Button 
+                variant="outline" 
+                className="justify-start gap-2 h-9 text-xs"
+                onClick={() => statusMutation.mutate("no_show")}
+                disabled={statusMutation.isPending || appointment.status === 'no_show'}
+              >
+                <AlertCircle className="h-4 w-4 text-amber-500" />
+                No-show
+              </Button>
+              <Button 
+                variant="outline" 
+                className="justify-start gap-2 h-9 text-xs"
+                onClick={() => statusMutation.mutate("cancelled")}
+                disabled={statusMutation.isPending || appointment.status === 'cancelled'}
+              >
+                <XCircle className="h-4 w-4 text-rose-500" />
+                Cancelar
+              </Button>
+              <Button 
+                variant="outline" 
+                className="justify-start gap-2 h-9 text-xs"
+                onClick={() => onOpenLead(lead?.id)}
+              >
+                <UserPlus className="h-4 w-4" />
+                Abrir Lead
+              </Button>
+            </div>
+          </section>
+
+          {/* Informações da Reunião */}
+          <section className="space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Informações da Reunião</h3>
+            <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-muted/30 p-4">
+              <div>
+                <Label className="text-[10px] text-muted-foreground uppercase">Data</Label>
+                <p className="text-sm font-medium">{format(start, "dd/MM/yyyy")}</p>
+              </div>
+              <div>
+                <Label className="text-[10px] text-muted-foreground uppercase">Horário</Label>
+                <p className="text-sm font-medium">{format(start, "HH:mm")} - {format(end, "HH:mm")}</p>
+              </div>
+              <div>
+                <Label className="text-[10px] text-muted-foreground uppercase">Tipo</Label>
+                <p className="text-sm font-medium">{TYPE_MAP[appointment.type] || "Reunião comercial"}</p>
+              </div>
+              <div>
+                <Label className="text-[10px] text-muted-foreground uppercase">Responsável</Label>
+                <p className="text-sm font-medium">{appointment.owner_name || "Não atribuído"}</p>
+              </div>
+              {appointment.meeting_url && (
+                <div className="col-span-2 pt-2 border-t border-border/50">
+                  <Label className="text-[10px] text-muted-foreground uppercase">Link da Reunião</Label>
+                  <a 
+                    href={appointment.meeting_url} 
+                    target="_blank" 
+                    rel="noreferrer"
+                    className="flex items-center gap-2 text-sm font-medium text-primary hover:underline mt-1"
+                  >
+                    <Video className="h-4 w-4" />
+                    Entrar na reunião
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Informações do Lead */}
+          <section className="space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Informações do Lead</h3>
+            <div className="grid grid-cols-2 gap-y-4">
+              <div>
+                <Label className="text-[10px] text-muted-foreground uppercase">WhatsApp</Label>
+                <p className="text-sm font-medium">{lead?.whatsapp || "-"}</p>
+              </div>
+              <div>
+                <Label className="text-[10px] text-muted-foreground uppercase">Instagram</Label>
+                <p className="text-sm font-medium">{lead?.instagram || "-"}</p>
+              </div>
+              <div>
+                <Label className="text-[10px] text-muted-foreground uppercase">Origem</Label>
+                <p className="text-sm font-medium">{lead?.source || "-"}</p>
+              </div>
+              <div>
+                <Label className="text-[10px] text-muted-foreground uppercase">Valor do Lead</Label>
+                <p className="text-sm font-medium">
+                  {lead?.deal_value ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(lead.deal_value) : "-"}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Observações */}
+          {appointment.notes && (
+            <section className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Observações</h3>
+              <div className="rounded-lg border border-border p-3 bg-background text-sm italic text-muted-foreground">
+                "{appointment.notes}"
+              </div>
+            </section>
+          )}
+
+          {/* Próxima Ação */}
+          {lead?.next_action && (
+            <section className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Próxima Ação</h3>
+              <div className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+                <div className="mt-0.5">
+                  <CheckCircle2 className="h-4 w-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">{lead.next_action}</p>
+                  {lead.next_action_at && (
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      Prazo: {formatDateTime(lead.next_action_at)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
+
+        <SheetFooter className="border-t border-border pt-6 mt-6">
+          <Button variant="ghost" className="w-full" onClick={onClose}>Fechar</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function AgendaMeetingCard({ 
+  appointment,
+  onClick
+}: { 
+  appointment: any;
+  onClick: () => void;
+}) {
   const status = STATUS_MAP[appointment.status] || { label: appointment.status, color: "bg-slate-100" };
   const start = parseISO(appointment.starts_at);
 
   return (
-    <div className={cn(
-      "group relative flex flex-col gap-1.5 rounded-lg border bg-background p-2 shadow-sm transition-all hover:shadow-md",
-      "mb-1 border-border border-l-4 border-l-primary/40"
+    <div 
+      onClick={onClick}
+      className={cn(
+      "group relative flex flex-col gap-1.5 rounded-lg border bg-background p-2 shadow-sm transition-all hover:shadow-md cursor-pointer",
+      "mb-1 border-border border-l-4 border-l-primary/40",
+      appointment.status === 'cancelled' && "opacity-50 grayscale"
     )}>
       <div className="flex items-start justify-between">
         <span className="text-[10px] font-bold text-muted-foreground">
