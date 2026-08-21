@@ -34,169 +34,155 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 8 — ENTRADA DE LEADS NAS AUTOMAÇÕES
+        {`ETAPA 8 — ESTADO PERSISTENTE E CHECKPOINTS
 
-Agora implemente o mecanismo que coloca um lead dentro de uma automação quando o gatilho configurado acontecer.
+Agora implemente o sistema de CHECKPOINTS das execuções.
 
-A estrutura deverá ser:
+Essa é uma das partes mais importantes do motor.
 
-EVENTO
+A regra é:
 
-↓
+CADA PASSO CONCLUÍDO PRECISA TER SEU ESTADO SALVO.
 
-TRIGGER MATCH
-
-↓
-
-VALIDAR AUTOMAÇÃO
-
-↓
-
-VALIDAR LEAD
-
-↓
-
-VERIFICAR DUPLICIDADE
-
-↓
-
-CRIAR ENROLLMENT
-
-↓
-
-INICIAR EXECUTION
+Não confiar em memória.
 
 ================================
 
 EXEMPLO
 
-Automação:
+Lead:
 
-Follow-up 1
+João
 
-Gatilho:
+Fluxo:
 
-Lead entrou em "Follow-up 1"
-
-Evento:
-
-Lead mudou para Follow-up 1
-
-Sistema verifica:
-
-Existe automação ativa com esse gatilho?
-
-SIM
+WhatsApp
 
 ↓
 
-Pode esse lead entrar?
+Aguardar 1 dia
 
 ↓
 
-Não existe enrollment ativo?
+WhatsApp
 
-↓
+Depois do primeiro WhatsApp:
 
-CRIAR ENROLLMENT
+Salvar:
+
+current_step_id = delay_1
+
+status = waiting
+
+resume_at = amanhã 10:00
 
 ================================
 
-VALIDAÇÕES
+REINÍCIO
 
-Antes de criar enrollment verificar:
+Se o servidor reiniciar:
 
-1. Automação está ativa?
+O sistema deverá consultar:
 
-2. Lead pertence à mesma organização?
+enrollments ativos
 
-3. Gatilho corresponde ao evento?
+e:
 
-4. Lead está permitido pelas regras de entrada?
+executions pendentes
 
-5. Lead já está nesta automação?
+e continuar do ponto persistido.
 
-6. Existe regra de reentrada?
-
-7. Existe alguma regra de saída que impeça nova entrada?
+Não executar novamente o WhatsApp anterior.
 
 ================================
 
-DUPLICIDADE
+CHECKPOINT
 
-Não criar:
+Após cada step importante:
 
-Enrollment 1
+persistir:
 
-Enrollment 2
+- enrollment_id;
 
-Enrollment 3
+- automation_id;
 
-para o mesmo evento.
+- step_id;
 
-Utilizar identificador único do evento quando disponível.
+- status;
+
+- started_at;
+
+- completed_at;
+
+- resume_at;
+
+- attempts;
+
+- last_error;
+
+- result/reference.
+
+================================
+
+WAITING
+
+Quando chegar em:
+
+Aguardar 1 dia
+
+não manter uma thread aberta.
+
+Persistir:
+
+status = waiting
+
+resume_at = timestamp futuro
+
+O worker poderá buscar posteriormente os registros cujo:
+
+resume_at <= now
+
+================================
+
+CURRENT STEP
+
+O enrollment deverá possuir referência ao step atual.
 
 Exemplo:
 
-event_id
+current_step_id
 
-Além disso, preparar constraint/idempotência no banco.
-
-================================
-
-ENTRADA MANUAL
-
-Quando o usuário selecionar:
-
-"Adicionar à automação"
-
-o sistema deverá criar enrollment manual.
-
-Registrar:
-
-entry_type = manual
-
-e referência ao usuário que realizou a ação.
+Isso permite recuperar o fluxo.
 
 ================================
 
-EVENTOS AUTOMÁTICOS
+HISTÓRICO
 
-Suportar futuramente:
+Não sobrescrever completamente o histórico.
 
-lead_created
+Registrar os passos executados.
 
-pipeline_stage_entered
+Exemplo:
 
-pipeline_stage_changed
+1. Trigger — completed
 
-lead_replied
+2. WhatsApp — completed
 
-appointment_created
+3. Delay — waiting
 
-appointment_confirmed
-
-tag_added
-
-etc.
-
-O motor deverá procurar apenas automações da organização correspondente.
+4. WhatsApp — pending
 
 ================================
 
 IMPORTANTE
 
-Criar enrollment NÃO significa necessariamente enviar mensagem imediatamente.
+Não guardar payloads gigantes dentro da execução.
 
-O enrollment será criado e então o primeiro step será processado de acordo com o fluxo.
+Guardar referências quando necessário.
 
-================================
+Especialmente arquivos e mídias.
 
-SEGURANÇA
-
-Nunca permitir que um evento de organização A crie enrollment em automação da organização B.
-
-Todas as operações devem respeitar organization/workspace.`}
+Essa abordagem reduz o tamanho do estado persistente e facilita recuperação. :contentReference[oaicite:1]{index=1}`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
