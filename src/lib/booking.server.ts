@@ -353,6 +353,8 @@ export async function createAppointment(params: {
 export async function rescheduleAppointment(params: {
   appointmentId: string;
   startsAt: string;
+  durationMinutes?: number;
+  ownerId?: string | null;
   reason?: string | null;
   changedBy?: string | null;
   changedByLead?: boolean;
