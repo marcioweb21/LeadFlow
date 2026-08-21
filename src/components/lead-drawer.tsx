@@ -307,7 +307,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
 
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Score {lead.score ?? 0}</span>
-                {lead.stage_key === 'perdido' && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700 uppercase">Desqualificado</span>}
+                {currentStage?.key === 'perdido' && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700 uppercase">Desqualificado</span>}
               </div>
             </div>
 
