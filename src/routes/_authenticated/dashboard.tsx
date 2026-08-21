@@ -3,13 +3,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip as RTooltip, CartesianGrid } from "recharts";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Calendar, ArrowUpRight } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "@/components/app-shell";
 import { formatCurrency } from "@/components/ui-bits";
 import { Button } from "@/components/ui/button";
 import { getDashboard } from "@/lib/crm.functions";
 import { listAppointments } from "@/lib/scheduling.functions";
+import { listTodayActions, getAgendaStats, getUpcomingMeetingsSummary } from "@/lib/agenda.functions";
+import { format, parseISO } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import {
   AgendaEmpty,
   AgendaRow,
@@ -30,6 +33,8 @@ import {
   type AgendaItemData,
   type PriorityItemData,
 } from "@/components/dashboard/widgets";
+import { Badge } from "@/components/ui/badge";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -88,6 +93,22 @@ function DashboardPage() {
     queryKey: ["dashboard-agenda", todayRange.from],
     queryFn: () => fetchAppointments({ data: todayRange }),
   });
+
+  const { data: todayActions } = useQuery({
+    queryKey: ["today-actions"],
+    queryFn: () => listTodayActions(),
+  });
+
+  const { data: agendaStats } = useQuery({
+    queryKey: ["agenda-stats"],
+    queryFn: () => getAgendaStats(),
+  });
+
+  const { data: upcomingSummary } = useQuery({
+    queryKey: ["upcoming-meetings-summary"],
+    queryFn: () => getUpcomingMeetingsSummary(),
+  });
+
 
   const data = dashboard.data;
   const c = data?.current;
@@ -206,10 +227,18 @@ function DashboardPage() {
             </Card>
 
             <Card>
-              <CardTitle
-                title="Agenda de hoje"
-                subtitle={agendaItems.length > 0 ? `${agendaItems.length} reunião(ões) hoje` : "Compromissos do dia"}
-              />
+              <div className="flex items-center justify-between mb-4">
+                <CardTitle
+                  title="Agenda de hoje"
+                  subtitle={agendaStats && agendaStats.total > 0 ? `${agendaStats.total} reunião(ões) hoje` : "Compromissos do dia"}
+                />
+                <Link to="/agenda">
+                  <Button variant="ghost" size="sm" className="h-7 text-[10px] uppercase font-bold text-primary">
+                    Ver agenda <ArrowUpRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </Link>
+              </div>
+
               {agenda.isLoading ? (
                 <BlockSkeleton lines={3} />
               ) : agenda.isError ? (
@@ -217,20 +246,36 @@ function DashboardPage() {
               ) : agendaItems.length === 0 ? (
                 <AgendaEmpty />
               ) : (
-                <>
+                <div className="space-y-4">
+                  <div className="bg-primary/5 rounded-lg p-3 border border-primary/10">
+                    <p className="text-xs font-bold text-primary">
+                      {agendaStats?.total || 0} {agendaStats?.total === 1 ? 'reunião hoje' : 'reuniões hoje'}
+                    </p>
+                  </div>
+
                   <ul className="divide-y divide-border">
                     {agendaItems.map((item) => (
                       <AgendaRow key={item.id} item={item} />
                     ))}
                   </ul>
-                  <Link to="/calendario" className="mt-3 inline-flex">
-                    <Button size="sm" variant="ghost" className="gap-1 text-xs">
-                      Ver calendário <ArrowRight className="h-3.5 w-3.5" />
-                    </Button>
-                  </Link>
-                </>
+
+                  <div className="pt-4 border-t border-border">
+                    <h4 className="text-[10px] font-bold uppercase text-muted-foreground mb-3">Próximas reuniões</h4>
+                    <div className="space-y-3">
+                      {(upcomingSummary || []).slice(1, 4).map((day: any) => (
+                        <div key={day.date} className="flex items-center justify-between">
+                          <p className="text-xs font-medium capitalize">{day.label}</p>
+                          <Badge variant="outline" className="text-[9px] font-bold">
+                            {day.count} {day.count === 1 ? 'reunião' : 'reuniões'}
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               )}
             </Card>
+
           </div>
 
           {/* NÍVEL 3 — Pipeline */}

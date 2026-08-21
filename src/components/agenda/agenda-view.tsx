@@ -21,7 +21,9 @@ import {
   listTodayActions,
   markMeetingNoShow,
   saveMeetingResult,
-  updateMeetingAssignee
+  updateMeetingAssignee,
+  getAgendaStats,
+  getUpcomingMeetingsSummary
 } from "@/lib/agenda.functions";
 import { rescheduleMeeting, setAppointmentStatus } from "@/lib/scheduling.functions";
 import { workspaceQuery } from "@/components/app-shell";
@@ -60,6 +62,18 @@ export function AgendaView() {
     refetchInterval: 60000 
   });
 
+  const { data: stats } = useQuery({
+    queryKey: ["agenda-stats"],
+    queryFn: () => getAgendaStats(),
+    refetchInterval: 30000
+  });
+
+  const { data: upcomingSummary } = useQuery({
+    queryKey: ["upcoming-meetings-summary"],
+    queryFn: () => getUpcomingMeetingsSummary(),
+    refetchInterval: 60000
+  });
+
   const weekDays = eachDayOfInterval({ start: weekStart, end: weekEnd });
   const hours = Array.from({ length: 15 }, (_, i) => i + 7);
 
@@ -71,22 +85,54 @@ export function AgendaView() {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6">
-      <div className="flex-1 space-y-6">
-        <div className="flex items-center justify-between">
-           <div className="flex items-center gap-4">
-             <div className="flex items-center rounded-lg border border-border bg-card p-1">
+    <div className="flex flex-col gap-6">
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Hoje</p>
+          <p className="text-2xl font-bold">{stats?.total || 0}</p>
+          <p className="text-[10px] text-muted-foreground">Reuniões no total</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-emerald-500 mb-1">Confirmadas</p>
+          <p className="text-2xl font-bold">{stats?.confirmed || 0}</p>
+          <p className="text-[10px] text-muted-foreground">Prontas para acontecer</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-amber-500 mb-1">Pendentes</p>
+          <p className="text-2xl font-bold">{stats?.pending || 0}</p>
+          <p className="text-[10px] text-muted-foreground">Aguardando confirmação</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-rose-500 mb-1">No-shows</p>
+          <p className="text-2xl font-bold">{stats?.noShow || 0}</p>
+          <p className="text-[10px] text-muted-foreground">Faltas registradas</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm bg-primary/5 border-primary/20">
+          <p className="text-[10px] font-bold uppercase text-primary mb-1">Próxima</p>
+          <p className="text-2xl font-bold">
+            {stats?.nextMeeting ? format(parseISO(stats.nextMeeting), "HH:mm") : "--:--"}
+          </p>
+          <p className="text-[10px] text-muted-foreground">Horário previsto</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col lg:flex-row gap-6">
+        <div className="flex-1 space-y-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center rounded-lg border border-border bg-card p-1">
                 <Button variant="ghost" size="sm" onClick={() => setCurrentDate(new Date())}>Hoje</Button>
                 <div className="w-px h-4 bg-border mx-1" />
                 <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCurrentDate(d => subWeeks(d, 1))}><ChevronLeft className="h-4 w-4" /></Button>
                 <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCurrentDate(d => addWeeks(d, 1))}><ChevronRight className="h-4 w-4" /></Button>
-             </div>
-             <h2 className="text-lg font-bold capitalize">{format(weekStart, "MMMM yyyy", { locale: ptBR })}</h2>
-           </div>
-        </div>
+              </div>
+              <h2 className="text-lg font-bold capitalize">{format(weekStart, "MMMM yyyy", { locale: ptBR })}</h2>
+            </div>
+          </div>
 
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
-           <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border bg-muted/30">
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border bg-muted/30">
               <div className="p-3" />
               {weekDays.map((day) => (
                 <div key={day.toString()} className={cn("p-3 text-center border-l border-border", isSameDay(day, new Date()) && "bg-primary/5")}>
@@ -94,8 +140,8 @@ export function AgendaView() {
                   <p className={cn("mt-1 text-lg font-semibold", isSameDay(day, new Date()) && "text-primary")}>{format(day, "dd")}</p>
                 </div>
               ))}
-           </div>
-           <div className="divide-y divide-border h-[600px] overflow-y-auto">
+            </div>
+            <div className="divide-y divide-border h-[600px] overflow-y-auto">
               {hours.map((hour) => (
                 <div key={hour} className="grid grid-cols-[80px_repeat(7,1fr)] min-h-[100px]">
                   <div className="p-2 text-right">
@@ -120,29 +166,47 @@ export function AgendaView() {
                   })}
                 </div>
               ))}
-           </div>
-        </div>
-      </div>
-
-      <aside className="w-full lg:w-80 shrink-0 space-y-4">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider mb-4"><Zap className="h-4 w-4 text-primary" /> Ações de hoje</h3>
-          <div className="space-y-3">
-             {isLoadingActions ? (
-               <p className="text-xs text-muted-foreground">Carregando...</p>
-             ) : (todayActions || []).map((task: any) => (
-                <div key={task.id} className="p-3 bg-muted/30 rounded-lg border flex items-start gap-2 group hover:border-primary/50 transition-colors">
-                   <div className="mt-1.5 h-2 w-2 rounded-full bg-amber-500" />
-                   <div className="flex-1 min-w-0">
-                     <p className="text-xs font-bold">{task.title}</p>
-                     <p className="text-[10px] text-muted-foreground">{task.leads?.name}</p>
-                   </div>
-                   <Button size="sm" variant="ghost" className="h-6 px-2 text-[10px]" onClick={() => setLeadDrawerId(task.lead_id)}>Lead</Button>
-                </div>
-             ))}
+            </div>
           </div>
         </div>
-      </aside>
+
+        <aside className="w-full lg:w-80 shrink-0 space-y-4">
+          <div className="rounded-xl border border-border bg-card p-4">
+            <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider mb-4"><Zap className="h-4 w-4 text-primary" /> Ações de hoje</h3>
+            <div className="space-y-3">
+              {isLoadingActions ? (
+                <p className="text-xs text-muted-foreground">Carregando...</p>
+              ) : (todayActions || []).map((task: any) => (
+                <div key={task.id} className="p-3 bg-muted/30 rounded-lg border flex items-start gap-2 group hover:border-primary/50 transition-colors">
+                  <div className="mt-1.5 h-2 w-2 rounded-full bg-amber-500" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold">{task.title}</p>
+                    <p className="text-[10px] text-muted-foreground">{task.leads?.name}</p>
+                  </div>
+                  <Button size="sm" variant="ghost" className="h-6 px-2 text-[10px]" onClick={() => setLeadDrawerId(task.lead_id)}>Lead</Button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-4">
+            <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider mb-4">Próximas reuniões</h3>
+            <div className="space-y-4">
+              {(upcomingSummary || []).map((day: any) => (
+                <div key={day.date} className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold capitalize">{day.label}</p>
+                    <p className="text-[10px] text-muted-foreground">{format(parseISO(day.date), "dd/MM")}</p>
+                  </div>
+                  <Badge variant="outline" className="font-bold">
+                    {day.count} {day.count === 1 ? 'reunião' : 'reuniões'}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </div>
+        </aside>
+      </div>
       
       <MeetingDrawer appointmentId={selectedMeetingId} onClose={() => setSelectedMeetingId(null)} onOpenLead={(id: string) => setLeadDrawerId(id)} />
       {leadDrawerId && <LeadDrawer id={leadDrawerId} onClose={() => setLeadDrawerId(null)} />}
@@ -188,6 +252,7 @@ function MeetingDrawer({ appointmentId, onClose, onOpenLead }: { appointmentId: 
                   markNoShow({ data: { appointmentId } }).then(() => {
                     toast.success("No-show registrado");
                     queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+                    queryClient.invalidateQueries({ queryKey: ["agenda-stats"] });
                   });
                 }}>
                   <AlertCircle className="mr-2 h-4 w-4 text-rose-500" /> No-show
@@ -248,6 +313,7 @@ function MeetingDrawer({ appointmentId, onClose, onOpenLead }: { appointmentId: 
                           toast.success("Resultado salvo");
                           setResultMode(false);
                           queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+                          queryClient.invalidateQueries({ queryKey: ["agenda-stats"] });
                         });
                      }}>Salvar Resultado</Button>
                    </div>
@@ -258,7 +324,7 @@ function MeetingDrawer({ appointmentId, onClose, onOpenLead }: { appointmentId: 
             <section>
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">Trocar Responsável</h3>
               <div className="flex gap-2">
-                <Select onValueChange={(v) => updateAssignee({ data: { appointmentId, newAssigneeId: v } }).then(() => {
+                <Select onValueChange={(v) => updateAssignee({ data: { appointmentId, newOwnerId: v, updateLeadOwner: true } }).then(() => {
                   toast.success("Responsável atualizado");
                   queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
                 })}>
