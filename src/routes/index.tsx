@@ -34,7 +34,131 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {'Agora implemente os gatilhos relacionados ao WHATSAPP.\n\nO CRM já possui WhatsApp conectado via API.\n\nNÃO recrie a integração.\n\nNÃO substitua a API existente.\n\nO sistema de automações deverá apenas consumir os eventos já disponíveis na arquitetura do CRM.\n\nDisponibilizar:\n\n1. Mensagem recebida\n\ntrigger_type:\n\nwhatsapp_message_received\n\nDescrição:\n\n\"Inicia quando o lead envia uma mensagem.\"\n\n2. Lead respondeu\n\ntrigger_type:\n\nlead_replied\n\nDescrição:\n\n\"Inicia quando o lead responde a uma mensagem/conversa.\"\n\nEsse gatilho deverá ser preparado para futuramente identificar:\n\nconversa;\n\nlead;\n\nmensagem;\n\nnúmero WhatsApp;\n\nresponsável.\n\n3. Lead sem resposta\n\ntrigger_type:\n\nlead_no_response\n\nDescrição:\n\n\"Inicia quando o lead não responde durante determinado período.\"\n\nConfiguração:\n\nTempo sem resposta.\n\nExemplos:\n\n5 minutos\n30 minutos\n2 horas\n1 dia\n3 dias\n7 dias\n\nPermitir configuração personalizada.\n\nEstrutura conceitual:\n\n{\n\"amount\": 1,\n\"unit\": \"day\"\n}\n\nIMPORTANTE:\n\nNeste momento NÃO implementar o timer real.\n\nO objetivo é apenas armazenar corretamente a configuração.\n\nTambém preparar a possibilidade de futuramente verificar:\n\núltima mensagem enviada;\n\núltima mensagem recebida;\n\nquem enviou a última mensagem;\n\nconversa aberta;\n\nconversa encerrada.\n\nIsso será usado pelo motor de execução posteriormente.\n\nSegurança\n\nO gatilho só poderá observar eventos pertencentes à organização/workspace da automação.\n\nNão permitir que eventos de outro cliente iniciem uma automação.\n\nRegra importante\n\nUma alteração administrativa feita dentro do CRM NÃO deve ser interpretada automaticamente como resposta do lead.\n\nExemplo:\n\nUsuário abre conversa.\nUsuário edita lead.\nUsuário muda etapa.\n\nEssas ações não devem disparar:\n\nwhatsapp_message_received\n\nou:\n\nlead_replied\n\na menos que exista realmente uma mensagem recebida do lead.\n\nNÃO enviar nenhuma mensagem nesta etapa.\n\nAo finalizar, validar a configuração dos três gatilhos.' + \" (on element 'body' at '/src/routes/index.tsx:1')\"} (on element \"body\" at \"src/routes/index.tsx:1\")
+        {`Agora implemente os gatilhos relacionados ao WHATSAPP.
+
+O CRM já possui WhatsApp conectado via API.
+
+NÃO recrie a integração.
+
+NÃO substitua a API existente.
+
+O sistema de automações deverá apenas consumir os eventos já disponíveis na arquitetura do CRM.
+
+Disponibilizar:
+
+1. Mensagem recebida
+
+trigger_type:
+
+whatsapp_message_received
+
+Descrição:
+
+"Inicia quando o lead envia uma mensagem."
+
+2. Lead respondeu
+
+trigger_type:
+
+lead_replied
+
+Descrição:
+
+"Inicia quando o lead responde a uma mensagem/conversa."
+
+Esse gatilho deverá ser preparado para futuramente identificar:
+
+conversa;
+
+lead;
+
+mensagem;
+
+número WhatsApp;
+
+responsável.
+
+3. Lead sem resposta
+
+trigger_type:
+
+lead_no_response
+
+Descrição:
+
+"Inicia quando o lead não responde durante determinado período."
+
+Configuração:
+
+Tempo sem resposta.
+
+Exemplos:
+
+5 minutos
+30 minutos
+2 horas
+1 dia
+3 dias
+7 dias
+
+Permitir configuração personalizada.
+
+Estrutura conceitual:
+
+{
+"amount": 1,
+"unit": "day"
+}
+
+IMPORTANTE:
+
+Neste momento NÃO implementar o timer real.
+
+O objetivo é apenas armazenar corretamente a configuração.
+
+Também preparar a possibilidade de futuramente verificar:
+
+última mensagem enviada;
+
+última mensagem recebida;
+
+quem enviou a última mensagem;
+
+conversa aberta;
+
+conversa encerrada.
+
+Isso será usado pelo motor de execução posteriormente.
+
+Segurança
+
+O gatilho só poderá observar eventos pertencentes à organização/workspace da automação.
+
+Não permitir que eventos de outro cliente iniciem uma automação.
+
+Regra importante
+
+Uma alteração administrativa feita dentro do CRM NÃO deve ser interpretada automaticamente como resposta do lead.
+
+Exemplo:
+
+Usuário abre conversa.
+Usuário edita lead.
+Usuário muda etapa.
+
+Essas ações não devem disparar:
+
+whatsapp_message_received
+
+ou:
+
+lead_replied
+
+a menos que exista realmente uma mensagem recebida do lead.
+
+NÃO enviar nenhuma mensagem nesta etapa.
+
+Ao finalizar, validar a configuração dos três gatilhos.` + " (on element 'body' at '/src/routes/index.tsx:1') (on element \"body\" at \"src/routes/index.tsx:1\")"}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
