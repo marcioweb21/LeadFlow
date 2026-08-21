@@ -1,17 +1,18 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { Eye } from "lucide-react";
 import { AppShell, workspaceQuery } from "@/components/app-shell";
-import { PriorityBadge, formatCurrency } from "@/components/ui-bits";
 import { listLeads, moveLeadStage } from "@/lib/crm.functions";
-import { STAGE_DOT } from "@/lib/pipeline-config";
-import { WhatsappButton } from "@/components/whatsapp-button";
-import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
-import { cn } from "@/lib/utils";
+import { getPriority } from "@/lib/pipeline-config";
 import { PipelineMetaDialog } from "@/components/pipeline-meta-dialog";
 import { LeadDrawer } from "@/components/lead-drawer";
+import { PipelineToolbar, type PipelineFilters } from "@/components/pipeline/pipeline-toolbar";
+import { PipelineColumn } from "@/components/pipeline/pipeline-column";
+import { PipelineLegend } from "@/components/pipeline/pipeline-legend";
+import type { PipelineLead } from "@/components/pipeline/pipeline-card";
 
 export const Route = createFileRoute("/_authenticated/pipeline")({
   head: () => ({
@@ -33,6 +34,7 @@ function PipelinePage() {
   const move = useServerFn(moveLeadStage);
 
   const [openLead, setOpenLead] = useState<string | null>(null);
+  const [filters, setFilters] = useState<PipelineFilters>({ search: "", ownerId: "all", stageId: "all", onlyOverdue: false });
 
   const workspace = useQuery(workspaceQuery);
   const leads = useQuery({ queryKey: ["leads", ""], queryFn: () => fetchLeads({ data: {} }) });
@@ -47,73 +49,60 @@ function PipelinePage() {
   });
 
   const stages = workspace.data?.stages ?? [];
+  const members = workspace.data?.members ?? [];
+
+  const owners = useMemo(
+    () => members.map((m: any) => ({ id: m.id as string, name: (m.full_name || m.email || "Sem nome") as string })),
+    [members],
+  );
+
+  const allLeads = (leads.data ?? []) as PipelineLead[];
+
+  const visibleLeads = useMemo(() => {
+    const term = filters.search.trim().toLowerCase();
+    return allLeads.filter((lead) => {
+      if (filters.ownerId !== "all" && lead.owner_id !== filters.ownerId) return false;
+      if (filters.onlyOverdue && getPriority(lead.next_action_at) !== "overdue") return false;
+      if (term) {
+        const haystack = `${lead.name} ${lead.company ?? ""} ${lead.source ?? ""}`.toLowerCase();
+        if (!haystack.includes(term)) return false;
+      }
+      return true;
+    });
+  }, [allLeads, filters]);
+
+  const visibleStages = filters.stageId === "all" ? stages : stages.filter((s: any) => s.id === filters.stageId);
 
   return (
-    <AppShell title="Pipeline inteligente" subtitle="Arraste um card e o sistema define a próxima ação do SDR.">
-      <div className="mb-4 flex justify-end">
+    <AppShell
+      title="Pipeline Inteligente"
+      subtitle="Acompanhe seus leads e mova pelas etapas do funil"
+      actions={<PipelineToolbar filters={filters} onChange={(patch) => setFilters((f) => ({ ...f, ...patch }))} owners={owners} stages={stages as any} />}
+    >
+      <div className="mb-4 flex items-center justify-end gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
+          <Eye className="h-3.5 w-3.5" />
+          Visão: {filters.ownerId === "all" ? "Todos" : (owners.find((o) => o.id === filters.ownerId)?.name ?? "Todos")}
+        </span>
         <PipelineMetaDialog pipelineId={workspace.data?.pipelineId ?? null} />
       </div>
+
       <div className="flex gap-4 overflow-x-auto pb-4">
-        {stages.map((stage) => {
-          const items = (leads.data ?? []).filter((l) => l.stage_id === stage.id);
-          const total = items.reduce((sum, l) => sum + Number(l.deal_value ?? 0), 0);
-          return (
-            <div
-              key={stage.id}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                const leadId = e.dataTransfer.getData("text/lead");
-                if (leadId) moveMutation.mutate({ leadId, stageId: stage.id });
-              }}
-              className="w-72 shrink-0 rounded-xl bg-muted/50 p-3"
-            >
-              <div className="mb-3 flex items-center gap-2">
-                <span className={cn("h-2 w-2 rounded-full", STAGE_DOT[stage.color] ?? "bg-slate-400")} />
-                <p className="text-sm font-medium">{stage.name}</p>
-                <span className="ml-auto rounded-full bg-card px-2 py-0.5 text-xs tabular-nums text-muted-foreground">{items.length}</span>
-              </div>
-              {total > 0 && <p className="mb-2 text-xs text-muted-foreground">{formatCurrency(total)}</p>}
-              <div className="space-y-2">
-                {items.map((lead) => (
-                  <div
-                    key={lead.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setOpenLead(lead.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") setOpenLead(lead.id);
-                    }}
-                    draggable
-                    onDragStart={(e) => e.dataTransfer.setData("text/lead", lead.id)}
-                    className="card-soft block cursor-grab p-3 active:cursor-grabbing"
-                  >
-                    <div className="flex items-start gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{lead.name}</p>
-                        <p className="truncate text-xs text-muted-foreground">{lead.company ?? lead.source ?? "—"}</p>
-                      </div>
-                      <span onClick={(e) => e.stopPropagation()}>
-                        <DeleteLeadButton leadId={lead.id} leadName={lead.name} className="p-1" />
-                      </span>
-                    </div>
-                    <div className="mt-2" onClick={(e) => e.stopPropagation()}>
-                      <DealValueField leadId={lead.id} value={lead.deal_value} className="text-xs" />
-                    </div>
-                    <div className="mt-2 flex items-center justify-between">
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium">{lead.classification ?? "sem score"}</span>
-                      <span className="flex items-center gap-1">
-                        <PriorityBadge dueAt={lead.next_action_at} />
-                        <WhatsappButton leadId={lead.id} size="icon" variant="ghost" iconOnly className="h-6 w-6" />
-                      </span>
-                    </div>
-                  </div>
-                ))}
-                {items.length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">Vazio</p>}
-              </div>
-            </div>
-          );
-        })}
+        {visibleStages.map((stage: any) => (
+          <PipelineColumn
+            key={stage.id}
+            name={stage.name}
+            color={stage.color}
+            stageKey={stage.key}
+            leads={visibleLeads.filter((l: any) => l.stage_id === stage.id)}
+            onDropLead={(leadId) => moveMutation.mutate({ leadId, stageId: stage.id })}
+            onOpenLead={(leadId) => setOpenLead(leadId)}
+          />
+        ))}
       </div>
+
+      <PipelineLegend owners={owners} />
+
       {openLead && <LeadDrawer id={openLead} onClose={() => setOpenLead(null)} />}
     </AppShell>
   );

@@ -45,7 +45,20 @@ export const listLeads = createServerFn({ method: "GET" })
     }
     const { data: leads, error } = await query;
     if (error) throw new Error(error.message);
-    return leads ?? [];
+    const rows = leads ?? [];
+
+    // Nome do responsável: buscado à parte para não depender de FK nomeada no PostgREST.
+    const ownerIds = Array.from(new Set(rows.map((l: any) => l.owner_id).filter(Boolean)));
+    let names = new Map<string, string>();
+    if (ownerIds.length > 0) {
+      const { data: profiles } = await context.supabase
+        .from("profiles")
+        .select("id, full_name, email")
+        .in("id", ownerIds);
+      names = new Map((profiles ?? []).map((p: any) => [p.id as string, (p.full_name || p.email || "Sem nome") as string]));
+    }
+
+    return rows.map((l: any) => ({ ...l, owner_name: l.owner_id ? (names.get(l.owner_id) ?? null) : null }));
   });
 
 export const getLead = createServerFn({ method: "GET" })
