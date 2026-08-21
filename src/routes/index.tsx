@@ -34,155 +34,319 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 5 — CANVAS VISUAL E NÓS
+        {`ETAPA 5 — CONFIGURAÇÃO DOS NODES
 
-Agora implemente o CANVAS VISUAL do construtor de automações.
+Agora implemente o painel lateral de configuração de cada etapa.
 
-Cada automation_step deverá ser representada visualmente como um NODE.
+Quando o usuário clicar em um node, o painel lateral deverá mostrar suas configurações.
 
-O node deverá possuir:
+O painel deve ser contextual.
 
-- ícone;
+Não mostrar configurações irrelevantes.
 
-- nome;
+================================
 
-- tipo;
+GATILHO
 
-- resumo da configuração;
+================================
 
-- indicador de status;
+Mostrar:
 
-- menu de ações.
+Tipo do gatilho
 
-EXEMPLOS:
+Resumo
 
-⚡ Gatilho
+Configuração atual
 
-"Lead entrou em Follow-up 1"
+Botão:
 
-⏱ Aguardar
+"Editar gatilho"
 
-"5 minutos"
+O botão deverá levar à configuração criada na Etapa 4.
 
-💬 WhatsApp
+================================
 
-"Mensagem de follow-up"
+AGUARDAR
 
-🔀 Condição
+================================
 
-"Lead respondeu?"
+Campos:
 
-✓ Encerrar
+Quantidade
 
-"Finalizar automação"
+Unidade:
 
-O visual deve possuir hierarquia clara.
+- segundos
 
-O tipo da etapa deve ser facilmente identificado.
+- minutos
 
-OS TIPOS VISUAIS DEVEM SER PREPARADOS PARA:
+- horas
 
-- trigger
+- dias
 
-- delay
+Exemplo:
 
-- whatsapp_message
+Aguardar
 
-- whatsapp_audio
+[5] [minutos]
 
-- whatsapp_image
+Preparar também configuração futura para:
 
-- whatsapp_video
+"Executar somente dentro do horário permitido"
 
-- whatsapp_file
+Essa regra será aplicada posteriormente pelo motor.
 
-- condition
+================================
 
-- task
+WHATSAPP TEXTO
 
-- notification
+================================
 
-- move_pipeline_stage
+Mostrar:
 
-- change_responsible
+Número de envio
 
-- add_tag
+Opções:
 
-- remove_tag
+- Número do responsável
 
-- update_field
+- Número específico
 
-- end
+Template/mensagem:
 
-Não é necessário implementar todos os comportamentos agora.
+Campo grande de texto.
 
-Mas o componente visual deve ser extensível.
+Permitir variáveis:
 
-CADA NODE deverá possuir uma ação de seleção.
+{{nome}}
 
-Ao clicar:
+{{telefone}}
 
-- node fica selecionado;
+{{empresa}}
 
-- painel lateral abre;
+{{responsavel}}
 
-- painel mostra configuração daquela etapa.
+{{data_reuniao}}
 
-Adicionar menu:
+{{hora_reuniao}}
 
-[...]
-
-Opções futuras:
-
-- Editar
-
-- Duplicar
-
-- Excluir
-
-- Desativar
-
-Nesta etapa implementar somente ações seguras.
-
-Também mostrar um pequeno conector na parte inferior do node para conectar a próxima etapa.
-
-Para condições, preparar:
-
-- conector SIM;
-
-- conector NÃO.
-
-O canvas deve permitir:
-
-- zoom in;
-
-- zoom out;
-
-- reset zoom;
-
-- pan;
-
-- navegação.
+{{link_reuniao}}
 
 Adicionar botão:
 
-"Centralizar fluxo"
+"Adicionar variável"
 
-que reposiciona a visualização para mostrar o fluxo completo.
+Ainda não enviar.
+
+Adicionar contador de caracteres.
+
+================================
+
+WHATSAPP ÁUDIO
+
+================================
+
+Mostrar:
+
+Número de envio
+
+Arquivo de áudio
+
+Mensagem opcional
+
+Preparar upload utilizando a infraestrutura existente.
+
+Não implementar envio real.
+
+================================
+
+WHATSAPP IMAGEM
+
+================================
+
+Mostrar:
+
+Número de envio
+
+Imagem
+
+Legenda
+
+================================
+
+WHATSAPP VÍDEO
+
+================================
+
+Mostrar:
+
+Número de envio
+
+Vídeo
+
+Legenda
+
+================================
+
+WHATSAPP ARQUIVO
+
+================================
+
+Mostrar:
+
+Número de envio
+
+Arquivo
+
+Legenda
+
+================================
+
+CONDIÇÃO
+
+================================
+
+Mostrar:
+
+"Se..."
+
+Campo:
+
+Variável/campo
+
+Operador
+
+Valor
+
+Exemplos de operadores:
+
+- é igual a
+
+- não é igual a
+
+- contém
+
+- não contém
+
+- maior que
+
+- menor que
+
+- está preenchido
+
+- não está preenchido
+
+Preparar suporte futuro para:
+
+Lead respondeu?
+
+Score
+
+Etapa
+
+Tag
+
+Campo personalizado
+
+Agendamento
+
+Status
+
+================================
+
+ALTERAR ETAPA
+
+================================
+
+Mostrar:
+
+Pipeline
+
+Etapa
+
+================================
+
+ALTERAR RESPONSÁVEL
+
+================================
+
+Mostrar:
+
+Usuário/equipe
+
+================================
+
+TAG
+
+================================
+
+Adicionar:
+
+Tag
+
+Remover:
+
+Tag
+
+================================
+
+TAREFA
+
+================================
+
+Campos:
+
+Título
+
+Responsável
+
+Prazo
+
+================================
+
+NOTIFICAÇÃO
+
+================================
+
+Campos:
+
+Usuário
+
+Mensagem
+
+================================
+
+ENCERRAR
+
+================================
+
+Mostrar:
+
+"Esta etapa encerra a automação."
 
 IMPORTANTE:
 
-Não usar uma lista vertical simples como substituto do canvas.
+Todas as configurações devem ser persistidas na configuration da automation_step.
 
-Queremos realmente uma representação visual de workflow.
+Não espalhar configurações específicas desnecessariamente pelo frontend.
 
-Os nodes devem ser visualmente conectados.
+Não executar ações.
 
-As conexões devem possuir setas indicando direção.
+Não enviar WhatsApp.
 
-Não implementar ainda lógica de execução.
+Ao alterar uma configuração, atualizar o node visual com um resumo.
 
-Ao finalizar, carregue corretamente as etapas existentes da automação.` + " (on element 'body' at '/src/routes/index.tsx:1')"}
+Exemplo:
+
+Aguardar 5 minutos
+
+WhatsApp
+
+"Olá {{nome}}, tudo bem?"
+
+Condição
+
+"Lead respondeu?"`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
