@@ -34,71 +34,19 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 7 — RAMIFICAÇÕES VISUAIS
+        {`ETAPA 7 — REGRAS DE SAÍDA DAS AUTOMAÇÕES
 
-Agora conecte o sistema de condições ao sistema de ramificações do canvas.
+Agora implemente as regras que permitem interromper uma automação quando o lead atingir um determinado objetivo.
 
-Uma condição deverá obrigatoriamente possuir duas saídas:
+Isso é ESSENCIAL para follow-ups.
 
-SIM
+Exemplo:
 
-NÃO
-
-Visualmente:
-
-              🔀 CONDIÇÃO
-
-               /       \\
-
-            SIM         NÃO
-
-             ↓           ↓
-
-          AÇÃO A       AÇÃO B
-
-================================
-
-CONEXÕES
-
-A saída SIM deverá utilizar:
-
-connection_type = yes
-
-A saída NÃO deverá utilizar:
-
-connection_type = no
-
-================================
-
-INTERFACE
-
-No node:
-
-SIM
-
-●
-
-NÃO
-
-●
-
-O usuário poderá conectar cada saída a outro node.
-
-================================
-
-EXEMPLO
-
-Condição:
-
-"Lead respondeu?"
-
-SIM
+Lead entrou no follow-up.
 
 ↓
 
-Encerrar automação
-
-NÃO
+Mensagem 1
 
 ↓
 
@@ -106,87 +54,147 @@ Aguardar 1 dia
 
 ↓
 
-WhatsApp
+Mensagem 2
+
+↓
+
+Lead responde
+
+↓
+
+AUTOMAÇÃO DEVE PARAR
+
+Não continuar mandando follow-ups.
 
 ================================
 
-CAMINHOS
+OBJETIVO
 
-Cada caminho deve possuir sua própria sequência.
+Adicionar à automação uma configuração:
+
+"Quando o lead atingir o objetivo, remover da automação."
+
+Opções:
+
+○ Nunca remover automaticamente
+
+○ Quando responder
+
+○ Quando agendar reunião
+
+○ Quando confirmar reunião
+
+○ Quando entrar em determinada etapa
+
+○ Quando receber determinada tag
+
+○ Quando condição personalizada for verdadeira
+
+================================
+
+GOAL
+
+Preparar também o conceito:
+
+automation_goal
 
 Exemplo:
 
-                 CONDIÇÃO
-
-                /        \\
-
-              SIM         NÃO
-
-               ↓           ↓
-
-           WhatsApp      Aguardar
-
-               ↓           ↓
-
-           Encerrar      WhatsApp
-
-                           ↓
-
-                       Encerrar
+goal_type = lead_replied
 
 ================================
 
-VALIDAÇÃO
+INTERFACE
 
-Uma condição pode ter:
+Na automação, adicionar seção:
 
-SIM conectado
+"Regra de saída"
 
-NÃO desconectado
+Descrição:
 
-Isso deve ser permitido.
+"Defina quando o lead deve deixar esta automação."
 
-Porém, ao ativar a automação:
+Exemplo:
 
-mostrar aviso:
-
-"A saída NÃO desta condição não está conectada."
-
-Não bloquear rascunho.
-
-Para ativação, decidir conforme a regra de validação final.
+☑ Remover quando o lead responder
 
 ================================
 
-CONEXÃO INVÁLIDA
+FOLLOW-UP
 
-Não permitir:
+Para uma automação de follow-up:
 
-- condição conectada nela mesma;
+Gatilho:
 
-- conexão entre automações diferentes;
+Lead entrou em Follow-up 1
 
-- conexão duplicada;
+Saída:
 
-- loop nesta etapa.
+Lead respondeu
+
+Essa combinação deverá ser considerada recomendada.
+
+================================
+
+CONFLITO
+
+Se um lead estiver em uma automação e o evento de saída ocorrer:
+
+o futuro motor deverá marcar o enrollment como:
+
+completed
+
+ou:
+
+exited
+
+Não apagar histórico.
+
+Não apagar mensagens.
+
+Não apagar execução.
+
+================================
+
+IMPORTANTE
+
+Nesta etapa apenas configurar e persistir a regra.
+
+Não implementar ainda o executor que realmente interromperá a automação.
+
+O motor será responsável por isso posteriormente.
+
+================================
+
+SEGURANÇA
+
+Quando uma regra de saída for configurada:
+
+ela deverá estar vinculada à automação correta.
+
+Nunca aplicar uma regra de saída de outra automação.
 
 ================================
 
 VISUAL
 
-As linhas devem ser claras.
+No topo do construtor mostrar:
 
-Mostrar etiquetas:
+Entrada:
 
-SIM
+"Lead entrou em Follow-up 1"
 
-NÃO
+Saída:
 
-As ramificações devem permanecer visíveis mesmo quando o fluxo crescer.
+"Lead respondeu"
 
-Não esconder a lógica dentro do painel lateral.
+Isso dará ao usuário uma visão clara de:
 
-A ideia principal do construtor é que o usuário consiga entender o fluxo olhando para o canvas.' (on element 'body' at '/src/routes/index.tsx:1')`}
+QUANDO COMEÇA
+
+e:
+
+QUANDO TERMINA.' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
