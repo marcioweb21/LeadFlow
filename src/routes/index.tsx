@@ -34,149 +34,271 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`Agora vamos finalizar as ações do sidebar.
+        {`Agora faça o refinamento final do sidebar de detalhes do lead.
 
-Não recrie componentes ou integrações existentes.
+O objetivo desta etapa é deixar o resultado visualmente muito próximo do print anexado e garantir que a experiência esteja consistente.
 
-Utilize as funções, hooks, mutations e componentes já existentes no CRM.
+Não adicionar novas funcionalidades nesta etapa.
 
-FOOTER FIXO
+1. FIDELIDADE VISUAL
 
-O footer deve permanecer fixo na parte inferior do sidebar mesmo durante o scroll.
+Compare a implementação atual com o print.
 
-Seguir o print.
+Ajustar:
 
-Criar os botões:
+largura;
 
-Enviar WhatsApp
+altura;
 
-Ao clicar:
+espaçamentos;
 
-abrir a conversa correta do lead;
+padding;
 
-utilizar o número correto;
+margem;
 
-utilizar a integração WhatsApp já existente;
+tipografia;
 
-não criar conversa duplicada.
+tamanho dos títulos;
 
-Ligar
+tamanho dos labels;
 
-Utilizar o telefone do lead.
+tamanho dos ícones;
 
-Se o sistema já possui componente de ligação, utilizar o existente.
+border-radius;
 
-Criar tarefa
+bordas;
 
-Abrir o formulário/modal de criação de tarefa já existente.
+sombras;
 
-A tarefa deve ser automaticamente vinculada ao lead atual.
+badges;
 
-Agendar reunião
+cores;
 
-Abrir o fluxo de agendamento já existente.
+alinhamento;
 
-A reunião deve ficar vinculada ao lead.
+distância entre cards;
 
-Não criar um novo calendário.
+tabs;
 
-Desqualificar
+footer;
 
-Botão vermelho semelhante ao print.
+header.
 
-Ao clicar:
+Evitar excesso de espaço vazio.
 
-utilizar o fluxo de desqualificação já existente;
+O sidebar deve parecer compacto e profissional, como no print.
 
-se existirem motivos de desqualificação, mostrar os motivos;
+2. SCROLL
 
-atualizar status;
+Garantir a seguinte arquitetura:
 
-atualizar Kanban;
+Pipeline:
 
-registrar histórico;
+scroll independente
 
-executar automações existentes.
+Sidebar:
 
-Não duplicar a lógica de status.
+scroll independente
 
-HEADER
+Dentro do sidebar:
 
-Garantir também que os botões do header funcionem:
+HEADER → FIXO
 
-Editar;
+CONTEÚDO → SCROLL
 
-Expandir;
+FOOTER → FIXO
 
-Menu;
+Não permitir:
 
-Fechar.
+scroll duplo desnecessário;
 
-O botão Editar deve utilizar a edição existente do lead.
+scroll horizontal;
 
-Expandir deve permitir visualizar o lead em uma área maior, mantendo os dados.
+footer movimentando;
 
-Menu deve utilizar ações existentes ou preparar estrutura para ações adicionais.
+header movimentando;
 
-Fechar deve fechar o sidebar sem recarregar a página.
+Pipeline movimentando junto com sidebar.
 
-COMPORTAMENTO APÓS AÇÕES
+3. PERFORMANCE
 
-Depois de qualquer ação:
+Verificar se abrir um lead:
 
-atualizar os dados do sidebar;
+não recarrega a página;
 
-atualizar o Kanban quando necessário;
+não refaz queries desnecessárias;
 
-não recarregar a aplicação inteira;
+não causa flickering;
 
-não perder o lead selecionado;
+não cria múltiplas instâncias do sidebar;
 
-não gerar dados duplicados;
+não mantém dados do lead anterior.
 
-atualizar o histórico.
+Ao trocar de lead:
 
-IMPORTANTE
+limpar estado anterior;
 
-Não criar:
+carregar dados do novo lead;
 
-nova integração WhatsApp;
+manter sidebar aberto.
 
-novo calendário;
+4. ESTADOS
 
-nova tabela de leads;
+Criar tratamento visual para:
 
-nova tabela de usuários;
+Loading
 
-nova pipeline;
+Mostrar skeleton/loading enquanto os dados carregam.
 
-nova lógica de score;
+Erro
 
-nova lógica de status.
+Mostrar mensagem amigável caso os dados não possam ser carregados.
 
-Tudo deve reutilizar a arquitetura atual.
+Sem dados
 
-TESTES
+Mostrar estado vazio quando:
+
+não houver reunião;
+
+não houver tarefas;
+
+não houver notas;
+
+não houver atividades;
+
+não houver respostas.
+
+Não mostrar campos quebrados ou undefined.
+
+5. RESPONSIVIDADE
 
 Testar:
 
+desktop grande;
+
+desktop médio;
+
+tablet;
+
+mobile.
+
+Garantir:
+
+nenhum overflow horizontal;
+
+textos não quebrando o layout;
+
+botões acessíveis;
+
+footer funcional;
+
+header funcional.
+
+6. INTEGRIDADE DO SISTEMA
+
+Verificar que o novo sidebar não alterou:
+
+Pipeline;
+
+Kanban;
+
+score;
+
+quiz;
+
+tracking;
+
+UTMs;
+
 WhatsApp;
 
-ligação;
+tarefas;
 
-criação de tarefa;
+calendário;
 
-agendamento;
+reuniões;
 
-desqualificação;
+automações;
 
-edição;
+histórico;
 
-fechamento;
+usuários;
 
-expansão.
+permissões.
 
-Confirmar que todas as ações funcionam sem quebrar a Pipeline.`}
+7. TESTE COMPLETO
+
+Executar este fluxo:
+
+Abrir CRM.
+
+Abrir Pipeline.
+
+Clicar em um lead.
+
+Abrir sidebar.
+
+Verificar informações.
+
+Rolar sidebar.
+
+Confirmar que Pipeline permanece independente.
+
+Trocar aba.
+
+Abrir respostas do quiz.
+
+Abrir atividades.
+
+Abrir tarefas.
+
+Abrir notas.
+
+Abrir histórico.
+
+Alterar responsável.
+
+Alterar valor.
+
+Alterar etapa.
+
+Criar tarefa.
+
+Agendar reunião.
+
+Abrir WhatsApp.
+
+Fechar sidebar.
+
+Abrir outro lead.
+
+Confirmar que nenhum dado do lead anterior permanece.
+
+REGRA FINAL
+
+Não faça refatorações desnecessárias no restante do sistema.
+
+Não reescreva componentes que já funcionam.
+
+Não substitua integrações existentes.
+
+Não crie estruturas duplicadas.
+
+Faça somente os ajustes necessários para que o sidebar fique:
+
+fiel ao print + funcional + performático + integrado ao CRM existente.
+
+Ao finalizar, informe objetivamente:
+
+quais arquivos/componentes foram alterados;
+
+quais funcionalidades foram reutilizadas;
+
+quais funcionalidades foram novas;
+
+quais testes foram executados;
+
+se existe algum ponto que precisa de atenção.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
