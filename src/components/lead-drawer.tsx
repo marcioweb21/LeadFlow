@@ -263,51 +263,60 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
         ) : (
           <>
             {/* Header Fixo */}
-            <div className="flex shrink-0 items-center justify-between border-b border-border p-4">
-              <div className="flex items-center gap-3 overflow-hidden">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                  {initials(lead.name)}
+            <div className="flex shrink-0 flex-col border-b border-border bg-card">
+              <div className="flex items-center justify-between p-4 pb-2">
+                <div className="flex items-center gap-3 overflow-hidden">
+                  <h2 className="truncate text-xl font-bold tracking-tight">{lead.name}</h2>
+                  <div className="flex items-center gap-2">
+                    {currentStage?.key === 'perdido' && (
+                      <span className="flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-600 uppercase">
+                        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                        Desqualificado
+                      </span>
+                    )}
+                    <span className="rounded-full bg-muted/50 px-2.5 py-0.5 text-[10px] font-bold text-muted-foreground uppercase">
+                      Score {lead.score ?? 0}
+                    </span>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h2 className="truncate font-semibold">{lead.name}</h2>
-                  <p className="truncate text-xs text-muted-foreground">{lead.company || "Sem empresa"}</p>
+                <div className="flex items-center gap-1">
+                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => toast.info("Edição completa em breve")}>
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => toast.info("Expandir — Em breve")}>
+                    <Maximize2 className="h-4 w-4" />
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="icon" variant="ghost" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={onClose}>Fechar</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onClose}>
+                    <X className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
-              <div className="flex items-center gap-1">
-                <Button size="icon" variant="ghost" onClick={() => toast.info("Expandir — Em breve")}>
-                  <Maximize2 className="h-4 w-4" />
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="icon" variant="ghost"><MoreVertical className="h-4 w-4" /></Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => toast.info("Edição completa em breve")}>
-                      <Edit2 className="mr-2 h-4 w-4" /> Editar lead
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="text-destructive" onClick={() => toast.info("Use o botão desqualificar no footer")}>
-                      <Ban className="mr-2 h-4 w-4" /> Desqualificar
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={onClose}>Fechar</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <Button size="icon" variant="ghost" onClick={onClose}>
-                  <X className="h-4 w-4" />
-                </Button>
+
+              <div className="flex items-center gap-4 px-4 pb-4 text-[11px] text-muted-foreground/70">
+                <div className="flex items-center gap-1.5">
+                  <Globe className="h-3.5 w-3.5" />
+                  <span>{lead.source || "Origem não identificada"}</span>
+                </div>
+                {lead.utm_campaign && (
+                  <div className="flex items-center gap-1.5">
+                    <Target className="h-3.5 w-3.5" />
+                    <span>{lead.utm_campaign}</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5" />
+                  <span>Criado em {formatDateTime(lead.created_at)}</span>
+                </div>
               </div>
             </div>
-
-            {/* Sub-header (Etapa) */}
-            <div className="relative flex shrink-0 items-center justify-between border-b border-border bg-muted/20 px-4 py-2">
-              <button
-                type="button"
-                onClick={() => setStageOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
-              >
-                <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"] ?? "bg-slate-400")} />
-                {currentStage?.name ?? "Sem etapa"}
-                <span className="text-muted-foreground">▾</span>
-              </button>
               {stageOpen && (
                 <div className="absolute left-4 top-10 z-10 w-48 rounded-md border border-border bg-popover p-1 shadow-md">
                   {stages.map((s) => (
