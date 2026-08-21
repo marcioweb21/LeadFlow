@@ -34,255 +34,161 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 6 — VALIDAÇÃO COMPLETA DAS AÇÕES WHATSAPP
+        {`ETAPA 7 — SISTEMA DE ESPERA
 
-Agora valide completamente os recursos de WhatsApp adicionados às automações.
+Agora implemente completamente o sistema de ESPERA das automações.
 
-================================
+O node "Aguardar" já existe visualmente no construtor.
 
-TESTE 1 — TEXTO
+Agora precisamos transformar sua configuração em uma estrutura consistente que posteriormente poderá ser executada pelo motor de automação.
 
-Criar:
+IMPORTANTE:
 
-WhatsApp — Texto
+Nesta etapa NÃO criar o worker definitivo.
 
-Mensagem:
+NÃO executar delays reais ainda.
 
-Olá {{nome}}, tudo bem?
-
-Salvar.
-
-Resultado:
-
-Node mostra:
-
-WhatsApp
-
-Olá {{nome}}, tudo bem?
+O objetivo é configurar corretamente como uma espera deverá funcionar.
 
 ================================
 
-TESTE 2 — VARIÁVEIS
-
-Inserir:
-
-{{nome}}
-
-{{responsavel}}
-
-{{data_reuniao}}
-
-{{hora_reuniao}}
-
-Validar:
-
-- inserção;
-
-- persistência;
-
-- preview;
-
-- identificação das variáveis.
+TIPOS DE ESPERA
 
 ================================
 
-TESTE 3 — TEMPLATE
+O node "Aguardar" deverá suportar:
 
-Selecionar um template existente.
+1. Duração fixa
 
-Resultado:
+2. Até horário específico
 
-Conteúdo carregado.
+3. Até data específica
 
-Alterar conteúdo.
+4. Até evento
 
-Resultado:
+5. Janela de horário
 
-Template original não é alterado acidentalmente.
-
-================================
-
-TESTE 4 — ÁUDIO
-
-Adicionar áudio.
-
-Salvar.
-
-Recarregar.
-
-Resultado:
-
-Arquivo continua configurado.
+Nesta primeira implementação, todos deverão possuir estrutura própria.
 
 ================================
 
-TESTE 5 — IMAGEM
-
-Adicionar imagem.
-
-Salvar.
-
-Recarregar.
-
-Resultado:
-
-Imagem permanece configurada.
+DURAÇÃO FIXA
 
 ================================
 
-TESTE 6 — VÍDEO
+Exemplos:
 
-Adicionar vídeo.
+Aguardar 5 minutos
 
-Salvar.
+Aguardar 2 horas
 
-Recarregar.
+Aguardar 1 dia
 
-Resultado:
+Aguardar 3 dias
 
-Vídeo permanece configurado.
+Configuração:
 
-================================
+amount
 
-TESTE 7 — ARQUIVO
+unit
 
-Adicionar documento.
+Exemplo:
 
-Salvar.
+{
 
-Recarregar.
+  "type": "duration",
 
-Resultado:
+  "amount": 1,
 
-Documento permanece configurado.
+  "unit": "day"
 
-================================
+}
 
-TESTE 8 — NÚMERO DO RESPONSÁVEL
+Unidades:
 
-Selecionar:
+- segundos
 
-"Número do responsável pelo lead"
+- minutos
 
-Resultado:
+- horas
 
-A configuração é salva como regra.
-
-Não resolver número agora.
+- dias
 
 ================================
 
-TESTE 9 — NÚMERO ESPECÍFICO
+COMPORTAMENTO
 
-Selecionar um número WhatsApp existente.
+Quando o motor for implementado posteriormente:
 
-Salvar.
+Lead chega ao node.
 
-Recarregar.
+O sistema deverá registrar:
 
-Resultado:
+wait_started_at
 
-Número continua selecionado.
+e calcular:
 
-================================
+resume_at
 
-TESTE 10 — ORGANIZAÇÃO
+O lead NÃO deve ser considerado perdido.
 
-Usuário da empresa A não deve conseguir utilizar:
-
-- template da empresa B;
-
-- arquivo da empresa B;
-
-- conexão WhatsApp da empresa B.
+Ele deverá permanecer associado à execução da automação.
 
 ================================
 
-TESTE 11 — DUPLICIDADE
+IMPORTANTE
 
-Garantir que clicar duas vezes rapidamente em salvar/adicionar não crie:
+Não utilizar setTimeout no frontend.
 
-- dois nodes;
+Não utilizar timer do navegador.
 
-- dois uploads;
+Não depender da aba do CRM permanecer aberta.
 
-- duas configurações.
-
-================================
-
-TESTE 12 — REGRESSÃO
-
-Verificar:
-
-- Conversas;
-
-- WhatsApp manual;
-
-- Leads;
-
-- Pipeline;
-
-- Agendamentos;
-
-- Tarefas;
-
-- Automações;
-
-- Dashboard.
-
-Nada existente pode ser quebrado.
+A espera deverá ser representada como DADO PERSISTENTE para que o futuro executor consiga retomá-la.
 
 ================================
 
-REGRA CRÍTICA
+INTERFACE
 
-Durante todos esses testes:
+Mostrar:
 
-NENHUMA mensagem real deve ser enviada automaticamente.
+"Aguardar"
 
-Abrir o editor:
+Quantidade
 
-NÃO envia.
+Unidade
 
-Salvar:
+Preview:
 
-NÃO envia.
+"Aguardar 2 dias antes de continuar."
 
-Editar:
+================================
 
-NÃO envia.
+VALIDAÇÃO
 
-Selecionar template:
+Não permitir:
 
-NÃO envia.
+- valor zero;
 
-Fazer upload:
+- valor negativo;
 
-NÃO envia.
+- unidade inválida.
 
-Alterar número:
+Permitir valores inteiros.
 
-NÃO envia.
+Se futuramente houver necessidade de segundos, suportar.
 
-Somente o futuro MOTOR DE EXECUÇÃO poderá iniciar o envio.
+================================
 
-Ao finalizar, a Etapa 6 deverá deixar os nodes WhatsApp completamente configuráveis e preparados para execução real.
+REGRA IMPORTANTE
 
-A próxima etapa será responsável por implementar:
+Uma espera NÃO significa enviar mensagem.
 
-ESPERAS
+Ela apenas pausa o caminho da execução.
 
-+
+Salvar a configuração no automation_step.
 
-CONDIÇÕES
-
-+
-
-RAMIFICAÇÕES
-
-+
-
-REGRAS TEMPORAIS' (on element 'body' at '/src/routes/index.tsx:1')`}
+Não executar nada agora.' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
