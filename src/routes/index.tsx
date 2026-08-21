@@ -13,7 +13,7 @@ export const Route = createFileRoute("/")({
           "Quiz de qualificação, CRM, pipeline inteligente e tarefas do SDR em um só fluxo. Saiba qual lead atender agora e o que fazer com ele.",
       },
       { property: "og:title", content: "Sistema operacional comercial para agências" },
-      { property: "og:description", content: "Quiz, CRM, pipeline inteligente e tarefas do SDR em um só fluxo." },
+      { property: "og:description", content: "Quiz, CRM, pipeline inteligente e tarefas do SDR em um fluxo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -34,167 +34,158 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        'IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 3
+        'IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 4
 
-Reagendamento e disponibilidade real
+Operação SDR, tarefas e resultados das reuniões
 
-Continue a implementação existente da Agenda.
+Continue a implementação existente.
 
-Não recriar funcionalidades já implementadas.
+Não alterar funcionalidades existentes de CRM, tarefas ou automações. Integrar com elas.
 
-1. REAGENDAR
+1. AÇÕES DE HOJE
 
-Ao clicar em:
+Criar dentro da Agenda uma seção:
 
-Reagendar
+Ações de hoje
 
-abrir seletor de:
+Exemplos:
 
-Data
+🔴 Confirmar reunião
+João Silva
+14:00
+Prazo: agora
 
-Horário
+🟡 Enviar lembrete
+Maria Oliveira
+16:00
+Prazo: 2 horas antes
 
-Responsável
+🔵 Entrar em contato
+Carlos Souza
+Reunião amanhã
+Prazo: hoje
 
-Duração
+Cada item deve possuir:
 
-Mostrar somente horários realmente disponíveis.
+Abrir lead →
 
-2. AO CONFIRMAR
+Abrir o drawer completo do lead.
 
-Quando uma reunião for reagendada:
+2. LEMBRETES
 
-Atualizar a reunião.
-
-Atualizar o calendário.
-
-Atualizar o lead.
-
-Atualizar responsável caso tenha sido alterado.
-
-Atualizar tarefas relacionadas.
-
-Recalcular lembretes.
-
-Liberar imediatamente o horário anterior.
-
-Mostrar o novo horário imediatamente na Agenda.
-
-Registrar o reagendamento na timeline.
+Quando uma reunião for criada, gerar automaticamente as tarefas relacionadas utilizando a estrutura de tarefas existente.
 
 Exemplo:
 
-"Reunião reagendada de 14/08 às 14:00 para 15/08 às 15:00."
+Ao agendar
 
-3. REGRA CRÍTICA
+"Confirmar reunião"
 
-O horário anterior deve ficar imediatamente disponível.
+Antes da reunião
 
-Exemplo:
+"Enviar lembrete"
 
-14:00 ocupado.
+Próximo da reunião
 
-Lead reagendado para 16:00.
+"Confirmar presença"
 
-Resultado:
+Depois da reunião
 
-14:00 → disponível
-16:00 → ocupado
+"Registrar resultado"
 
-Nunca deixar o horário antigo bloqueado após o reagendamento.
+As tarefas devem respeitar o horário real da reunião.
 
-4. DISPONIBILIDADE
+Se a reunião for reagendada, recalcular automaticamente todas as tarefas futuras.
 
-Criar lógica real de disponibilidade por responsável.
+Não criar tarefas duplicadas.
 
-Cada responsável pode possuir:
+3. NO-SHOW
 
-dias disponíveis
+Adicionar ação:
 
-horário inicial
+Marcar como no-show
 
-horário final
+Ao executar:
 
-duração padrão
+Atualizar status da reunião.
 
-intervalo entre reuniões
+Registrar no lead.
 
-limite de reuniões por período
+Registrar na timeline.
 
-Exemplo:
+Criar próxima ação.
 
-SDR Ricardo:
-09:00–18:00
+Permitir reagendar.
 
-SDR Yasmin:
-10:00–17:00
+Mostrar o lead como pendência na operação comercial.
 
-Não permitir duas reuniões simultâneas para o mesmo responsável.
+Adicionar:
 
-5. DURAÇÃO
+Reagendar reunião
 
-Permitir:
+4. REUNIÃO REALIZADA
 
-15 minutos
+Ao clicar:
 
-30 minutos
+Marcar como realizada
 
-45 minutos
+Abrir formulário:
 
-60 minutos
+Resultado da reunião
 
-Também permitir duração padrão configurável.
+Cliente avançou
 
-6. DRAG AND DROP
+Proposta enviada
 
-Na visão semanal, permitir arrastar uma reunião para outro horário.
+Follow-up necessário
 
-Ao soltar, abrir confirmação:
+Sem interesse
 
-Reagendar reunião?
+Sem fit
 
-Mostrar:
+Fechou
 
-Data anterior
-Horário anterior
+Outro
 
-↓
+Campo:
 
-Nova data
-Novo horário
+Observações
 
-Botões:
+Campo opcional:
 
-Cancelar
-Confirmar reagendamento
+Valor da oportunidade
 
-Ao confirmar, executar exatamente a mesma lógica de reagendamento descrita acima.
+5. AO SALVAR
 
-7. JANELA DE DISPONIBILIDADE
+marcar reunião como realizada
 
-Criar uma janela móvel configurável.
+registrar na timeline
 
-Permitir configurar:
+atualizar etapa do funil somente quando existir regra configurada
 
-quantidade de dias disponíveis
+criar próxima tarefa quando necessário
 
-dias da semana
+Não alterar automaticamente etapas do funil sem uma regra existente.
 
-horário inicial
+6. RESPONSÁVEL
 
-horário final
+Permitir alterar o responsável diretamente pela Agenda.
 
-duração padrão
+Ao alterar:
 
-intervalo entre reuniões
+atualizar responsável da reunião
 
-limite de reuniões
+atualizar responsável do lead quando configurado
 
-responsáveis disponíveis
+registrar alteração na timeline
 
-Dias fora da janela podem aparecer na interface, mas devem ser tratados como indisponíveis para novos agendamentos.
+atualizar calendário
 
-Não criar lógica paralela de calendário. Integrar com os dados existentes.' (on element 'body' at '/src/routes/index.tsx:1')
+atualizar tarefas
+
+Permitir redistribuir reuniões entre SDRs e vendedores.
+
+Tudo deve permanecer sincronizado com CRM e tarefas.'
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">

@@ -307,45 +307,40 @@ export async function moveLeadToStageKey(orgId: string, leadId: string, stageKey
 /* ------------------------------------------------------------------ */
 
 export async function rebuildMeetingTasks(orgId: string, leadId: string, calendarId: string | null, startsAt: string) {
-  // cancela lembretes pendentes antigos (nunca mexe em tarefas já concluídas)
+  // cancela lembretes pendentes antigos (nunca mexe em tarefas já concluídas ou canceladas)
   await supabaseAdmin
     .from("tasks")
     .update({ status: "cancelled" })
     .eq("lead_id", leadId)
     .eq("status", "pending")
-    .in("type", ["reminder", "confirm"]);
-
-  let rules: { offset_minutes: number; mode: string; message: string | null; is_active: boolean }[] = [];
-  if (calendarId) {
-    const { data } = await supabaseAdmin
-      .from("reminder_rules")
-      .select("offset_minutes, mode, message, is_active")
-      .eq("calendar_id", calendarId)
-      .eq("is_active", true);
-    rules = data ?? [];
-  }
-  if (!rules.length) {
-    rules = [
-      { offset_minutes: 1440, mode: "task", message: "Confirmar reunião (D-1)", is_active: true },
-      { offset_minutes: 180, mode: "task", message: "Enviar lembrete (H-3)", is_active: true },
-      { offset_minutes: 30, mode: "task", message: "Enviar lembrete (H-30)", is_active: true },
-    ];
-  }
+    .in("type", ["reminder", "confirm", "presence", "result"]);
 
   const start = new Date(startsAt).getTime();
   const { data: lead } = await supabaseAdmin.from("leads").select("owner_id").eq("id", leadId).maybeSingle();
+  
+  // Regras da Parte 4:
+  // Confirmar reunião (D-1 ou D-0 cedo)
+  // Enviar lembrete (H-3 ou H-2)
+  // Confirmar presença (H-1 ou H-0.5)
+  // Registrar resultado (Logo após)
+  const defaultRules = [
+    { offset_minutes: 1440, type: "confirm", message: "Confirmar reunião" },
+    { offset_minutes: 180, type: "reminder", message: "Enviar lembrete" },
+    { offset_minutes: 30, type: "presence", message: "Confirmar presença" },
+    { offset_minutes: -15, type: "result", message: "Registrar resultado da reunião" },
+  ];
 
-  const rows = rules
-    .filter((r) => r.mode === "task")
+  const rows = defaultRules
     .map((r) => ({
       organization_id: orgId,
       lead_id: leadId,
       assigned_to: lead?.owner_id ?? null,
-      title: r.message ?? `Lembrete ${r.offset_minutes} min antes`,
-      type: r.offset_minutes >= 1440 ? "confirm" : "reminder",
+      title: r.message,
+      type: r.type,
       due_at: new Date(start - r.offset_minutes * 60000).toISOString(),
+      status: "pending" as const,
     }))
-    .filter((row) => new Date(row.due_at).getTime() > Date.now() - 86400000);
+    .filter((row) => new Date(row.due_at).getTime() > Date.now() - 3600000); // Não criar se o prazo já passou muito
 
   if (rows.length) await supabaseAdmin.from("tasks").insert(rows);
 }
