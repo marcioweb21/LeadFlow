@@ -34,177 +34,161 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 5 — CONEXÕES ENTRE ETAPAS E RAMIFICAÇÕES
+        {`ETAPA 5 — EDIÇÃO, REORDENAÇÃO E PERSISTÊNCIA
 
-Agora implemente o sistema de CONEXÕES entre os nodes.
+Agora implemente a experiência de edição do fluxo.
 
-O fluxo precisa representar relações entre etapas.
+O usuário deverá conseguir:
 
-Exemplo:
+- selecionar node;
 
-Gatilho
+- editar node;
 
-↓
+- mover node;
 
-Aguardar
+- conectar node;
 
-↓
+- desconectar node;
 
-WhatsApp
+- excluir node;
 
-↓
+- reorganizar visualmente;
 
-Aguardar
-
-↓
-
-Condição
-
-Uma etapa deverá saber qual é sua próxima etapa.
+- salvar.
 
 IMPORTANTE:
 
-Não depender somente de position para representar o fluxo.
+Mover um node visualmente NÃO deve alterar automaticamente a lógica do fluxo, a menos que o usuário altere uma conexão.
 
-Position pode ser utilizada para ordenação visual, mas a relação lógica precisa estar representada de forma explícita.
+Separar:
 
-Prepare a arquitetura para uma estrutura equivalente a:
+POSIÇÃO VISUAL
 
-automation_step_connections
+de:
 
-ou utilize uma estrutura existente caso ela já suporte isso.
+LÓGICA DO FLUXO
 
-Uma conexão deverá possuir:
+Cada node deverá possuir posição no canvas.
 
-- id;
+Armazenar:
 
-- automation_id;
+- position_x
 
-- source_step_id;
+- position_y
 
-- target_step_id;
+ou equivalente.
 
-- connection_type;
+Isso permitirá preservar o layout criado pelo usuário.
 
-- position/configuração.
+Quando o usuário sair e voltar:
 
-connection_type poderá ser:
-
-- next
-
-- yes
-
-- no
-
-Para etapas normais:
-
-source
-
-↓
-
-next
-
-↓
-
-target
-
-Para condição:
-
-source
-
-↙       ↘
-
-yes     no
+o fluxo deverá aparecer na mesma posição.
 
 ================================
 
-CONDIÇÕES
+EXCLUIR
 
 ================================
 
-Uma condição deve possuir duas saídas:
+Ao excluir uma etapa:
 
-SIM
+mostrar confirmação.
 
-NÃO
+Exemplo:
 
-Visualmente:
+"Excluir esta etapa?"
 
-           CONDIÇÃO
+"Essa ação removerá a etapa do fluxo."
 
-           /      \\
+Se confirmar:
 
-        SIM        NÃO
+- excluir a etapa;
 
-         ↓          ↓
+- remover conexões relacionadas;
 
-      WhatsApp    Encerrar
+- atualizar canvas.
 
-Cada saída deverá possuir seu próprio conector.
-
-Permitir conectar cada saída a uma etapa diferente.
-
-Também permitir futuramente que ambas apontem para a mesma etapa.
+Não deixar conexões órfãs.
 
 ================================
 
-RECONEXÃO
+SALVAR
 
 ================================
 
-Preparar o sistema para:
+O botão:
 
-Ramo SIM
+"Salvar"
 
-↓
+deverá persistir:
 
-WhatsApp
+- alterações das etapas;
 
-↓
+- configurações;
 
-Próxima etapa
+- conexões;
 
-Ramo NÃO
+- posições;
 
-↓
+- ordem.
 
-Aguardar
+Mostrar:
 
-↓
+"Salvando..."
 
-WhatsApp
+Depois:
 
-↓
+"Fluxo salvo."
 
-Próxima etapa
-
-================================
-
-VALIDAÇÃO
+Não recarregar a página inteira.
 
 ================================
 
-Não permitir conexões:
+ALTERAÇÕES NÃO SALVAS
 
-- entre automações diferentes;
+================================
 
-- com etapas inexistentes;
+Se o usuário fizer alterações e tentar sair:
 
-- duplicadas;
+mostrar:
 
-- apontando para si mesmas, salvo se posteriormente houver suporte explícito a loops.
+"Você possui alterações não salvas."
 
-Nesta etapa NÃO permitir loops.
+Opções:
 
-Também impedir que o usuário crie uma estrutura impossível de interpretar.
+"Continuar editando"
 
-O canvas deverá atualizar visualmente a conexão imediatamente.
+"Descartar alterações"
 
-Não executar o fluxo.
+================================
+
+DUPLICAR NODE
+
+================================
+
+Preparar a possibilidade de duplicar uma etapa.
+
+Ao duplicar:
+
+- criar novo step;
+
+- copiar configuração;
+
+- não copiar conexões automaticamente, salvo quando isso puder ser feito com segurança.
+
+================================
+
+IMPORTANTE
+
+Não executar automações.
 
 Não enviar mensagens.
 
-Ao salvar, persistir as conexões corretamente.`}
+Não iniciar leads.
+
+O editor é apenas um construtor.
+
+Ao finalizar, certifique-se de que o fluxo permanece idêntico depois de salvar e recarregar.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
