@@ -34,152 +34,221 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        'IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 5
+        'IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 6
 
-Dashboard, funil e indicadores comerciais
+Integração final, segurança e validação
 
-Continue a implementação existente da Agenda.
+Esta é a etapa final da implementação da Agenda Comercial.
 
-Não recriar o Dashboard nem o CRM. Apenas integrar a Agenda aos componentes existentes.
+Não adicionar novas funcionalidades desnecessárias. Revisar e integrar tudo que foi implementado nas etapas anteriores.
 
-1. AGENDA DE HOJE
+1. REGRA DE OURO
 
-Manter o card existente:
+A Agenda deve funcionar como uma:
 
-Agenda de hoje
+CENTRAL DE COMANDO DO SDR
 
-Ele deve mostrar somente as reuniões do dia.
+O SDR não deve precisar:
 
-Exemplo:
+ir no funil
+→ procurar lead
+→ abrir lead
+→ procurar reunião
+→ descobrir horário
+→ voltar
+→ procurar outro lead
 
-2 reuniões hoje
+O fluxo deve ser:
 
-13:00
-Reunião comercial
-Ricardo Iorggio
-Agendada
+Agenda → reunião → lead → ação.
 
-14:00
-Reunião comercial
-Yasmin
-Agendada
+Tudo deve estar conectado.
 
-Adicionar:
+2. FLUXO PRINCIPAL
 
-Ver agenda →
-
-Ao clicar, abrir a Agenda posicionada no dia atual.
-
-2. PRÓXIMAS REUNIÕES
-
-Abaixo do card, adicionar uma visão resumida:
-
-Próximas reuniões
-
-Hoje
-2 reuniões
-
-Amanhã
-4 reuniões
-
-Quinta
-3 reuniões
-
-Sexta
-5 reuniões
-
-Utilizar dados reais.
-
-3. INDICADORES DA AGENDA
-
-No topo da Agenda mostrar:
-
-Reuniões hoje
-12
-
-Confirmadas
-8
-
-Pendentes de confirmação
-3
-
-No-shows
-1
-
-Próxima reunião
-14:00
-
-Os números devem ser calculados em tempo real a partir dos dados existentes.
-
-4. INTEGRAÇÃO COM FUNIL
-
-A Agenda deve refletir o funil em tempo real.
-
-Exemplo:
-
-Novo lead
-↓
-Qualificado
-↓
-Agendado
-↓
-Reunião confirmada
-↓
-Reunião realizada
-↓
-Proposta
-↓
-Cliente
-
-Quando o status da reunião mudar, permitir atualização da etapa somente quando existir uma automação/regra configurada.
-
-Nunca alterar etapas automaticamente sem configuração.
-
-5. PERFORMANCE COMERCIAL
-
-A Agenda deve alimentar os indicadores já existentes no Dashboard.
-
-Considerar:
-
-quantidade de agendamentos
-
-reuniões realizadas
-
-taxa de comparecimento
-
-no-shows
-
-taxa de fechamento
-
-receita
-
-ticket médio
-
-Não criar métricas duplicadas.
-
-Utilizar a mesma fonte de dados do sistema existente.
-
-6. SINCRONIZAÇÃO
-
-Quando qualquer informação de uma reunião mudar:
-
-Agenda
+Validar:
 
 Dashboard
+↓
+Agenda de hoje
+↓
+Ver agenda
+↓
+Agenda semanal
+↓
+Selecionar reunião
+↓
+Drawer da reunião
+↓
+Confirmar / entrar em contato / reagendar / abrir lead
+↓
+Drawer completo do lead
+↓
+Operar lead
+↓
+Voltar para Agenda mantendo o contexto
+
+3. ISOLAMENTO DE WORKSPACE
+
+Garantir que:
+
+usuários só visualizem dados do próprio workspace
+
+reuniões sejam isoladas por workspace
+
+leads sejam isolados por workspace
+
+tarefas sejam isoladas por workspace
+
+calendários sejam isolados por workspace
+
+responsáveis sejam isolados por workspace
+
+Nunca permitir vazamento de dados entre workspaces.
+
+4. NÃO QUEBRAR FUNCIONALIDADES
+
+Não modificar o funcionamento atual de:
 
 CRM
 
-Lead
+Leads
 
-Funil
+Funis
 
-Tarefas
+Formulários
 
-Timeline
+Quiz
 
-devem refletir a alteração conforme as regras existentes.
+Respostas
 
-Não criar bancos paralelos ou dados duplicados.'
+Pixel
+
+Conversion API
+
+Automações
+
+WhatsApp
+
+Workspaces
+
+Usuários
+
+Permissões
+
+A Agenda deve ser integrada à arquitetura existente.
+
+5. DADOS
+
+Não criar:
+
+leads fictícios
+
+reuniões fictícias
+
+tarefas fictícias
+
+calendários paralelos
+
+registros duplicados
+
+Utilizar somente os dados reais existentes.
+
+6. SINCRONIZAÇÃO
+
+Toda alteração de reunião deve refletir imediatamente nos componentes relacionados.
+
+Testar:
+
+Agendamento
+
+Criar reunião → aparece na Agenda.
+
+Reagendamento
+
+Alterar horário → horário antigo libera imediatamente e novo horário fica ocupado.
+
+Responsável
+
+Alterar responsável → atualizar reunião, lead, tarefas e calendário conforme configuração.
+
+Confirmação
+
+Confirmar reunião → atualizar status e timeline.
+
+No-show
+
+Marcar no-show → atualizar reunião, lead, timeline e próxima ação.
+
+Realizada
+
+Marcar realizada → registrar resultado e atualizar indicadores.
+
+Cancelamento
+
+Cancelar → retirar da disponibilidade e atualizar dados relacionados.
+
+7. PERFORMANCE
+
+A Agenda deve priorizar:
+
+carregamento rápido
+
+poucos cliques
+
+atualização em tempo real
+
+interface limpa
+
+operação simples
+
+Não criar uma interface excessivamente complexa.
+
+8. TESTE FINAL
+
+Antes de finalizar, testar:
+
+Abrir Agenda.
+
+Visualizar semana.
+
+Filtrar por responsável.
+
+Filtrar por status.
+
+Abrir reunião.
+
+Abrir lead.
+
+Voltar para reunião.
+
+Reagendar.
+
+Confirmar reunião.
+
+Marcar no-show.
+
+Reagendar no-show.
+
+Marcar reunião como realizada.
+
+Alterar responsável.
+
+Arrastar reunião para outro horário.
+
+Verificar liberação do horário anterior.
+
+Verificar atualização das tarefas.
+
+Verificar atualização do Dashboard.
+
+Verificar timeline.
+
+Verificar isolamento entre workspaces.
+
+Confirmar que nenhuma funcionalidade existente foi quebrada.
+
+O resultado final deve ser uma Agenda Comercial integrada ao Veazzy, funcionando como agenda + central de tarefas + acompanhamento de reuniões + acesso rápido ao lead.'
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
