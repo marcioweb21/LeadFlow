@@ -369,7 +369,7 @@ export function AppShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className={cn("flex bg-background", fullBleed ? "h-screen overflow-hidden" : "min-h-screen")}>
       <div className="hidden lg:block">{sidebar}</div>
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
