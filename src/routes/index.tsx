@@ -34,7 +34,166 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        'Quero fazer um refinamento visual no Sidebar de Detalhes do Lead que acabamos de implementar.\n\nIMPORTANTE: não recrie o sidebar e não altere funcionalidades. Apenas ajuste o layout atual para seguir exatamente a descrição abaixo.\n\nREFERÊNCIA VISUAL\n\nO sidebar aparece fixado no lado direito da tela, sobre a Pipeline Kanban.\n\nEle ocupa aproximadamente 38% a 40% da largura da viewport.\n\nA Pipeline continua visível atrás dele, mas recebe um overlay cinza/translúcido.\n\nO sidebar:\n\npossui fundo branco;\n\nocupa toda a altura da tela;\n\npossui uma sombra/borda discreta no lado esquerdo;\n\nnão altera o tamanho das colunas do Kanban;\n\nparece um painel lateral de CRM, não uma nova página.\n\nESTRUTURA\n\nOrganizar o sidebar em:\n\nHEADER FIXO\n↓\nCONTEÚDO SCROLLÁVEL\n↓\nFOOTER FIXO\n\nSomente o conteúdo central deve possuir scroll.\n\nO header e footer permanecem fixos.\n\nHEADER\n\nO header deve ser compacto, aproximadamente 80px de altura.\n\nNa primeira linha:\n\nAline Germano\n\nAo lado:\n\nbadge vermelho:\n\nDesqualificado\n\nDepois:\n\nScore 0 a 19\n\nO nome deve ter maior destaque.\n\nO badge deve ser pequeno, arredondado e vermelho claro.\n\nAÇÕES DO HEADER\n\nNo canto superior direito:\n\nEditar — ícone de lápis\n\nExpandir — ícone fullscreen\n\nMenu — três pontos verticais\n\nFechar — X\n\nOs controles devem ser pequenos e discretos.\n\nORIGEM\n\nAbaixo do nome, mostrar uma linha compacta:\n\nFacebook\n\nCampanha Verão 2026\n\nCriado em 18/08/2026 às 10:23\n\nUtilizar pequenos ícones antes das informações.\n\nO texto deve ser pequeno e cinza.\n\nESTILO\n\nUsar:\n\nfundo branco;\n\ntexto quase preto;\n\ntexto secundário cinza;\n\nbordas muito claras;\n\ncantos arredondados;\n\nsombras discretas;\n\nespaçamento compacto;\n\naparência moderna de SaaS.\n\nNão usar sombras fortes ou elementos gigantes.\n\nIMPORTANTE\n\nNão alterar:\n\nPipeline;\n\nKanban;\n\nbanco;\n\nscore;\n\nstatus;\n\nintegrações;\n\nregras existentes.\n\nApenas ajuste a aparência e o layout do sidebar existente.\n\nPrimeiro finalize somente esta parte antes de fazer alterações nas demais áreas.' (on element 'body' at '/src/routes/index.tsx:1')
+        'Continue o refinamento visual do Sidebar existente.
+
+Não recrie o componente.
+
+Nesta etapa, ajuste somente a área de informações e os cards comerciais.
+
+## ESTRUTURA
+
+Abaixo do header existe uma área dividida em duas colunas.
+
+A coluna esquerda possui aproximadamente 45% da largura.
+
+A coluna direita possui aproximadamente 55%.
+
+Separar as duas colunas com uma linha vertical muito discreta.
+
+## COLUNA ESQUERDA
+
+As informações devem aparecer empilhadas.
+
+Cada item possui:
+
+* pequeno ícone;
+* label pequeno;
+* valor abaixo.
+
+Mostrar:
+
+### WhatsApp
+
+WhatsApp
+
+(32) 99980-1234
+
+Adicionar pequeno botão do WhatsApp à direita.
+
+### E-mail
+
+E-mail
+
+[aline.germano@email.com](mailto:aline.germano@email.com)
+
+### Instagram
+
+Instagram
+
+@alinegermano
+
+### Origem
+
+Origem
+
+Facebook
+
+### Campanha
+
+Campanha
+
+Campanha Verão 2026
+
+## UTMs
+
+Abaixo mostrar:
+
+UTM Source
+facebook
+
+UTM Medium
+cpc
+
+UTM Campaign
+verao_2026
+
+UTM Content
+anuncio_01
+
+UTM Term
+paisagismo
+
+Os UTMs devem ser compactos.
+
+Não transformar cada UTM em um card grande.
+
+## COLUNA DIREITA
+
+Criar cards compactos.
+
+### RESPONSÁVEL
+
+RESPONSÁVEL
+
+Avatar circular
+
+Pedro Santos
+
+Botão:
+
+Alterar
+
+### REUNIÃO
+
+REUNIÃO
+
+26/08/2026 às 14:00
+
+Duração: 45 min
+
+Com: Márcio (Closer)
+
+Botão:
+
+Ver no calendário
+
+### VALOR
+
+VALOR DO CLIENTE
+
+R$ 5.000,00
+
+Botão:
+
+Editar valor
+
+### PRÓXIMA AÇÃO
+
+PRÓXIMA AÇÃO
+
+Confirmar reunião
+
+Badge:
+
+Atrasada
+
+Data: 20/08/2026 às 15:00
+
+Responsável: Pedro Santos
+
+Botão:
+
+Marcar como concluída
+
+## ESTILO DOS CARDS
+
+Os cards devem ter:
+
+* fundo branco;
+* borda cinza muito clara;
+* border-radius aproximadamente 8px;
+* padding moderado;
+* pouco espaço vazio;
+* títulos pequenos;
+* valores importantes destacados.
+
+Os cards devem ser compactos e organizados.
+
+Não criar cards gigantes.
+
+Não alterar as funcionalidades existentes.
+
+Somente ajustar o visual.' (on element 'body' at '/src/routes/index.tsx:1')
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
