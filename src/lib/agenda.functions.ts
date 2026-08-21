@@ -109,3 +109,19 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
 
     return await getDaySlots(calendar, data.date, data.excludeAppointmentId);
   });
+
+export const getCalendarSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: profile } = await supabase.from("profiles").select("organization_id").eq("id", userId).single();
+    if (!profile?.organization_id) throw new Error("Organização não encontrada");
+
+    const { data: calendar } = await supabase
+      .from("calendars")
+      .select("*")
+      .eq("organization_id", profile.organization_id)
+      .single();
+
+    return calendar;
+  });
