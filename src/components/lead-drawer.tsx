@@ -646,6 +646,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                   leadId={lead.id} 
                   className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold" 
                   showText
+                  iconOnly={false}
                 />
                 <Button 
                   variant="outline" 
