@@ -34,167 +34,137 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 6 — MÍDIA WHATSAPP
+        {`ETAPA 6 — SELEÇÃO DO NÚMERO DE WHATSAPP
 
-Agora implemente os nodes de mídia WhatsApp:
+Agora implemente a seleção do número que será utilizado por cada ação WhatsApp.
 
-- Áudio
-
-- Imagem
-
-- Vídeo
-
-- Arquivo
-
-Utilizar a infraestrutura de armazenamento/upload já existente no CRM quando disponível.
-
-NÃO criar um segundo sistema de armazenamento sem necessidade.
+Essa configuração é muito importante para o CRM porque existem diferentes números de SDR e closer.
 
 ================================
 
-ÁUDIO
+OPÇÕES
 
 ================================
-
-Node:
-
-WhatsApp — Áudio
 
 Mostrar:
 
-Arquivo de áudio
+"Número de envio"
 
-Botão:
+Opções:
 
-"Selecionar arquivo"
+1. Número do responsável pelo lead
 
-Também permitir:
-
-"Enviar arquivo por URL"
-
-somente se a API atual suportar isso.
-
-Mostrar preview quando possível.
-
-Salvar:
-
-- arquivo;
-
-- URL/referência;
-
-- nome;
-
-- MIME type;
-
-- tamanho.
+2. Número específico
 
 ================================
 
-IMAGEM
+NÚMERO DO RESPONSÁVEL
 
 ================================
 
-Node:
+Opção padrão:
 
-WhatsApp — Imagem
+"Usar número do responsável pelo lead"
 
-Campos:
+Exemplo:
 
-Imagem
+Lead atribuído ao SDR 1
 
-Legenda opcional
+↓
 
-Permitir preview.
+Automação
 
-================================
+↓
 
-VÍDEO
+WhatsApp enviado pelo número do SDR 1
 
-================================
+Outro lead:
 
-Node:
+Responsável = SDR 2
 
-WhatsApp — Vídeo
+↓
 
-Campos:
+WhatsApp enviado pelo número do SDR 2
 
-Vídeo
+O executor futuro deverá resolver o número somente no momento da execução.
 
-Legenda opcional
+Não salvar o número final diretamente na execução da automação.
 
-Permitir preview quando suportado.
+Salvar a regra:
 
-================================
-
-ARQUIVO
+phone_source = responsible
 
 ================================
 
-Node:
-
-WhatsApp — Arquivo
-
-Campos:
-
-Documento/arquivo
-
-Nome do documento
-
-Legenda opcional
+NÚMERO ESPECÍFICO
 
 ================================
 
-VALIDAÇÃO
+Mostrar os números WhatsApp reais disponíveis no CRM.
+
+Exemplo visual:
+
+○ SDR 1 — WhatsApp
+
+○ SDR 2 — WhatsApp
+
+○ SDR 3 — WhatsApp
+
+○ Closer 1 — WhatsApp
+
+○ Closer 2 — WhatsApp
+
+Utilizar os registros reais da integração.
+
+NÃO criar números fictícios.
 
 ================================
 
-Validar:
-
-- arquivo existente;
-
-- formato suportado;
-
-- tamanho permitido;
-
-- MIME type;
-
-- URL válida quando URL for utilizada.
-
-Os limites devem respeitar a API WhatsApp já conectada ao CRM.
-
-NÃO inventar limites diferentes.
-
-Se a API retornar limites conhecidos, utilizar esses limites.
+NÚMERO INDISPONÍVEL
 
 ================================
 
-SEGURANÇA
+Caso o responsável pelo lead não possua número WhatsApp configurado:
+
+A execução futura deverá conseguir identificar:
+
+"Número WhatsApp não encontrado para o responsável."
+
+Não fazer fallback silencioso para outro usuário.
+
+Isso é importante para evitar mensagens sendo enviadas pelo número errado.
 
 ================================
 
-Arquivos devem respeitar organization/workspace.
+SELEÇÃO POR NODE
 
-Uma empresa não pode utilizar arquivos privados pertencentes a outra organização.
+================================
+
+Cada node WhatsApp poderá ter sua própria configuração.
+
+Exemplo:
+
+Mensagem 1
+
+→ Número do SDR
+
+Mensagem 2
+
+→ Número específico
+
+Mensagem 3
+
+→ Número do responsável
 
 ================================
 
 IMPORTANTE
 
-Upload não significa envio.
+Editar essa configuração NÃO envia mensagem.
 
-Ao fazer upload:
+Salvar essa configuração NÃO envia mensagem.
 
-NÃO enviar WhatsApp.
-
-O arquivo apenas fica disponível para futura execução.
-
-O node deverá mostrar:
-
-✓ Arquivo configurado
-
-e o nome do arquivo.
-
-Ainda NÃO executar a ação.`}
+Somente o executor futuro poderá resolver o número e realizar o envio.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
