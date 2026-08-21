@@ -34,7 +34,131 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {'Agora implemente os gatilhos relacionados a LEADS e PIPELINES.\n\nOs seguintes gatilhos devem estar disponíveis:\n\n1. Lead criado\n\nTrigger:\n\nlead_created\n\nDescrição:\n\n\"Inicia quando um novo lead é criado.\"\n\n2. Lead atualizado\n\nTrigger:\n\nlead_updated\n\nDescrição:\n\n\"Inicia quando informações do lead são atualizadas.\"\n\nIMPORTANTE:\n\nEvitar disparar esse gatilho para qualquer alteração irrelevante.\n\nPreparar a estrutura para futuramente permitir especificar quais campos alterados devem disparar a automação.\n\n3. Lead entrou em etapa\n\nTrigger:\n\npipeline_stage_entered\n\nDescrição:\n\n\"Inicia quando o lead entra em uma etapa específica.\"\n\nConfiguração:\n\npipeline_id\n\nstage_id\n\nExemplo:\n\nPipeline:\n\"Comercial\"\n\nEtapa:\n\"Follow-up 1\"\n\nResultado esperado:\n\nQuando o lead entrar nessa etapa, ele poderá ser inscrito na automação.\n\n4. Lead mudou de etapa\n\nTrigger:\n\npipeline_stage_changed\n\nDescrição:\n\n\"Inicia quando o lead muda de uma etapa para outra.\"\n\nPreparar configuração para:\n\npipeline;\n\netapa de origem;\n\netapa de destino.\n\nPermitir futuramente:\n\nQualquer etapa → determinada etapa\n\nou:\n\nEtapa A → Etapa B\n\n5. Tag adicionada\n\nTrigger:\n\ntag_added\n\nConfiguração:\n\ntag_id\n\nExemplo:\n\nTag:\n\"Lead Qualificado\"\n\n6. Tag removida\n\nTrigger:\n\ntag_removed\n\nConfiguração:\n\ntag_id\n\nIMPORTANTE:\n\nOs selects devem carregar dados reais do CRM.\n\nNão utilizar listas hardcoded.\n\nAo selecionar pipeline:\n\ncarregar somente as etapas daquele pipeline.\n\nAo selecionar tag:\n\ncarregar tags pertencentes à organização/workspace.\n\nTodas as consultas devem respeitar o isolamento por organização.\n\nNÃO iniciar automações ainda.\n\nNÃO enviar mensagens.\n\nApenas registrar corretamente a configuração do gatilho.\n\nAo finalizar, testar todos os gatilhos e suas configurações.' + " (on element 'body' at '/src/routes/index.tsx:1')"} (on element "body" at "src/routes/index.tsx:1")
+        {`Agora implemente os gatilhos relacionados ao WHATSAPP.
+
+O CRM já possui WhatsApp conectado via API.
+
+NÃO recrie a integração.
+
+NÃO substitua a API existente.
+
+O sistema de automações deverá apenas consumir os eventos já disponíveis na arquitetura do CRM.
+
+Disponibilizar:
+
+1. Mensagem recebida
+
+trigger_type:
+
+whatsapp_message_received
+
+Descrição:
+
+"Inicia quando o lead envia uma mensagem."
+
+2. Lead respondeu
+
+trigger_type:
+
+lead_replied
+
+Descrição:
+
+"Inicia quando o lead responde a uma mensagem/conversa."
+
+Esse gatilho deverá ser preparado para futuramente identificar:
+
+conversa;
+
+lead;
+
+mensagem;
+
+número WhatsApp;
+
+responsável.
+
+3. Lead sem resposta
+
+trigger_type:
+
+lead_no_response
+
+Descrição:
+
+"Inicia quando o lead não responde durante determinado período."
+
+Configuração:
+
+Tempo sem resposta.
+
+Exemplos:
+
+5 minutos
+30 minutos
+2 horas
+1 dia
+3 dias
+7 dias
+
+Permitir configuração personalizada.
+
+Estrutura conceitual:
+
+{
+"amount": 1,
+"unit": "day"
+}
+
+IMPORTANTE:
+
+Neste momento NÃO implementar o timer real.
+
+O objetivo é apenas armazenar corretamente a configuração.
+
+Também preparar a possibilidade de futuramente verificar:
+
+última mensagem enviada;
+
+última mensagem recebida;
+
+quem enviou a última mensagem;
+
+conversa aberta;
+
+conversa encerrada.
+
+Isso será usado pelo motor de execução posteriormente.
+
+Segurança
+
+O gatilho só poderá observar eventos pertencentes à organização/workspace da automação.
+
+Não permitir que eventos de outro cliente iniciem uma automação.
+
+Regra importante
+
+Uma alteração administrativa feita dentro do CRM NÃO deve ser interpretada automaticamente como resposta do lead.
+
+Exemplo:
+
+Usuário abre conversa.
+Usuário edita lead.
+Usuário muda etapa.
+
+Essas ações não devem disparar:
+
+whatsapp_message_received
+
+ou:
+
+lead_replied
+
+a menos que exista realmente uma mensagem recebida do lead.
+
+NÃO enviar nenhuma mensagem nesta etapa.
+
+Ao finalizar, validar a configuração dos três gatilhos.` + " (on element 'body' at '/src/routes/index.tsx:1') (on element \"body\" at \"src/routes/index.tsx:1\")"}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
