@@ -34,283 +34,211 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 7 — VALIDAÇÃO COMPLETA
+        {`ETAPA 8 — MOTOR DE EXECUÇÃO DAS AUTOMAÇÕES
 
-Agora faça a validação completa do sistema de:
+Agora vamos implementar o MOTOR DE EXECUÇÃO das automações.
 
-- espera;
+Até agora construímos:
+
+- automações;
+
+- gatilhos;
+
+- fluxo visual;
+
+- nodes;
+
+- conexões;
+
+- WhatsApp;
+
+- delays;
 
 - condições;
 
-- AND/OR;
-
 - ramificações;
 
-- regras de saída;
+- regras de saída.
 
-- horários.
+Agora precisamos transformar essa estrutura em um sistema executável.
+
+IMPORTANTE:
+
+O motor NÃO pode depender do navegador aberto.
+
+O motor NÃO pode depender do usuário estar logado.
+
+O motor NÃO pode usar setTimeout do frontend.
+
+O motor NÃO pode manter delays apenas em memória.
+
+O estado da execução precisa estar persistido no banco.
+
+A arquitetura deverá seguir:
+
+EVENTO
+
+↓
+
+IDENTIFICAR AUTOMAÇÃO
+
+↓
+
+CRIAR ENROLLMENT
+
+↓
+
+CRIAR EXECUTION
+
+↓
+
+EXECUTAR STEP
+
+↓
+
+PERSISTIR ESTADO
+
+↓
+
+AGENDAR PRÓXIMA EXECUÇÃO
+
+↓
+
+WORKER PROCESSA
+
+↓
+
+CONTINUAR FLUXO
 
 ================================
 
-TESTE 1 — DELAY
-
-Criar:
-
-Gatilho
-
-↓
-
-Aguardar 5 minutos
-
-↓
-
-WhatsApp
-
-Salvar.
-
-Recarregar.
-
-Validar configuração.
+CONCEITOS
 
 ================================
 
-TESTE 2 — DELAY LONGO
+Separar claramente:
 
-Criar:
+AUTOMAÇÃO
 
-Aguardar 3 dias.
+É o modelo criado pelo usuário.
 
-Validar:
+ENROLLMENT
 
-amount = 3
+É a participação de um lead naquela automação.
 
-unit = day
+EXECUTION
 
-================================
+É uma execução concreta de um step.
 
-TESTE 3 — HORÁRIO
+STEP
 
-Configurar:
+É uma etapa do fluxo.
 
-Aguardar até 08:00.
+EVENT
 
-Validar:
+É o evento que iniciou ou alterou a execução.
 
-horário.
+Exemplo:
 
-Timezone.
+Automação:
 
-================================
+"Follow-up 1"
 
-TESTE 4 — CONDIÇÃO SIMPLES
+Lead:
 
-Criar:
+João
 
-Lead respondeu?
+Enrollment:
 
-SIM → Encerrar
+João dentro do Follow-up 1
 
-NÃO → WhatsApp
+Execution:
 
-Validar conexões.
-
-================================
-
-TESTE 5 — AND
-
-Criar:
-
-Score > 70
-
-AND
-
-Orçamento >= 1500
-
-SIM → Agendamento
-
-NÃO → Follow-up
+Step WhatsApp #3 aguardando execução
 
 ================================
 
-TESTE 6 — OR
+STATUS
 
-Criar:
+Enrollment deverá suportar estados como:
 
-Lead pediu reunião
+pending
 
-OR
+running
 
-Score > 90
+waiting
 
-SIM → Agendamento
+completed
 
-NÃO → Follow-up
+exited
 
-================================
+failed
 
-TESTE 7 — FOLLOW-UP
+canceled
 
-Criar:
+Execution deverá suportar:
 
-Lead entrou em Follow-up 1
+pending
 
-↓
+running
 
-WhatsApp
+waiting
 
-↓
+completed
 
-Aguardar 1 dia
+failed
 
-↓
+canceled
 
-Condição:
-
-Lead respondeu?
-
-SIM → Encerrar
-
-NÃO → WhatsApp
-
-↓
-
-Aguardar 2 dias
-
-↓
-
-WhatsApp
-
-↓
-
-Encerrar
-
-Esse deve ser considerado um dos principais testes da etapa.
+skipped
 
 ================================
 
-TESTE 8 — SAÍDA
+REGRA FUNDAMENTAL
 
-Configurar:
+Nunca perder a posição do lead no fluxo.
 
-"Remover quando lead responder."
+Exemplo:
 
-Validar persistência.
+Lead está em:
 
-================================
+Step 4 — Aguardar 2 dias
 
-TESTE 9 — FLUXO INCOMPLETO
+O banco deve saber:
 
-Criar condição sem saída NÃO.
+automation_id
 
-Salvar como rascunho.
+enrollment_id
 
-Resultado:
+current_step_id
 
-permitido.
+status = waiting
 
-Tentar ativar.
+resume_at = data/hora
 
-Mostrar aviso de fluxo incompleto.
+Se o servidor reiniciar:
 
-================================
+a execução deve continuar posteriormente.
 
-TESTE 10 — REGRESSÃO
-
-Verificar:
-
-- Leads
-
-- Pipeline
-
-- WhatsApp
-
-- Conversas
-
-- Agendamentos
-
-- Tarefas
-
-- Automações
-
-Nada existente pode quebrar.
+Não reiniciar o fluxo do começo.
 
 ================================
 
-REGRA CRÍTICA
+IMPORTANTE
 
-Ainda NÃO implementar:
+Não executar todo o fluxo em uma única requisição HTTP.
 
-- execução real dos delays;
+Fluxos podem durar:
 
-- worker;
+minutos;
 
-- cron;
+horas;
 
-- fila;
+dias;
 
-- envio automático;
+semanas.
 
-- avaliação real das condições;
-
-- entrada automática de leads;
-
-- saída automática dos leads.
-
-Esta etapa apenas cria a estrutura lógica.
-
-O resultado deverá ser:
-
-TRIGGER
-
-↓
-
-WAIT
-
-↓
-
-ACTION
-
-↓
-
-WAIT
-
-↓
-
-CONDITION
-
-↙        ↘
-
-YES       NO
-
-↓          ↓
-
-ACTION     WAIT
-
-↓          ↓
-
-END        ACTION
-
-E a automação deverá possuir:
-
-ENTRADA
-
-+
-
-FLUXO
-
-+
-
-CONDIÇÕES
-
-+
-
-SAÍDA
-
-Tudo persistido corretamente.
-
-A arquitetura agora estará pronta para a próxima etapa:
-
-ETAPA 8 — MOTOR DE EXECUÇÃO DAS AUTOMAÇÕES.' (on element 'body' at '/src/routes/index.tsx:1')`}
+O sistema deve executar somente o trabalho necessário naquele momento e persistir o próximo estado.' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
