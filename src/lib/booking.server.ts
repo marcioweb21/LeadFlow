@@ -81,7 +81,7 @@ async function loadContext(calendar: BookingCalendar, fromIso: string, toIso: st
       .gt("ends_at", fromIso),
     supabaseAdmin
       .from("appointments")
-      .select("starts_at, ends_at, status")
+      .select("id, starts_at, ends_at, status")
       .eq("calendar_id", calendar.id)
       .in("status", ["scheduled", "confirmed", "rescheduled"])
       .lt("starts_at", toIso)
