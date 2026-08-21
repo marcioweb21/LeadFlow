@@ -34,108 +34,156 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`Agora implemente o gatilho MANUAL.
+        {`Agora implemente a interface visual para configuração do GATILHO dentro da criação/edição da automação.
 
-Trigger:
+Na estrutura criada na Etapa 3, a seção:
 
-manual
+"Gatilho"
 
-Descrição:
+deverá ficar funcional.
 
-"Permite adicionar um ou mais leads manualmente à automação."
+Estrutura:
 
-Esse gatilho será importante para automações específicas que não dependem de um evento automático.
+Passo 1
 
-Exemplo:
+Pergunta:
 
-Usuário seleciona 50 leads.
+"Quando esta automação deve começar?"
 
-Ação:
+Mostrar cards/opções:
 
-"Adicionar à automação"
+Lead
 
-Seleciona:
+Lead criado
 
-"Follow-up de recuperação"
+Lead atualizado
 
-Resultado:
+Pipeline
 
-Os leads ficam preparados para entrar nessa automação.
+Lead entrou em etapa
+
+Lead mudou de etapa
+
+WhatsApp
+
+Mensagem recebida
+
+Lead respondeu
+
+Lead sem resposta
+
+Agendamento
+
+Reunião agendada
+
+Reunião confirmada
+
+Reunião cancelada
+
+Reunião realizada
+
+No-show
+
+Tags
+
+Tag adicionada
+
+Tag removida
+
+Manual
+
+Adicionar manualmente
+
+Cada opção deverá possuir:
+
+ícone;
+
+nome;
+
+descrição curta;
+
+seleção visual.
+
+Ao selecionar um gatilho, mostrar abaixo somente as configurações relevantes.
+
+EXEMPLO:
+
+Usuário seleciona:
+
+"Lead entrou em etapa"
+
+Mostrar:
+
+Pipeline:
+[Selecionar pipeline]
+
+Etapa:
+[Selecionar etapa]
+
+Se selecionar:
+
+"Tag adicionada"
+
+Mostrar:
+
+Tag:
+[Selecionar tag]
+
+Se selecionar:
+
+"Lead sem resposta"
+
+Mostrar:
+
+Tempo:
+
+[1] [dia]
+
+Se selecionar:
+
+"Reunião agendada"
+
+Mostrar:
+
+"Este gatilho será iniciado quando um novo agendamento for criado para o lead."
+
+Não mostrar configurações irrelevantes.
+
+Resumo
+
+Depois da configuração, mostrar:
+
+"Gatilho configurado"
+
+"Quando o lead entrar em Follow-up 1"
+
+ou:
+
+"Quando uma reunião for agendada"
+
+ou:
+
+"Quando o lead ficar 1 dia sem responder"
+
+Validação
+
+Não permitir salvar uma automação configurada como ativa sem um gatilho válido.
+
+Para RASCUNHO, permitir salvar sem gatilho.
+
+Ao tentar ativar uma automação sem gatilho:
+
+"Configure um gatilho antes de ativar esta automação."
 
 IMPORTANTE:
 
-Nesta etapa ainda não precisamos executar a automação.
+Não iniciar a execução ao configurar o gatilho.
 
-Precisamos apenas preparar o mecanismo de entrada.
+Não enviar WhatsApp.
 
-Também adicionar uma configuração:
+Não criar enrollment.
 
-"Permitir entrada manual"
-
-Ativado por padrão quando o trigger for manual.
-
-Preparar a arquitetura para posteriormente permitir ações como:
-
-adicionar um lead;
-
-adicionar vários leads;
-
-adicionar leads selecionados;
-
-adicionar todos os leads filtrados.
-
-Entrada controlada
-
-Também prepare a configuração:
-
-"Permitir que o mesmo lead entre novamente nesta automação"
-
-Opções:
-
-Não permitir
-
-Permitir após conclusão
-
-Permitir sempre
-
-Por padrão:
-
-"Não permitir"
-
-Isso será importante para impedir loops.
-
-Exemplo:
-
-Lead entra na automação.
-
-Automação termina.
-
-O mesmo evento acontece novamente.
-
-O sistema NÃO deve criar automaticamente outra execução sem que a regra permita.
-
-Também preparar:
-
-"Limite de entradas por lead"
-
-Exemplo:
-
-1
-2
-3
-Ilimitado
-
-Não é necessário implementar toda a lógica agora, apenas armazenar a configuração.
-
-IMPORTANTE:
-
-Não executar mensagens.
-
-Não criar enrollment automaticamente ainda.
-
-Não iniciar o motor.
-
-Ao finalizar, validar a persistência das configurações.` + " (on element 'body' at '/src/routes/index.tsx:1') (on element \"body\" at \"src/routes/index.tsx:1\")"}
+Apenas salvar a configuração.` + " (on element 'body' at '/src/routes/index.tsx:1') (on element \"body\" at \"src/routes/index.tsx:1\")"}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
