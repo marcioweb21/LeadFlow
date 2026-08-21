@@ -73,7 +73,7 @@ function EditableField({
   label: string;
   value: string | null | undefined;
   leadId: string;
-  field: "name" | "company" | "whatsapp" | "email" | "instagram";
+  field: "name" | "company" | "whatsapp" | "email" | "instagram" | "source" | "utm_campaign" | "utm_medium" | "utm_content" | "utm_source" | "utm_term";
   icon?: any;
   type?: string;
 }) {
