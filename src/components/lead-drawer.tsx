@@ -513,20 +513,42 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                       )}
                     </div>
 
-                    <div className="border-l border-border pl-6 space-y-4">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Atividades Recentes</p>
-                      <ol className="space-y-4">
-                        {(data.activities ?? []).slice(0, 8).map((a) => (
-                          <li key={a.id} className="relative pl-4 text-xs">
-                            <span className="absolute left-0 top-1.5 h-1.5 w-1.5 rounded-full bg-primary/40" />
-                            <p className="font-semibold text-foreground/80 leading-snug">{a.title}</p>
-                            <p className="mt-0.5 text-[10px] text-muted-foreground/60">
-                              {formatDateTime(a.created_at)}
-                            </p>
-                          </li>
+                    <div className="border-l border-border pl-6 space-y-5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Atividades Recentes</p>
+                      </div>
+                      
+                      <div className="relative space-y-6 before:absolute before:inset-y-0 before:left-[3px] before:w-[1px] before:bg-border/50">
+                        {(data.activities ?? []).slice(0, 5).map((a) => (
+                          <div key={a.id} className="relative pl-6">
+                            <span className="absolute left-0 top-1 h-[7px] w-[7px] rounded-full bg-primary ring-[3px] ring-background" />
+                            <div className="space-y-0.5">
+                              <p className="text-[12px] font-semibold text-foreground/90 leading-tight">{a.title}</p>
+                              {a.description && (
+                                <p className="text-[11px] text-muted-foreground/70 line-clamp-2 leading-relaxed">
+                                  {a.description}
+                                </p>
+                              )}
+                              <div className="flex items-center gap-2 mt-1">
+                                <p className="text-[10px] text-muted-foreground/50 font-medium">
+                                  {formatDateTime(a.created_at)}
+                                </p>
+                                <span className="text-[10px] text-muted-foreground/30">•</span>
+                                <p className="text-[10px] text-muted-foreground/50 font-medium">
+                                  {a.type === 'system' ? 'Sistema' : (data.owner?.full_name ?? 'Usuário')}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
                         ))}
-                      </ol>
-                      <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground" onClick={() => toast.info("Timeline completa na aba Histórico")}>
+                      </div>
+
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full text-[10px] h-7 font-semibold text-muted-foreground hover:text-primary transition-colors" 
+                        onClick={() => toast.info("Timeline completa na aba Histórico")}
+                      >
                         Ver todas atividades
                       </Button>
                     </div>
