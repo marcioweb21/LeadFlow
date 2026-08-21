@@ -69,6 +69,12 @@ import {
 } from "@/components/ui/sheet";
 import { formatDateTime } from "@/components/ui-bits";
 import { WhatsappButton } from "@/components/whatsapp-button";
+import { 
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   scheduled: { label: "Agendada", color: "bg-blue-100 text-blue-700 border-blue-200" },
