@@ -34,235 +34,157 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 8 — EXECUTOR DE CADA TIPO DE NODE
+        {`ETAPA 8 — FILA E WORKER DE EXECUÇÃO
 
-Agora implemente o executor responsável por interpretar cada tipo de automation_step.
+Agora implemente a infraestrutura necessária para processar as execuções pendentes.
 
-Criar uma camada conceitual:
+IMPORTANTE:
 
-executeAutomationStep()
+Não executar automações diretamente na requisição do usuário.
 
-Ela deverá receber:
+Exemplo:
 
-- automation_id;
+Usuário muda lead para Follow-up 1.
 
-- enrollment_id;
+A requisição NÃO deve ficar esperando:
 
-- lead_id;
+WhatsApp
 
-- step_id;
++
 
-- execution_id.
+1 dia
 
-Identificar:
++
 
-step.type
+outro WhatsApp.
 
-e executar o comportamento correspondente.
-
-================================
-
-WHATSAPP TEXTO
-
-Executar:
-
-- resolver número;
-
-- resolver variáveis;
-
-- montar mensagem;
-
-- gerar idempotency key;
-
-- chamar API WhatsApp;
-
-- registrar resultado.
-
-Depois:
-
-marcar step como completed.
+O evento deve apenas criar/enfileirar o trabalho.
 
 ================================
 
-WHATSAPP ÁUDIO
+QUEUE
 
-Executar:
+Criar ou utilizar a infraestrutura de fila/background job já existente no projeto.
 
-- resolver mídia;
+Se já existir um sistema de jobs:
 
-- resolver número;
+UTILIZAR O EXISTENTE.
 
-- chamar API;
-
-- registrar resultado.
+Não criar dois sistemas concorrentes.
 
 ================================
 
-WHATSAPP IMAGEM
+JOBS
 
-Executar:
+Preparar jobs equivalentes a:
 
-- mídia;
+processAutomationEnrollment
 
-- legenda;
+processAutomationExecution
 
-- número;
-
-- API.
+processDueAutomationExecutions
 
 ================================
 
-WHATSAPP VÍDEO
+DUE
 
-Executar:
-
-- mídia;
-
-- legenda;
-
-- número;
-
-- API.
-
-================================
-
-WHATSAPP ARQUIVO
-
-Executar:
-
-- arquivo;
-
-- legenda;
-
-- número;
-
-- API.
-
-================================
-
-DELAY
-
-NÃO ficar aguardando dentro do worker.
-
-Ao chegar no delay:
-
-calcular resume_at.
-
-Salvar:
+O worker deverá buscar execuções:
 
 status = waiting
 
-e encerrar o processamento daquele momento.
+e:
 
-O worker retorna.
+resume_at <= now
 
-================================
+Essas execuções devem voltar para:
 
-CONDIÇÃO
+pending
 
-Avaliar configuração.
-
-Resultado:
-
-TRUE
-
-ou:
-
-FALSE
-
-Depois procurar conexão:
-
-yes
-
-ou:
-
-no
-
-e definir o próximo step.
+ou ser diretamente processadas de forma segura.
 
 ================================
 
-ALTERAR ETAPA
+LOCK
 
-Executar alteração de etapa do lead.
+Evitar que dois workers processem o mesmo execution simultaneamente.
 
-Depois continuar.
+Utilizar mecanismo de lock/claim seguro.
 
-================================
+Exemplo conceitual:
 
-ALTERAR RESPONSÁVEL
+UPDATE ... WHERE status = 'pending'
 
-Atualizar responsável.
+e verificar quantas linhas foram alteradas.
 
-Depois continuar.
-
-================================
-
-TAG
-
-Adicionar/remover tag.
-
-Depois continuar.
+Somente o worker que conseguiu assumir o registro poderá executar.
 
 ================================
 
-TAREFA
+CONCORRÊNCIA
 
-Criar tarefa.
+Preparar suporte para múltiplos workers futuramente.
 
-Registrar resultado.
+Não depender de:
 
-Depois continuar.
-
-================================
-
-NOTIFICAÇÃO
-
-Criar/enviar notificação conforme infraestrutura existente.
-
-Depois continuar.
+"somente um servidor estará rodando."
 
 ================================
 
-ENCERRAR
+RECUPERAÇÃO
 
-Marcar:
+Se um worker morrer durante uma execução:
 
-enrollment = completed
+o sistema precisa conseguir identificar execução abandonada.
 
-Não continuar.
+Preparar:
+
+locked_at
+
+locked_by
+
+heartbeat_at
+
+ou mecanismo equivalente.
 
 ================================
 
-STEP DESCONHECIDO
+RETRY
 
-Nunca executar silenciosamente.
+Falhas temporárias poderão voltar para a fila.
 
-Marcar:
+Não repetir indefinidamente.
 
-failed
+================================
 
-Registrar erro:
+LIMITES
 
-"Tipo de etapa não suportado."
+Adicionar proteção contra:
+
+- loop infinito;
+
+- milhares de steps em uma única execução;
+
+- automação corrompida;
+
+- processamento excessivo.
 
 ================================
 
 IMPORTANTE
 
-Separar:
+O worker NÃO deve depender da interface do Lovable.
 
-ORQUESTRAÇÃO
+A automação deve continuar funcionando mesmo com:
 
-de:
+- navegador fechado;
 
-AÇÃO.
+- usuário offline;
 
-O motor decide qual step executar.
+- página fechada;
 
-O serviço da ação executa o efeito externo.
+- refresh;
 
-Essa separação facilita retries e manutenção. :contentReference[oaicite:2]{index=2}`}
+- deploy do frontend.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
