@@ -553,11 +553,19 @@ function MeetingDrawer({
   }, [appointments, appointmentId]);
 
   const rescheduleMutation = useMutation({
-    mutationFn: (startsAt: string) =>
-      rescheduleMeeting({ data: { appointmentId: appointmentId!, startsAt } }),
+    mutationFn: (params: { startsAt: string; durationMinutes?: number; ownerId?: string }) =>
+      rescheduleMeeting({ 
+        data: { 
+          appointmentId: appointmentId!, 
+          startsAt: params.startsAt,
+          durationMinutes: params.durationMinutes,
+          ownerId: params.ownerId
+        } 
+      }),
     onSuccess: () => {
-      toast.success("Reunião remarcada");
+      toast.success("Reunião reagendada com sucesso");
       queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+      onClose();
     },
     onError: (e: Error) => toast.error(e.message),
   });
