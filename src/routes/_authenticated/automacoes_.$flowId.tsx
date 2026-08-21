@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FlowCanvas, type FlowStep } from "@/components/automations/flow-canvas";
 import { AddStepMenu } from "@/components/automations/add-step-menu";
-import { STEP_BY_TYPE, fallbackDefinition, type StepType } from "@/components/automations/step-catalog";
+import { definitionOf, fallbackDefinition, type StepType } from "@/components/automations/step-catalog";
 
 export const Route = createFileRoute("/_authenticated/automacoes_/$flowId")({
   head: () => ({
@@ -73,7 +73,7 @@ function FlowBuilderPage() {
       if (inFlight.current) throw new Error("__duplicate__");
       inFlight.current = true;
       try {
-        const def = STEP_BY_TYPE[type];
+        const def = definitionOf(type);
         const nextPosition = steps.reduce((max, s) => Math.max(max, s.position), 0) + 1;
         const { data, error } = await supabase
           .from("automation_steps")
@@ -234,9 +234,9 @@ function StepConfigPanel({
 }) {
   const def = fallbackDefinition(step.step_type);
   const [name, setName] = useState(step.name);
-  const [config, setConfig] = useState<Record<string, any>>((step.configuration ?? {}) as Record<string, any>);
+  const [config, setConfig] = useState<any>(step.configuration ?? {});
 
-  const set = (key: string, value: unknown) => setConfig((c) => ({ ...c, [key]: value }));
+  const set = (key: string, value: unknown) => setConfig((c: any) => ({ ...c, [key]: value }));
 
   return (
     <div className="space-y-5">

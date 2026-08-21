@@ -262,12 +262,17 @@ export function definitionsByCategory(category: StepCategory) {
 }
 
 export function fallbackDefinition(type: string): StepDefinition {
-  return STEP_BY_TYPE[type] ?? STEP_BY_TYPE["end"];
+  return STEP_BY_TYPE[type] ?? (STEP_DEFINITIONS[STEP_DEFINITIONS.length - 1] as StepDefinition);
+}
+
+export function definitionOf(type: StepType): StepDefinition {
+  return fallbackDefinition(type);
 }
 
 /** Resumo curto da configuração, exibido dentro do node. */
 export function summarizeStep(step: { step_type: string; configuration: unknown; description?: string | null }) {
-  const cfg = (step.configuration ?? {}) as Record<string, any>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const cfg: any = step.configuration ?? {};
   switch (step.step_type) {
     case "delay": {
       const unitLabel: Record<string, string> = {
