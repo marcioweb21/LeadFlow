@@ -527,6 +527,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                           <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(n.created_at)}</p>
                         </div>
                       ))}
+                    </div>
                     <div className="mt-8 space-y-4 border-l border-border pl-4">
                       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Linha do Tempo</p>
                       {(data.activities ?? []).map((a) => (
