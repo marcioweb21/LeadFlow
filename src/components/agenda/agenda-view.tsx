@@ -56,10 +56,19 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { listAgendaAppointments, getAvailableSlots, getCalendarSettings } from "@/lib/agenda.functions";
+import { 
+  listAgendaAppointments, 
+  getAvailableSlots, 
+  getCalendarSettings,
+  listTodayActions,
+  markMeetingNoShow,
+  saveMeetingResult,
+  updateMeetingAssignee
+} from "@/lib/agenda.functions";
 import { rescheduleMeeting, setAppointmentStatus } from "@/lib/scheduling.functions";
 import { workspaceQuery } from "@/components/app-shell";
 import { LeadDrawer } from "@/components/lead-drawer";
+
 import { toast } from "sonner";
 import { 
   Sheet, 
