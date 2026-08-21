@@ -196,3 +196,15 @@
   pointer-events: none;
   position: absolute;
 }
+
+/* Oculta o selo "Edit with Lovable" no site publicado */
+#lovable-badge,
+[id^="lovable-badge"],
+a[href*="lovable.dev"][target="_blank"][class*="badge"],
+gpt-badge,
+lovable-badge {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
