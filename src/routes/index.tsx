@@ -34,163 +34,251 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 10 — AUTOMAÇÃO DE CONFIRMAÇÃO
+        {`ETAPA 10 — LEMBRETES RELATIVOS AO AGENDAMENTO
 
-Agora criar a estrutura para automações de CONFIRMAÇÃO DE AGENDAMENTO.
+Agora criar suporte para WAITs relativos ao horário do agendamento.
 
-Essa será uma automação própria.
+Essa é uma funcionalidade CRÍTICA.
 
-Nome sugerido:
+Não utilizar:
 
-"Confirmação de Reunião"
+"Aguardar 24 horas"
 
-================================
+a partir da entrada na automação.
 
-FLUXO PADRÃO
+Utilizar:
 
-AGENDAMENTO CRIADO
-
-        ↓
-
-WHATSAPP
-
-        ↓
-
-AGUARDAR
-
-        ↓
-
-CONDIÇÃO
-
-        ↓
-
-CONFIRMOU?
-
-      /    \\
-
-    SIM     NÃO
-
-     │       │
-
-     ▼       ▼
-
-   SAIR    FOLLOW-UP
-
-             │
-
-             ▼
-
-         ALERTAR SDR
+"Aguardar até 24 horas antes do agendamento."
 
 ================================
 
-MENSAGEM
+NOVO TIPO DE WAIT
 
-O node WhatsApp deverá conseguir utilizar:
+Adicionar:
 
-{{nome}}
+"Até antes do agendamento"
 
-{{data_reuniao}}
+Opções:
 
-{{hora_reuniao}}
+24 horas antes
 
-{{link_reuniao}}
+12 horas antes
 
-{{responsavel}}
+2 horas antes
+
+1 hora antes
+
+30 minutos antes
+
+15 minutos antes
+
+10 minutos antes
+
+5 minutos antes
+
+================================
+
+CONFIGURAÇÃO
+
+Exemplo:
+
+wait_type:
+
+before_appointment
+
+offset:
+
+24
+
+unit:
+
+hours
+
+anchor:
+
+appointment.start_at
+
+================================
+
+CÁLCULO
+
+Se:
+
+appointment_start_at = 25/08/2026 15:00
+
+e:
+
+offset = 24 horas
+
+resume_at deverá ser:
+
+24/08/2026 15:00
 
 ================================
 
 EXEMPLO
 
-Mensagem:
+Automação:
 
-"Olá {{nome}}! Sua reunião estratégica está confirmada para {{data_reuniao}} às {{hora_reuniao}}.
+Lembrete 24h
 
-Vou te enviar o link da reunião por aqui.
+Trigger:
 
-{{link_reuniao}}
+appointment_created
 
-Se precisar remarcar, me avise."
+↓
 
-Não inserir essa mensagem como conteúdo fixo obrigatório.
+WAIT
 
-Ela é apenas exemplo.
+24h antes
 
-================================
+↓
 
-STATUS
-
-Após confirmação:
-
-appointment.status = confirmed
-
-ou utilizar o mecanismo de atualização de status já existente.
-
-NÃO criar status paralelo.
+WHATSAPP
 
 ================================
 
-RESPOSTA
+SE AGENDAMENTO FOR CRIADO COM MENOS DE 24H
 
-Preparar a arquitetura para reconhecer:
+Exemplo:
 
-CONFIRMADO
+Reunião:
 
-REMARCAR
+amanhã às 10:00
 
-CANCELAR
+Lead agenda:
 
-================================
+hoje às 18:00
 
-CONFIRMADO
+O wait de 24h já passou.
 
-Se confirmado:
+O sistema deverá possuir configuração:
 
-marcar appointment como confirmed.
+"Se o horário já passou"
 
-Encerrar a parte de confirmação.
+Opções:
 
-A automação de lembretes poderá continuar separadamente.
+Executar imediatamente
 
-================================
+Pular etapa
 
-REMARCAR
-
-Se solicitar reagendamento:
-
-não continuar enviando mensagens antigas.
-
-Direcionar para processo de reagendamento.
+Encerrar automação
 
 ================================
 
-CANCELAR
+SE REUNIÃO FOR REAGENDADA
 
-Se cancelar:
+Exemplo:
 
-interromper automações relacionadas ao appointment.
+Reunião original:
+
+terça 15:00
+
+Reagendada para:
+
+quarta 16:00
+
+Os lembretes devem ser recalculados com base no novo:
+
+appointment.start_at.
+
+Não continuar utilizando o horário antigo.
+
+================================
+
+SE CANCELADA
+
+Se:
+
+appointment.status = canceled
+
+cancelar waits futuros relacionados àquele appointment.
+
+================================
+
+HORÁRIO
+
+Respeitar:
+
+timezone do appointment.
+
+================================
+
+FLUXO RECOMENDADO
+
+Confirmação:
+
+imediata
+
+↓
+
+24h antes
+
+↓
+
+1h antes
+
+↓
+
+opcionalmente 10min antes
+
+↓
+
+reunião
+
+Essa estrutura segue uma lógica de lembretes escalonados, com confirmação imediata e lembretes próximos do horário, sem transformar a experiência em spam. :contentReference[oaicite:2]{index=2}
 
 ================================
 
 IMPORTANTE
 
-Confirmação e lembrete devem ser conceitos separados.
+O sistema não deve criar quatro automações obrigatoriamente.
 
-Uma reunião pode estar:
+O usuário pode construir um único fluxo:
 
-confirmada
+WAIT 24H
 
-e ainda receber:
+↓
 
-lembrete 24h
+WHATSAPP
 
-lembrete 1h
+↓
 
-etc.
+WAIT 1H
 
-Não encerrar automaticamente todas as automações quando houver confirmação.
+↓
 
-Somente encerrar a automação específica de confirmação.`}
+WHATSAPP
+
+↓
+
+WAIT 10MIN
+
+↓
+
+WHATSAPP
+
+Mas também poderá criar automações independentes se quiser.
+
+================================
+
+NÃO DUPLICAR
+
+Se existirem:
+
+Automação A:
+
+Lembrete 24h
+
+Automação B:
+
+Lembrete geral
+
+O sistema não deve assumir que são duplicadas.
+
+Cada automação é independente.
+
+O administrador é responsável pela configuração.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
