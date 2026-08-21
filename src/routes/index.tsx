@@ -34,207 +34,159 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 7 — MÚLTIPLAS CONDIÇÕES
+        {`ETAPA 7 — RAMIFICAÇÕES VISUAIS
 
-Agora evolua o node de condição para permitir múltiplas regras.
+Agora conecte o sistema de condições ao sistema de ramificações do canvas.
 
-Isso será necessário para criar regras comerciais mais inteligentes.
+Uma condição deverá obrigatoriamente possuir duas saídas:
 
-Exemplo:
+SIM
 
-Score > 70
+NÃO
 
-E
+Visualmente:
 
-Orçamento >= 1500
+              🔀 CONDIÇÃO
 
-E
+               /       \\
 
-Lead respondeu = SIM
+            SIM         NÃO
 
-Resultado:
+             ↓           ↓
 
-Lead realmente qualificado.
+          AÇÃO A       AÇÃO B
+
+================================
+
+CONEXÕES
+
+A saída SIM deverá utilizar:
+
+connection_type = yes
+
+A saída NÃO deverá utilizar:
+
+connection_type = no
 
 ================================
 
 INTERFACE
 
-Dentro do node Condição:
-
-"Regras"
-
-Regra 1
-
-[Campo]
-
-[Operador]
-
-[Valor]
-
-Botão:
-
-"+ Adicionar regra"
-
-Ao adicionar:
-
-Regra 2
-
-================================
-
-OPERADORES DE GRUPO
-
-Mostrar:
-
-Todas as condições
-
-OU
-
-Qualquer condição
-
-Visualmente:
-
-"Todas devem ser verdadeiras"
-
-ou:
-
-"Qualquer uma pode ser verdadeira"
-
-================================
-
-EXEMPLO AND
-
-TODAS:
-
-Score > 70
-
-AND
-
-Orçamento >= 1500
-
-AND
-
-Tem WhatsApp = SIM
-
-Resultado:
-
-SIM somente quando todas forem verdadeiras.
-
-================================
-
-EXEMPLO OR
-
-QUALQUER:
-
-Lead pediu reunião
-
-OR
-
-Lead possui score > 90
-
-Resultado:
-
-SIM se qualquer condição for verdadeira.
-
-================================
-
-RESUMO
-
-Mostrar uma representação legível:
-
-Se:
-
-Score > 70
-
-E:
-
-Orçamento >= R$ 1.500
-
-E:
-
-WhatsApp = preenchido
-
-Então:
+No node:
 
 SIM
 
+●
+
+NÃO
+
+●
+
+O usuário poderá conectar cada saída a outro node.
+
 ================================
 
-EDIÇÃO
+EXEMPLO
 
-Permitir:
+Condição:
 
-- adicionar;
+"Lead respondeu?"
 
-- remover;
+SIM
 
-- duplicar;
+↓
 
-- reordenar regras.
+Encerrar automação
+
+NÃO
+
+↓
+
+Aguardar 1 dia
+
+↓
+
+WhatsApp
+
+================================
+
+CAMINHOS
+
+Cada caminho deve possuir sua própria sequência.
+
+Exemplo:
+
+                 CONDIÇÃO
+
+                /        \\
+
+              SIM         NÃO
+
+               ↓           ↓
+
+           WhatsApp      Aguardar
+
+               ↓           ↓
+
+           Encerrar      WhatsApp
+
+                           ↓
+
+                       Encerrar
 
 ================================
 
 VALIDAÇÃO
 
-Não permitir salvar uma regra incompleta.
+Uma condição pode ter:
 
-Exemplo:
+SIM conectado
 
-Score
+NÃO desconectado
 
-> 
+Isso deve ser permitido.
 
-[sem valor]
+Porém, ao ativar a automação:
 
-deve ser inválido quando o operador exigir valor.
+mostrar aviso:
 
-Para:
+"A saída NÃO desta condição não está conectada."
 
-"está preenchido"
+Não bloquear rascunho.
 
-não exigir valor.
+Para ativação, decidir conforme a regra de validação final.
 
 ================================
 
-IMPORTANTE
+CONEXÃO INVÁLIDA
 
-Preparar a estrutura para suportar condições complexas no futuro.
+Não permitir:
 
-Não criar um parser inseguro de strings.
+- condição conectada nela mesma;
 
-Representar as condições como dados estruturados.
+- conexão entre automações diferentes;
 
-Exemplo conceitual:
+- conexão duplicada;
 
-{
+- loop nesta etapa.
 
-  "logic": "AND",
+================================
 
-  "rules": [
+VISUAL
 
-    {
+As linhas devem ser claras.
 
-      "field": "score",
+Mostrar etiquetas:
 
-      "operator": "greater_than",
+SIM
 
-      "value": 70
+NÃO
 
-    },
+As ramificações devem permanecer visíveis mesmo quando o fluxo crescer.
 
-    {
+Não esconder a lógica dentro do painel lateral.
 
-      "field": "budget",
-
-      "operator": "greater_or_equal",
-
-      "value": 1500
-
-    }
-
-  ]
-
-}' (on element 'body' at '/src/routes/index.tsx:1')`}
+A ideia principal do construtor é que o usuário consiga entender o fluxo olhando para o canvas.' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
