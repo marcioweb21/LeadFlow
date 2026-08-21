@@ -363,59 +363,105 @@ export function AgendaView() {
       </div>
 
       {/* Agenda Grid */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <div className="min-w-[800px]">
-            {/* Header Days */}
-            <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border bg-muted/30">
-              <div className="p-3" />
-              {weekDays.map((day) => {
-                const isToday = isSameDay(day, new Date());
-                return (
-                  <div key={day.toString()} className={cn("p-3 text-center border-l border-border", isToday && "bg-primary/5")}>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                      {format(day, "EEE", { locale: ptBR })}
-                    </p>
-                    <p className={cn(
-                      "mt-1 text-lg font-semibold",
-                      isToday && "text-primary"
-                    )}>
-                      {format(day, "dd")}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
+      <DndContext 
+        sensors={sensors}
+        onDragStart={(e) => setActiveDragId(e.active.id as string)}
+        onDragEnd={handleDragEnd}
+      >
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <div className="overflow-x-auto">
+            <div className="min-w-[800px]">
+              {/* Header Days */}
+              <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border bg-muted/30">
+                <div className="p-3" />
+                {weekDays.map((day) => {
+                  const isToday = isSameDay(day, new Date());
+                  return (
+                    <div key={day.toString()} className={cn("p-3 text-center border-l border-border", isToday && "bg-primary/5")}>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                        {format(day, "EEE", { locale: ptBR })}
+                      </p>
+                      <p className={cn(
+                        "mt-1 text-lg font-semibold",
+                        isToday && "text-primary"
+                      )}>
+                        {format(day, "dd")}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
 
-            {/* Time Slots */}
-            <div className="divide-y divide-border">
-              {hours.map((hour) => (
-                <div key={hour} className="grid grid-cols-[80px_repeat(7,1fr)] min-h-[100px]">
-                  <div className="p-2 text-right">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {hour}:00
-                    </span>
+              {/* Time Slots */}
+              <div className="divide-y divide-border">
+                {hours.map((hour) => (
+                  <div key={hour} className="grid grid-cols-[80px_repeat(7,1fr)] min-h-[100px]">
+                    <div className="p-2 text-right">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {hour}:00
+                      </span>
+                    </div>
+                    {weekDays.map((day) => {
+                      const slotAppointments = getAppointmentsForSlot(day, hour);
+                      const slotId = `slot-${format(day, "yyyy-MM-dd")}-${hour}`;
+                      return (
+                        <TimeSlot 
+                          key={slotId} 
+                          id={slotId} 
+                          appointments={slotAppointments}
+                          onMeetingClick={setSelectedMeetingId}
+                        />
+                      );
+                    })}
                   </div>
-                  {weekDays.map((day) => {
-                    const slotAppointments = getAppointmentsForSlot(day, hour);
-                    return (
-                      <div key={day.toString()} className="border-l border-border p-1 relative">
-                        {slotAppointments.map((apt) => (
-                          <AgendaMeetingCard 
-                            key={apt.id} 
-                            appointment={apt} 
-                            onClick={() => setSelectedMeetingId(apt.id)}
-                          />
-                        ))}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+
+        <DragOverlay>
+          {activeDragId ? (
+            <div className="w-[180px] opacity-80 rotate-3 pointer-events-none">
+              <AgendaMeetingCard 
+                appointment={(appointments as any[])?.find(a => a.id === activeDragId)} 
+                onClick={() => {}}
+                isDragging
+              />
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+
+      <Dialog open={!!pendingReschedule} onOpenChange={(open) => !open && setPendingReschedule(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmar reagendamento?</DialogTitle>
+            <DialogDescription>
+              A reunião será movida para um novo horário.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {pendingReschedule && (
+            <div className="flex items-center justify-center gap-6 py-8">
+              <div className="text-center">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Anterior</p>
+                <p className="text-sm font-semibold">{format(parseISO(pendingReschedule.oldStartsAt), "dd/MM 'às' HH:mm", { locale: ptBR })}</p>
+              </div>
+              <ArrowRight className="h-5 w-5 text-primary" />
+              <div className="text-center">
+                <p className="text-[10px] font-bold uppercase text-primary mb-1">Novo</p>
+                <p className="text-sm font-semibold text-primary">{format(parseISO(pendingReschedule.newStartsAt), "dd/MM 'às' HH:mm", { locale: ptBR })}</p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingReschedule(null)}>Cancelar</Button>
+            <Button onClick={confirmReschedule}>Confirmar reagendamento</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <MeetingDrawer 
         appointmentId={selectedMeetingId} 
@@ -429,6 +475,30 @@ export function AgendaView() {
           onClose={() => setLeadDrawerId(null)} 
         />
       )}
+    </div>
+  );
+}
+
+import { useDroppable, useDraggable } from "@dnd-kit/core";
+
+function TimeSlot({ id, appointments, onMeetingClick }: { id: string; appointments: any[]; onMeetingClick: (id: string) => void }) {
+  const { isOver, setNodeRef } = useDroppable({ id });
+
+  return (
+    <div 
+      ref={setNodeRef}
+      className={cn(
+        "border-l border-border p-1 relative min-h-[100px] transition-colors",
+        isOver && "bg-primary/5 ring-2 ring-primary ring-inset"
+      )}
+    >
+      {appointments.map((apt) => (
+        <AgendaMeetingCard 
+          key={apt.id} 
+          appointment={apt} 
+          onClick={() => onMeetingClick(apt.id)}
+        />
+      ))}
     </div>
   );
 }
