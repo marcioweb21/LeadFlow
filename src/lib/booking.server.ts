@@ -240,7 +240,7 @@ export async function getDaySlots(calendar: BookingCalendar, date: string, exclu
 }
 
 /** Revalidação final: o slot precisa existir e estar livre neste instante. */
-export async function assertSlotBookable(calendar: BookingCalendar, startsAt: string) {
+export async function assertSlotBookable(calendar: BookingCalendar, startsAt: string, excludeAppointmentId?: string) {
   const p = zonedParts(new Date(startsAt), calendar.timezone);
   const { slots } = await getDaySlots(calendar, dateKey(p.year, p.month, p.day));
   const slot = slots.find((s) => s.start === new Date(startsAt).toISOString());
