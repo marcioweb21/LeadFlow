@@ -50,11 +50,14 @@ function initials(name?: string | null) {
     .join("");
 }
 
-function Field({ label, value }: { label: string; value?: string | number | null | undefined }) {
+function Field({ label, value, icon: Icon }: { label: string; value?: string | number | null | undefined; icon?: any }) {
   return (
-    <div className="min-w-0">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="break-words text-sm">{value === 0 ? "0" : value || "Não informado"}</p>
+    <div className="flex items-start gap-3 min-w-0">
+      {Icon && <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />}
+      <div className="min-w-0 flex-1">
+        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">{label}</p>
+        <p className="mt-0.5 truncate text-[13px] text-foreground/80">{value === 0 ? "0" : value || "—"}</p>
+      </div>
     </div>
   );
 }
@@ -64,12 +67,14 @@ function EditableField({
   value,
   leadId,
   field,
+  icon: Icon,
   type = "text",
 }: {
   label: string;
   value: string | null | undefined;
   leadId: string;
   field: "name" | "company" | "whatsapp" | "email" | "instagram";
+  icon?: any;
   type?: string;
 }) {
   const queryClient = useQueryClient();
@@ -89,16 +94,19 @@ function EditableField({
 
   if (editing) {
     return (
-      <div className="min-w-0 space-y-1">
-        <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
-        <div className="flex items-center gap-1.5">
-          <Input autoFocus type={type} className="h-8" value={draft} onChange={(e) => setDraft(e.target.value)} />
-          <Button size="sm" className="h-8" disabled={mutation.isPending} onClick={() => mutation.mutate()}>
-            OK
-          </Button>
-          <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditing(false)}>
-            <X className="h-3.5 w-3.5" />
-          </Button>
+      <div className="flex items-start gap-3 min-w-0">
+        {Icon && <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />}
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">{label}</p>
+          <div className="flex items-center gap-1.5">
+            <Input autoFocus type={type} className="h-7 text-xs" value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <Button size="sm" className="h-7 px-2 text-[10px]" disabled={mutation.isPending} onClick={() => mutation.mutate()}>
+              OK
+            </Button>
+            <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditing(false)}>
+              <X className="h-3 w-3" />
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -107,15 +115,25 @@ function EditableField({
   return (
     <button
       type="button"
-      className="min-w-0 text-left"
+      className="flex items-start gap-3 min-w-0 text-left hover:opacity-80 transition-opacity w-full group"
       onClick={() => {
         setDraft(value ?? "");
         setEditing(true);
       }}
       title="Editar"
     >
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="break-words text-sm hover:text-primary">{value || "Não informado"}</p>
+      {Icon && (
+        <Icon className={cn(
+          "mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60",
+          field === 'whatsapp' && value && "text-emerald-500"
+        )} />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">{label}</p>
+        <p className="mt-0.5 truncate text-[13px] text-foreground/80 group-hover:text-primary transition-colors">
+          {value || "—"}
+        </p>
+      </div>
     </button>
   );
 }
