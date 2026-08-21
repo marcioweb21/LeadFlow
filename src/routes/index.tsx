@@ -34,19 +34,129 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 7 — REGRAS DE SAÍDA DAS AUTOMAÇÕES
+        {`ETAPA 7 — VALIDAÇÃO COMPLETA
 
-Agora implemente as regras que permitem interromper uma automação quando o lead atingir um determinado objetivo.
+Agora faça a validação completa do sistema de:
 
-Isso é ESSENCIAL para follow-ups.
+- espera;
 
-Exemplo:
+- condições;
 
-Lead entrou no follow-up.
+- AND/OR;
+
+- ramificações;
+
+- regras de saída;
+
+- horários.
+
+================================
+
+TESTE 1 — DELAY
+
+Criar:
+
+Gatilho
 
 ↓
 
-Mensagem 1
+Aguardar 5 minutos
+
+↓
+
+WhatsApp
+
+Salvar.
+
+Recarregar.
+
+Validar configuração.
+
+================================
+
+TESTE 2 — DELAY LONGO
+
+Criar:
+
+Aguardar 3 dias.
+
+Validar:
+
+amount = 3
+
+unit = day
+
+================================
+
+TESTE 3 — HORÁRIO
+
+Configurar:
+
+Aguardar até 08:00.
+
+Validar:
+
+horário.
+
+Timezone.
+
+================================
+
+TESTE 4 — CONDIÇÃO SIMPLES
+
+Criar:
+
+Lead respondeu?
+
+SIM → Encerrar
+
+NÃO → WhatsApp
+
+Validar conexões.
+
+================================
+
+TESTE 5 — AND
+
+Criar:
+
+Score > 70
+
+AND
+
+Orçamento >= 1500
+
+SIM → Agendamento
+
+NÃO → Follow-up
+
+================================
+
+TESTE 6 — OR
+
+Criar:
+
+Lead pediu reunião
+
+OR
+
+Score > 90
+
+SIM → Agendamento
+
+NÃO → Follow-up
+
+================================
+
+TESTE 7 — FOLLOW-UP
+
+Criar:
+
+Lead entrou em Follow-up 1
+
+↓
+
+WhatsApp
 
 ↓
 
@@ -54,147 +164,153 @@ Aguardar 1 dia
 
 ↓
 
-Mensagem 2
+Condição:
+
+Lead respondeu?
+
+SIM → Encerrar
+
+NÃO → WhatsApp
 
 ↓
 
-Lead responde
+Aguardar 2 dias
 
 ↓
 
-AUTOMAÇÃO DEVE PARAR
+WhatsApp
 
-Não continuar mandando follow-ups.
+↓
 
-================================
+Encerrar
 
-OBJETIVO
-
-Adicionar à automação uma configuração:
-
-"Quando o lead atingir o objetivo, remover da automação."
-
-Opções:
-
-○ Nunca remover automaticamente
-
-○ Quando responder
-
-○ Quando agendar reunião
-
-○ Quando confirmar reunião
-
-○ Quando entrar em determinada etapa
-
-○ Quando receber determinada tag
-
-○ Quando condição personalizada for verdadeira
+Esse deve ser considerado um dos principais testes da etapa.
 
 ================================
 
-GOAL
+TESTE 8 — SAÍDA
 
-Preparar também o conceito:
+Configurar:
 
-automation_goal
+"Remover quando lead responder."
 
-Exemplo:
-
-goal_type = lead_replied
+Validar persistência.
 
 ================================
 
-INTERFACE
+TESTE 9 — FLUXO INCOMPLETO
 
-Na automação, adicionar seção:
+Criar condição sem saída NÃO.
 
-"Regra de saída"
+Salvar como rascunho.
 
-Descrição:
+Resultado:
 
-"Defina quando o lead deve deixar esta automação."
+permitido.
 
-Exemplo:
+Tentar ativar.
 
-☑ Remover quando o lead responder
-
-================================
-
-FOLLOW-UP
-
-Para uma automação de follow-up:
-
-Gatilho:
-
-Lead entrou em Follow-up 1
-
-Saída:
-
-Lead respondeu
-
-Essa combinação deverá ser considerada recomendada.
+Mostrar aviso de fluxo incompleto.
 
 ================================
 
-CONFLITO
+TESTE 10 — REGRESSÃO
 
-Se um lead estiver em uma automação e o evento de saída ocorrer:
+Verificar:
 
-o futuro motor deverá marcar o enrollment como:
+- Leads
 
-completed
+- Pipeline
 
-ou:
+- WhatsApp
 
-exited
+- Conversas
 
-Não apagar histórico.
+- Agendamentos
 
-Não apagar mensagens.
+- Tarefas
 
-Não apagar execução.
+- Automações
 
-================================
-
-IMPORTANTE
-
-Nesta etapa apenas configurar e persistir a regra.
-
-Não implementar ainda o executor que realmente interromperá a automação.
-
-O motor será responsável por isso posteriormente.
+Nada existente pode quebrar.
 
 ================================
 
-SEGURANÇA
+REGRA CRÍTICA
 
-Quando uma regra de saída for configurada:
+Ainda NÃO implementar:
 
-ela deverá estar vinculada à automação correta.
+- execução real dos delays;
 
-Nunca aplicar uma regra de saída de outra automação.
+- worker;
 
-================================
+- cron;
 
-VISUAL
+- fila;
 
-No topo do construtor mostrar:
+- envio automático;
 
-Entrada:
+- avaliação real das condições;
 
-"Lead entrou em Follow-up 1"
+- entrada automática de leads;
 
-Saída:
+- saída automática dos leads.
 
-"Lead respondeu"
+Esta etapa apenas cria a estrutura lógica.
 
-Isso dará ao usuário uma visão clara de:
+O resultado deverá ser:
 
-QUANDO COMEÇA
+TRIGGER
 
-e:
+↓
 
-QUANDO TERMINA.' (on element 'body' at '/src/routes/index.tsx:1')`}
+WAIT
+
+↓
+
+ACTION
+
+↓
+
+WAIT
+
+↓
+
+CONDITION
+
+↙        ↘
+
+YES       NO
+
+↓          ↓
+
+ACTION     WAIT
+
+↓          ↓
+
+END        ACTION
+
+E a automação deverá possuir:
+
+ENTRADA
+
++
+
+FLUXO
+
++
+
+CONDIÇÕES
+
++
+
+SAÍDA
+
+Tudo persistido corretamente.
+
+A arquitetura agora estará pronta para a próxima etapa:
+
+ETAPA 8 — MOTOR DE EXECUÇÃO DAS AUTOMAÇÕES.' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
