@@ -34,7 +34,7 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        'Verificar responsividade e acessibilidade da sidebar e dos botões do header (clique, foco, leitura por teclado) em desktop e mobile.' (on element 'body' at '/src/routes/index.tsx:1')
+        'eu preciso que a parte visual, fique exatamente assim com as funcionalidade' (on element 'body' at '/src/routes/index.tsx:1')
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
