@@ -369,7 +369,7 @@ export async function rescheduleAppointment(params: {
   const calendar = await loadCalendarById(appointment.calendar_id);
   if (!calendar || !calendar.is_active) throw new Error("Agenda indisponível");
 
-  await assertSlotBookable(calendar, params.startsAt);
+  await assertSlotBookable(calendar, params.startsAt, appointment.id);
   const start = new Date(params.startsAt).toISOString();
   const ends = new Date(new Date(start).getTime() + calendar.duration_minutes * 60000).toISOString();
   const previous = appointment.starts_at;
