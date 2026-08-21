@@ -3,7 +3,7 @@ import { getPriority, PRIORITY_META } from "@/lib/pipeline-config";
 import { formatDateTime } from "@/components/ui-bits";
 import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
 import { WhatsappButton } from "@/components/whatsapp-button";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { updateLead } from "@/lib/crm.functions";
 import { workspaceQuery } from "@/components/app-shell";
