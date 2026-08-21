@@ -69,6 +69,7 @@ function EditableField({
   field,
   icon: Icon,
   type = "text",
+  whatsappButton,
 }: {
   label: string;
   value: string | null | undefined;
@@ -76,6 +77,7 @@ function EditableField({
   field: "name" | "company" | "whatsapp" | "email" | "instagram" | "source" | "utm_campaign" | "utm_medium" | "utm_content" | "utm_source" | "utm_term";
   icon?: any;
   type?: string;
+  whatsappButton?: React.ReactNode;
 }) {
   const queryClient = useQueryClient();
   const update = useServerFn(updateLead);
