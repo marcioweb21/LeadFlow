@@ -125,3 +125,178 @@ export const getCalendarSettings = createServerFn({ method: "GET" })
 
     return calendar;
   });
+
+export const listTodayActions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: profile } = await supabase.from("profiles").select("organization_id").eq("id", userId).single();
+    if (!profile?.organization_id) throw new Error("Organização não encontrada");
+
+    const today = new Date();
+    const startOfToday = new Date(today.setHours(0, 0, 0, 0)).toISOString();
+    const endOfToday = new Date(today.setHours(23, 59, 59, 999)).toISOString();
+
+    const { data: tasks, error } = await supabase
+      .from("tasks")
+      .select(`
+        id,
+        title,
+        due_at,
+        type,
+        status,
+        lead_id,
+        leads (
+          id,
+          name
+        )
+      `)
+      .eq("organization_id", profile.organization_id)
+      .eq("status", "pending")
+      .gte("due_at", startOfToday)
+      .lte("due_at", endOfToday)
+      .order("due_at", { ascending: true });
+
+    if (error) throw new Error(error.message);
+    return (tasks || []).map((t: any) => ({
+      ...t,
+      deadline_label: new Date(t.due_at).getTime() < Date.now() ? "agora" : "hoje"
+    }));
+  });
+
+export const markMeetingNoShow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ appointmentId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: appointment } = await supabase
+      .from("appointments")
+      .select("id, organization_id, lead_id, starts_at")
+      .eq("id", data.appointmentId)
+      .single();
+
+    if (!appointment) throw new Error("Reunião não encontrada");
+
+    // 1. Atualizar status da reunião
+    await supabase.from("appointments").update({ status: "no_show" }).eq("id", data.appointmentId);
+
+    // 2. Registrar na timeline e atualizar lead
+    const { moveLeadToStageKey } = await import("@/lib/scheduling.server");
+    await moveLeadToStageKey(appointment.organization_id, appointment.lead_id, "no_show");
+
+    await supabase.from("activities").insert({
+      organization_id: appointment.organization_id,
+      lead_id: appointment.lead_id,
+      actor_id: userId,
+      type: "appointment_no_show",
+      title: "Lead não compareceu (No-show)",
+      description: `Reunião de ${new Date(appointment.starts_at).toLocaleString('pt-BR')}`
+    });
+
+    // 3. Criar próxima ação (tarefa de recuperação)
+    await supabase.from("tasks").insert({
+      organization_id: appointment.organization_id,
+      lead_id: appointment.lead_id,
+      assigned_to: userId,
+      title: "Recuperar lead (No-show)",
+      type: "follow_up",
+      due_at: new Date(Date.now() + 24 * 60 * 60000).toISOString(), // Amanhã
+      status: "pending"
+    });
+
+    return { ok: true };
+  });
+
+export const saveMeetingResult = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    appointmentId: z.string().uuid(),
+    resultStatus: z.string(),
+    notes: z.string().optional(),
+    opportunityValue: z.number().optional()
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: appointment } = await supabase
+      .from("appointments")
+      .select("id, organization_id, lead_id, starts_at")
+      .eq("id", data.appointmentId)
+      .single();
+
+    if (!appointment) throw new Error("Reunião não encontrada");
+
+    // 1. Salvar resultado na reunião
+    await supabase.from("appointments").update({
+      status: "completed",
+      result_status: data.resultStatus,
+      result_notes: data.notes,
+      opportunity_value: data.opportunityValue,
+      attended_at: new Date().toISOString()
+    }).eq("id", data.appointmentId);
+
+    // 2. Registrar na timeline
+    await supabase.from("activities").insert({
+      organization_id: appointment.organization_id,
+      lead_id: appointment.lead_id,
+      actor_id: userId,
+      type: "appointment_result",
+      title: `Resultado da reunião: ${data.resultStatus}`,
+      description: data.notes
+    });
+
+    // 3. Atualizar valor do lead se fornecido
+    if (data.opportunityValue) {
+      await supabase.from("leads").update({ deal_value: data.opportunityValue }).eq("id", appointment.lead_id);
+    }
+
+    // 4. Mover etapa se configurado (Ex: fechou -> ganho)
+    const { moveLeadToStageKey } = await import("@/lib/scheduling.server");
+    if (data.resultStatus === "fechou") {
+      await moveLeadToStageKey(appointment.organization_id, appointment.lead_id, "ganho");
+    } else if (data.resultStatus === "proposta_enviada") {
+      await moveLeadToStageKey(appointment.organization_id, appointment.lead_id, "proposta");
+    }
+
+    return { ok: true };
+  });
+
+export const updateMeetingAssignee = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    appointmentId: z.string().uuid(),
+    newOwnerId: z.string().uuid(),
+    updateLeadOwner: z.boolean().default(false)
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: appointment } = await supabase
+      .from("appointments")
+      .select("id, organization_id, lead_id, owner_id")
+      .eq("id", data.appointmentId)
+      .single();
+
+    if (!appointment) throw new Error("Reunião não encontrada");
+
+    // 1. Atualizar responsável da reunião
+    await supabase.from("appointments").update({ owner_id: data.newOwnerId }).eq("id", data.appointmentId);
+
+    // 2. Atualizar responsável do lead se solicitado
+    if (data.updateLeadOwner && appointment.lead_id) {
+      await supabase.from("leads").update({ owner_id: data.newOwnerId }).eq("id", appointment.lead_id);
+    }
+
+    // 3. Registrar na timeline
+    await supabase.from("activities").insert({
+      organization_id: appointment.organization_id,
+      lead_id: appointment.lead_id,
+      actor_id: userId,
+      type: "owner_changed",
+      title: "Responsável alterado",
+      description: `Alterado pela Agenda`
+    });
+
+    // 4. Atualizar tarefas pendentes
+    await supabase.from("tasks").update({ assigned_to: data.newOwnerId }).eq("lead_id", appointment.lead_id).eq("status", "pending");
+
+    return { ok: true };
+  });
