@@ -322,10 +322,10 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
             <Tabs defaultValue="resumo" className="flex min-h-0 flex-1 flex-col">
               <TabsList className="mx-4 mt-3 flex w-auto flex-wrap justify-start gap-1">
                 <TabsTrigger value="resumo">Resumo</TabsTrigger>
-                <TabsTrigger value="quiz">Quiz</TabsTrigger>
+                <TabsTrigger value="quiz">Respostas do Quiz</TabsTrigger>
                 <TabsTrigger value="atividades">Atividades</TabsTrigger>
-                <TabsTrigger value="timeline">Timeline</TabsTrigger>
                 <TabsTrigger value="marketing">Marketing</TabsTrigger>
+                <TabsTrigger value="historico">Histórico</TabsTrigger>
                 <TabsTrigger value="reuniao">Reunião</TabsTrigger>
               </TabsList>
 
