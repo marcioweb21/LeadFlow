@@ -424,7 +424,265 @@ taxa de recuperação
 
 taxa de reagendamento.
 
-O fluxo de recuperação deve existir porque o trabalho não termina no momento do no-show; sistemas de lembrete eficazes normalmente tratam reagendamento e recuperação como parte do mesmo ciclo operacional. :contentReference[oaicite:3]{index:3}`}
+O fluxo de recuperação deve existir porque o trabalho não termina no momento do no-show; sistemas de lembrete eficazes normalmente tratam reagendamento e recuperação como parte do mesmo ciclo operacional. :contentReference[oaicite:3]{index:3}
+
+================================
+
+ETAPA 10 — VALIDAÇÃO COMPLETA
+
+Agora validar todo o sistema de agendamento.
+
+================================
+
+TESTE 1 — NOVO AGENDAMENTO
+
+Criar reunião.
+
+Resultado:
+
+appointment_created.
+
+Automação de confirmação inicia.
+
+================================
+
+TESTE 2 — CONFIRMAÇÃO
+
+Enviar resposta:
+
+SIM
+
+Resultado:
+
+appointment.status = confirmed.
+
+================================
+
+TESTE 3 — LEMBRETE 24H
+
+Criar reunião para amanhã.
+
+Verificar:
+
+wait calculado corretamente.
+
+================================
+
+TESTE 4 — LEMBRETE 1H
+
+Verificar:
+
+resume_at = appointment.start_at - 1 hora.
+
+================================
+
+TESTE 5 — LEMBRETE 10MIN
+
+Verificar:
+
+resume_at = appointment.start_at - 10 minutos.
+
+================================
+
+TESTE 6 — REAGENDAMENTO
+
+Alterar:
+
+15:00
+
+para:
+
+17:00
+
+Resultado:
+
+waits futuros recalculados.
+
+Nenhuma mensagem deve ser enviada no horário antigo.
+
+================================
+
+TESTE 7 — CANCELAMENTO
+
+Cancelar reunião.
+
+Resultado:
+
+lembretes futuros cancelados.
+
+================================
+
+TESTE 8 — SEM RESPOSTA
+
+Não confirmar.
+
+Resultado:
+
+appointment continua não confirmado.
+
+SDR poderá visualizar isso.
+
+================================
+
+TESTE 9 — NO-SHOW
+
+Alterar:
+
+status = no_show
+
+Resultado:
+
+automação de recuperação inicia.
+
+================================
+
+TESTE 10 — RECUPERAÇÃO
+
+Lead responde:
+
+"Quero remarcar."
+
+Resultado:
+
+fluxo direciona para reagendamento.
+
+================================
+
+TESTE 11 — NOVO AGENDAMENTO
+
+Lead agenda novo horário.
+
+Resultado:
+
+automação anterior de recuperação é encerrada.
+
+Novo appointment possui seu próprio ciclo.
+
+================================
+
+TESTE 12 — MÚLTIPLOS AGENDAMENTOS
+
+Lead possui:
+
+Appointment A
+
+Appointment B
+
+Garantir:
+
+lembrete de A não utilizar horário de B.
+
+================================
+
+TESTE 13 — TIMEZONE
+
+Criar appointment em timezone configurado.
+
+Validar todos os waits.
+
+================================
+
+TESTE 14 — REUNIÃO EM MENOS DE 24H
+
+Lead agenda reunião para daqui a 3 horas.
+
+Fluxo:
+
+WAIT 24H
+
+já passou.
+
+Aplicar a regra configurada:
+
+Executar imediatamente
+
+ou
+
+pular.
+
+================================
+
+TESTE 15 — DUPLICIDADE
+
+Enviar o mesmo evento de agendamento duas vezes.
+
+Resultado:
+
+não criar dois enrollments iguais.
+
+================================
+
+TESTE 16 — REGRESSÃO
+
+Verificar:
+
+- Leads
+
+- Pipeline
+
+- WhatsApp
+
+- Conversas
+
+- Agendamentos
+
+- Automações
+
+- Tarefas
+
+- Dashboard
+
+Nada existente pode ser quebrado.
+
+================================
+
+RESULTADO FINAL
+
+Deverá ser possível construir visualmente:
+
+AGENDAMENTO CRIADO
+
+        ↓
+
+CONFIRMAÇÃO
+
+        ↓
+
+AGUARDAR 24H ANTES
+
+        ↓
+
+LEMBRETE 24H
+
+        ↓
+
+AGUARDAR 1H ANTES
+
+        ↓
+
+LEMBRETE 1H
+
+        ↓
+
+AGUARDAR 10MIN ANTES
+
+        ↓
+
+LEMBRETE 10MIN
+
+        ↓
+
+AGENDAMENTO
+
+      /       \\
+
+COMPLETED    NO-SHOW
+
+   │             │
+
+   ▼             ▼
+
+PÓS-REUNIÃO   RECUPERAÇÃO`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
