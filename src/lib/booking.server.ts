@@ -132,7 +132,7 @@ function computeDay(
     for (let minutes = from; minutes + calendar.duration_minutes <= to; minutes += step) {
       const start = zonedToUtc(y, m, d, Math.floor(minutes / 60), minutes % 60, calendar.timezone);
       const end = new Date(start.getTime() + calendar.duration_minutes * 60000);
-      const overlapsBusy = ctx.busy.some((b) => start.getTime() < b.e && end.getTime() > b.s);
+      const overlapsBusy = ctx.busy.some((b) => b.id !== excludeAppointmentId && start.getTime() < b.e && end.getTime() > b.s);
       const overlapsBlock = ctx.blocks.some((b) => start.getTime() < b.e && end.getTime() > b.s);
       if (overlapsBlock) blockedByAdmin++;
       const tooSoon = start.getTime() < bounds.earliest;
