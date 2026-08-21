@@ -34,125 +34,95 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 9 — LISTA DE AUTOMAÇÕES
+        {`ETAPA 9 — MONITORAMENTO DE LEADS
 
-Agora melhorar a visualização da lista principal de automações.
+Agora criar uma visão específica dos LEADS que estão participando das automações.
 
-A lista deverá permitir administrar e monitorar todas as automações.
+Ao abrir uma automação:
+
+adicionar aba:
+
+"Leads"
 
 ================================
 
-COLUNAS
+TÍTULO
+
+Exemplo:
+
+Follow-up 1
+
+32 leads ativos
+
+================================
+
+TABELA
 
 Mostrar:
 
-Nome
+Lead
 
-Tipo
+Responsável
 
-Gatilho
+Etapa atual
 
 Status
 
-Leads ativos
+Última ação
 
-Última execução
+Próxima ação
 
-Taxa de sucesso
+Entrou em
 
-Falhas
-
-Atualizada em
-
-Ações
-
-================================
-
-STATUS
-
-Utilizar:
-
-ATIVA
-
-PAUSADA
-
-RASCUNHO
-
-ARQUIVADA
-
-================================
-
-INDICADORES
-
-Ativa:
-
-● Ativa
-
-Pausada:
-
-● Pausada
-
-Rascunho:
-
-● Rascunho
-
-Arquivada:
-
-● Arquivada
-
-Utilizar os padrões visuais existentes do CRM.
-
-================================
-
-TIPO
-
-Mostrar categorias:
-
-Follow-up
-
-Confirmação
-
-Lembrete
-
-Agendamento
-
-Comercial
-
-Personalizada
+Tempo na automação
 
 ================================
 
 EXEMPLO
 
-Follow-up 1
+João Silva
 
-Tipo:
+Responsável:
 
-Follow-up
+SDR 1
 
-Gatilho:
+Etapa:
 
-Lead entrou em Follow-up 1
+Aguardar 1 dia
 
 Status:
 
-Ativa
+Aguardando
 
-Leads ativos:
+Última ação:
 
-32
+Mensagem enviada
 
-Última execução:
+Próxima ação:
 
-Hoje, 16:42
+Amanhã às 09:00
 
-Sucesso:
+Entrou:
 
-98%
+20/08/2026
 
-Falhas:
+================================
 
-2
+STATUS
+
+Mostrar:
+
+Executando
+
+Aguardando
+
+Concluído
+
+Saiu
+
+Falhou
+
+Cancelado
 
 ================================
 
@@ -162,29 +132,27 @@ Adicionar:
 
 Todos
 
-Ativas
+Executando
 
-Pausadas
+Aguardando
 
-Rascunhos
+Falharam
 
-Arquivadas
+Concluídos
+
+Saíram
 
 ================================
 
 BUSCA
 
-Campo:
-
-"Buscar automação..."
-
-Pesquisar por:
+Permitir pesquisar por:
 
 - nome;
 
-- tipo;
+- telefone;
 
-- gatilho.
+- responsável.
 
 ================================
 
@@ -192,75 +160,79 @@ ORDENAÇÃO
 
 Permitir ordenar por:
 
-- nome;
+- próxima ação;
 
-- última execução;
+- entrada;
 
-- quantidade de leads;
+- última ação;
 
-- falhas;
-
-- data de criação.
+- tempo na automação.
 
 ================================
 
-AÇÕES
+AÇÃO
 
-Cada automação poderá possuir:
+Ao clicar no lead:
 
-Abrir
-
-Duplicar
-
-Pausar
-
-Ativar
-
-Arquivar
-
-Excluir
-
-Ver execuções
+abrir o detalhe da execução.
 
 ================================
 
-PAUSAR
+PRÓXIMA AÇÃO
 
-Ao pausar:
+Essa informação é MUITO importante.
 
-não iniciar novos enrollments.
+Mostrar algo como:
 
-Leads que já estão em execução deverão seguir a política configurada pela automação.
+⏳ Próxima ação
 
-Não cancelar silenciosamente execuções existentes.
+Hoje às 18:00
+
+"Enviar WhatsApp — Follow-up 2"
+
+ou:
+
+"Verificar condição: Lead respondeu?"
 
 ================================
 
-ARQUIVAR
+LEAD PARADO
 
-Arquivar não deve apagar histórico.
+Se o lead estiver waiting:
 
-A automação deixa de aparecer na lista padrão.
+mostrar claramente:
 
-Pode ser recuperada através do filtro:
+"Está aguardando"
 
-"Arquivadas".
+Não considerar como erro.
+
+================================
+
+LEAD COM FALHA
+
+Mostrar:
+
+⚠ Falha
+
+Mensagem:
+
+"WhatsApp não enviado"
+
+Botão:
+
+"Ver detalhes"
 
 ================================
 
 IMPORTANTE
 
-Não apagar executions quando:
+Não consultar todos os leads do CRM.
 
-- automação for pausada;
+Consultar somente os enrollments relacionados à automação.
 
-- automação for arquivada;
+Utilizar paginação.
 
-- automação for renomeada.
-
-O histórico precisa permanecer preservado.
-
-Isso permite investigar posteriormente o que aconteceu em cada execução. Sistemas de automação maduros mantêm histórico de runs separado da definição atual do workflow. :contentReference[oaicite:1]{index=1}`}
+Não carregar milhares de registros de uma vez.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
