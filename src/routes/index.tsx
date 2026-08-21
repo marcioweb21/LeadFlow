@@ -424,7 +424,7 @@ taxa de recuperação
 
 taxa de reagendamento.
 
-O fluxo de recuperação deve existir porque o trabalho não termina no momento do no-show; sistemas de lembrete eficazes normalmente tratam reagendamento e recuperação como parte do mesmo ciclo operacional. :contentReference[oaicite:3]{"{"}index:3{"}"}`}
+O fluxo de recuperação deve existir porque o trabalho não termina no momento do no-show; sistemas de lembrete eficazes normalmente tratam reagendamento e recuperação como parte do mesmo ciclo operacional. :contentReference[oaicite:3]{index:3}`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
