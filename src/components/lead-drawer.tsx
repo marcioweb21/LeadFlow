@@ -533,8 +533,8 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                   </section>
                 </TabsContent>
 
-                {/* TIMELINE */}
-                <TabsContent value="timeline" className="mt-0">
+                {/* HISTÓRICO */}
+                <TabsContent value="historico" className="mt-0">
                   <ol className="space-y-4 border-l border-border pl-4">
                     {(data.activities ?? []).map((a) => (
                       <li key={a.id} className="relative text-sm">
