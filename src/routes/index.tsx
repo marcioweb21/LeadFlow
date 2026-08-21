@@ -34,143 +34,155 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 5 — CONSTRUTOR VISUAL DE FLUXOS
+        {`ETAPA 5 — CANVAS VISUAL E NÓS
 
-Agora vamos implementar o CONSTRUTOR VISUAL DE FLUXOS das automações.
+Agora implemente o CANVAS VISUAL do construtor de automações.
 
-A estrutura de dados das automações, etapas e gatilhos já foi criada nas etapas anteriores.
+Cada automation_step deverá ser representada visualmente como um NODE.
 
-Agora precisamos permitir que o usuário monte visualmente uma automação.
+O node deverá possuir:
 
-IMPORTANTE:
+- ícone;
 
-NÃO recrie o CRM.
+- nome;
 
-NÃO altere o sistema de pipelines.
+- tipo;
 
-NÃO altere o sistema atual de WhatsApp.
+- resumo da configuração;
 
-NÃO altere o sistema de agendamentos.
+- indicador de status;
 
-NÃO implemente ainda o motor de execução.
+- menu de ações.
 
-NÃO envie mensagens reais.
+EXEMPLOS:
 
-NÃO execute delays reais.
+⚡ Gatilho
 
-NÃO crie workers ou cron nesta etapa.
+"Lead entrou em Follow-up 1"
 
-O objetivo é construir o EDITOR VISUAL.
+⏱ Aguardar
 
-A experiência deve ser semelhante a um workflow builder moderno.
+"5 minutos"
 
-A tela deverá possuir três áreas principais:
+💬 WhatsApp
 
-1. BARRA SUPERIOR
+"Mensagem de follow-up"
 
-2. CANVAS CENTRAL
+🔀 Condição
 
-3. PAINEL LATERAL DE CONFIGURAÇÃO
+"Lead respondeu?"
 
-ESTRUTURA:
+✓ Encerrar
 
-BARRA SUPERIOR:
+"Finalizar automação"
 
-← Voltar
+O visual deve possuir hierarquia clara.
 
-Nome da automação
+O tipo da etapa deve ser facilmente identificado.
 
-Status:
+OS TIPOS VISUAIS DEVEM SER PREPARADOS PARA:
 
-Rascunho / Ativa / Pausada
+- trigger
 
-Botões:
+- delay
 
-"Testar"
+- whatsapp_message
 
-"Salvar"
+- whatsapp_audio
 
-"Ativar"
+- whatsapp_image
 
-O botão "Testar" nesta etapa pode apenas validar o fluxo. Não executar mensagens reais.
+- whatsapp_video
 
-CANVAS:
+- whatsapp_file
 
-Área grande central onde o fluxo será representado.
+- condition
 
-PAINEL LATERAL:
+- task
 
-Quando nenhuma etapa estiver selecionada:
+- notification
 
-mostrar:
+- move_pipeline_stage
 
-"Selecione uma etapa para configurar"
+- change_responsible
 
-Quando uma etapa for selecionada:
+- add_tag
 
-mostrar suas configurações.
+- remove_tag
 
-O canvas deverá possuir:
+- update_field
 
-- zoom;
+- end
+
+Não é necessário implementar todos os comportamentos agora.
+
+Mas o componente visual deve ser extensível.
+
+CADA NODE deverá possuir uma ação de seleção.
+
+Ao clicar:
+
+- node fica selecionado;
+
+- painel lateral abre;
+
+- painel mostra configuração daquela etapa.
+
+Adicionar menu:
+
+[...]
+
+Opções futuras:
+
+- Editar
+
+- Duplicar
+
+- Excluir
+
+- Desativar
+
+Nesta etapa implementar somente ações seguras.
+
+Também mostrar um pequeno conector na parte inferior do node para conectar a próxima etapa.
+
+Para condições, preparar:
+
+- conector SIM;
+
+- conector NÃO.
+
+O canvas deve permitir:
+
+- zoom in;
+
+- zoom out;
+
+- reset zoom;
 
 - pan;
 
-- rolagem independente;
+- navegação.
 
-- conexões visuais;
+Adicionar botão:
 
-- nós/cards;
+"Centralizar fluxo"
 
-- indicação clara do fluxo.
-
-A página inteira não deve rolar de maneira inadequada enquanto o usuário estiver trabalhando no canvas.
-
-O canvas deverá ocupar o espaço disponível da área principal.
-
-A barra superior deve permanecer fixa.
-
-O painel lateral deve possuir rolagem própria.
-
-A arquitetura visual deve ser preparada para suportar fluxos grandes.
-
-Exemplo:
-
-Gatilho
-
-↓
-
-Aguardar 5 minutos
-
-↓
-
-WhatsApp
-
-↓
-
-Aguardar 1 dia
-
-↓
-
-Condição
-
-↙        ↘
-
-SIM       NÃO
-
-↓          ↓
-
-WhatsApp   Encerrar
+que reposiciona a visualização para mostrar o fluxo completo.
 
 IMPORTANTE:
 
-Nesta primeira implementação, o editor deve consumir as automation_steps existentes.
+Não usar uma lista vertical simples como substituto do canvas.
 
-Não criar uma segunda estrutura paralela de etapas somente para o frontend.
+Queremos realmente uma representação visual de workflow.
 
-O banco deve continuar sendo a fonte de verdade.
+Os nodes devem ser visualmente conectados.
 
-Ao finalizar este bloco, a tela do editor deverá existir e conseguir carregar uma automação existente.` + " (on element 'body' at '/src/routes/index.tsx:1')"}
+As conexões devem possuir setas indicando direção.
+
+Não implementar ainda lógica de execução.
+
+Ao finalizar, carregue corretamente as etapas existentes da automação.` + " (on element 'body' at '/src/routes/index.tsx:1')"}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
