@@ -623,31 +623,11 @@ function MeetingDrawer({
                 Confirmar
               </Button>
               <WhatsappButton leadId={lead?.id} className="w-full justify-start" />
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button 
-                    variant="outline" 
-                    className="justify-start gap-2 h-9 text-xs"
-                    disabled={rescheduleMutation.isPending}
-                  >
-                    <CalendarIcon className="h-4 w-4 text-amber-500" />
-                    Reagendar
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    onSelect={(date) => {
-                      if (date) {
-                        const newDate = new Date(start);
-                        newDate.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
-                        rescheduleMutation.mutate(newDate.toISOString());
-                      }
-                    }}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+              <ReschedulePopover 
+                appointment={appointment}
+                onReschedule={(data) => rescheduleMutation.mutate(data)}
+                isPending={rescheduleMutation.isPending}
+              />
               <Button 
                 variant="outline" 
                 className="justify-start gap-2 h-9 text-xs"
