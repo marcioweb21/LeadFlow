@@ -34,343 +34,255 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-{`Agora continue a implementação do módulo Financeiro.
+{`Continue a implementação do módulo Financeiro.
 
-IMPORTANTE:
+Não altere funcionalidades já existentes.
 
-Não altere funcionalidades existentes fora do Financeiro.
+Integre estas novas funcionalidades às páginas implementadas anteriormente.
 
-Não refaça o Overview ou Lançamentos que já foram implementados.
+FLUXO DE CAIXA
 
-Apenas integre as novas funcionalidades às existentes.
-
-Todos os dados devem ser persistidos no banco.
-
-A RECEBER
-
-Criar a página completa de contas a receber.
+Criar uma página completa de fluxo de caixa.
 
 INDICADORES
 
 Mostrar:
 
-Total a receber
+Saldo atual
 
-Todas as cobranças pendentes.
+Entradas previstas
 
-Vence hoje
+Saídas previstas
 
-Cobranças que vencem no dia atual.
+Saldo projetado
 
-Próximos 7 dias
+CÁLCULO
 
-Cobranças que vencerão nos próximos 7 dias.
+Saldo projetado:
 
-Próximos 30 dias
+Saldo atual
 
-Cobranças que vencerão nos próximos 30 dias.
+Entradas previstas
 
-Vencido
+Saídas previstas
 
-Cobranças que passaram da data de vencimento e ainda não foram pagas.
-
-COBRANÇAS
-
-Criar tabela com:
-
-cliente
-
-serviço
-
-valor
-
-vencimento
-
-status
-
-forma de pagamento
-
-ações
-
-Status:
-
-Agendado
-
-Pendente
-
-Recebido
-
-Vencido
-
-Cancelado
-
-AÇÕES
+PERÍODOS
 
 Permitir:
 
-marcar como recebido
+7 dias
 
-editar cobrança
+30 dias
 
-cancelar cobrança
+60 dias
 
-ver cliente
+90 dias
 
-ver contrato
+12 meses
 
-ver histórico
+GRÁFICO
 
-registrar pagamento
+Mostrar evolução do caixa.
 
-Quando uma cobrança for marcada como recebida:
+Diferenciar visualmente:
 
-atualizar cobrança
+saldo atual
 
-criar/atualizar lançamento financeiro
+entradas
 
-atualizar cliente
+saídas
 
-atualizar receita
+projeção
 
-atualizar saldo da conta
+Considerar:
 
-atualizar Overview
+cobranças pendentes
 
-atualizar Fluxo de Caixa
+cobranças recorrentes
 
-registrar evento na Timeline
+despesas recorrentes
 
-Evitar duplicação de lançamentos.
+pagamentos previstos
 
-COBRANÇAS RECORRENTES
+recebimentos previstos
 
-Permitir criar cobrança recorrente.
+CONTAS FINANCEIRAS
+
+Criar uma área para cadastrar contas.
+
+Exemplos:
+
+Banco Inter
+
+Nubank
+
+Mercado Pago
+
+Stripe
+
+Conta empresarial
+
+Dinheiro
 
 Campos:
 
-cliente
+nome
 
-serviço
+tipo
 
-valor
+saldo inicial
 
-frequência
+saldo atual
 
-dia de vencimento
-
-data inicial
-
-data final opcional
-
-conta
-
-forma de pagamento
-
-Frequências:
-
-mensal
-
-trimestral
-
-semestral
-
-anual
-
-personalizada
-
-Gerar automaticamente as próximas cobranças.
-
-INADIMPLÊNCIA
-
-Criar página específica para inadimplência.
-
-CARDS
+status
 
 Mostrar:
 
-total inadimplente
+Saldo consolidado
 
-clientes inadimplentes
+Somar todas as contas ativas.
 
-atraso médio
+Quando houver pagamento ou despesa:
 
-maior dívida
+Atualizar automaticamente a conta correspondente.
 
-FAIXAS DE ATRASO
+CLIENTES
 
-Classificar automaticamente:
+A página Clientes do Financeiro deve utilizar os clientes já existentes no sistema.
 
-1–7 dias
+IMPORTANTE:
 
-Atraso recente
+Não duplicar clientes.
 
-8–15 dias
+Se o cliente já existir no CRM, utilizar o mesmo registro.
 
-Atenção
+FICHA FINANCEIRA DO CLIENTE
 
-16–30 dias
+Ao abrir um cliente mostrar:
 
-Crítico
+Nome
 
-30+ dias
+Status
 
-Recuperação
+Serviços
 
-CLIENTE INADIMPLENTE
+Responsável
+
+Data de entrada
+
+INDICADORES
 
 Mostrar:
 
-cliente
+MRR
 
-valor em aberto
+Receita total
 
-dias de atraso
+Total recebido
 
-última cobrança
+Total em aberto
 
-último pagamento
+LTV
 
-responsável
+Tempo como cliente
 
-contrato
+CONTRATOS
 
-serviços ativos
+Mostrar:
 
-Permitir abrir o histórico financeiro completo.
+Serviço
 
-Botão:
+Valor mensal
 
-Registrar pagamento.
+Data de início
 
-DESPESAS
+Vencimento
 
-Criar página completa de despesas.
+Recorrência
 
-Botão:
+Status
 
-Nova despesa
+EXTRATO
 
-Campos:
+Criar histórico financeiro:
 
-descrição
+Contrato iniciado
 
-valor
+Cobrança criada
 
-categoria
+Pagamento recebido
 
-fornecedor
+Cobrança vencida
 
-data de competência
+Pagamento atrasado
 
-vencimento
+Desconto
 
-pagamento
+Estorno
 
-conta
+Cancelamento
 
-forma de pagamento
+INTEGRAÇÃO COM CRM
 
-centro de custo
+Quando possível, utilizar os dados existentes do CRM.
 
-recorrência
+Não criar um segundo cadastro de cliente.
 
-anexo
-
-observação
-
-CATEGORIAS
-
-Criar categorias padrão:
-
-Pessoas
-
-salários
-
-freelancers
-
-comissões
-
-benefícios
-
-Ferramentas
+A mesma empresa deve aparecer:
 
 CRM
 
-hospedagem
+Financeiro
 
-SaaS
-
-IA
-
-softwares
-
-Operacional
-
-contador
-
-internet
-
-telefone
-
-escritório
-
-Marketing
-
-anúncios
-
-criativos
-
-eventos
-
-Impostos
-
-Outros
-
-Permitir criar, editar e desativar categorias.
-
-DESPESAS RECORRENTES
-
-Permitir cadastrar despesas recorrentes.
-
-Exemplo:
-
-Google Workspace
-
-R$ 350
-
-Mensal
-
-Dia 10
-
-O sistema deve gerar automaticamente os próximos lançamentos.
-
-INTEGRAÇÃO
-
-Quando uma despesa for registrada:
-
-Atualizar:
+Cobranças
 
 Lançamentos
 
-Overview
+Churn
 
-Fluxo de Caixa
+CENTROS DE CUSTO
 
-Timeline
+Criar suporte a centros de custo.
 
-Quando uma cobrança ficar vencida:
+Exemplos:
 
-Atualizar:
+Tráfego Pago
 
-A Receber
+Social Media
 
-Inadimplência
+Comercial
 
-Overview
+Operacional
 
-Timeline
+Administrativo
 
-Finalize esta etapa somente quando A Receber, Inadimplência e Despesas estiverem funcionais.`}
+Tecnologia
+
+Gestão
+
+Permitir associar receitas e despesas aos centros de custo.
+
+FORMAS DE PAGAMENTO
+
+Criar cadastro de:
+
+PIX
+
+boleto
+
+cartão
+
+transferência
+
+dinheiro
+
+débito automático
+
+outros
+
+Permitir criar novas formas.
+
+Finalize quando Fluxo de Caixa, Contas e Clientes estiverem funcionando e integrados.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
