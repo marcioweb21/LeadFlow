@@ -1,223 +1,298 @@
-import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
-import { Plus, Trash2, Zap } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { EmptyState, formatDateTime } from "@/components/ui-bits";
-import { listAutomations, saveAutomation, deleteAutomation, listEvents, retryEvent } from "@/lib/ops.functions";
-import { DEFAULT_STAGES } from "@/lib/pipeline-config";
+import { createFileRoute } from "@tanstack/react-router";
+import { 
+  Zap, 
+  Plus, 
+  Search, 
+  Filter, 
+  Play, 
+  MessageSquare, 
+  AlertCircle, 
+  ChevronRight,
+  MoreVertical,
+  Clock,
+  CheckCircle2,
+  Settings
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/_authenticated/automacoes")({
-  head: () => ({
-    meta: [
-      { title: "Automações e eventos — Operação Comercial" },
-      { name: "description", content: "Regras gatilho → condição → ação para tarefas, notificações, webhooks e eventos de conversão." },
-      { property: "og:title", content: "Automações e eventos" },
-      { property: "og:description", content: "Automatize follow-ups, alertas e disparo de eventos de conversão." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
   component: AutomationsPage,
 });
 
-const ACTIONS = [
-  { type: "create_task", label: "Criar tarefa" },
-  { type: "notify", label: "Notificar time" },
-  { type: "webhook", label: "Disparar webhook" },
-  { type: "send_event", label: "Enviar evento de conversão" },
-];
-
 function AutomationsPage() {
-  const queryClient = useQueryClient();
-  const [tab, setTab] = useState<"rules" | "events">("rules");
-  const [name, setName] = useState("");
-  const [stageKey, setStageKey] = useState(DEFAULT_STAGES[0]?.key ?? "novo");
-  const [actionType, setActionType] = useState("create_task");
-  const [actionValue, setActionValue] = useState("");
+  const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("Todas");
+  const [selectedAutomation, setSelectedAutomation] = useState<any>(null);
 
-  const fetchAutomations = useServerFn(listAutomations);
-  const save = useServerFn(saveAutomation);
-  const remove = useServerFn(deleteAutomation);
-  const fetchEvents = useServerFn(listEvents);
-  const retry = useServerFn(retryEvent);
+  const { data: automations, isLoading, error } = useQuery({
+    queryKey: ["automation-flows"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("automation_flows")
+        .select(`
+          *,
+          steps:automation_steps(count),
+          enrollments:automation_enrollments(count)
+        `)
+        .order("created_at", { ascending: false });
 
-  const automations = useQuery({ queryKey: ["automations"], queryFn: () => fetchAutomations() });
-  const events = useQuery({ queryKey: ["events"], queryFn: () => fetchEvents({ data: {} }), enabled: tab === "events" });
+      if (error) throw error;
+      return data;
+    },
+  });
 
-  const act = (promise: Promise<unknown>, message: string, key: string) =>
-    promise
-      .then(() => {
-        queryClient.invalidateQueries({ queryKey: [key] });
-        toast.success(message);
-      })
-      .catch((e: Error) => toast.error(e.message));
+  const categories = ["Todas", "Follow-up", "Agendamento", "Lembretes", "Comercial"];
+  
+  const stats = [
+    { label: "Automações ativas", value: automations?.filter(a => a.status === 'active').length ?? 0, icon: Play, color: "text-green-500" },
+    { label: "Em execução agora", value: "0", icon: Clock, color: "text-blue-500" },
+    { label: "Mensagens enviadas hoje", value: "0", icon: MessageSquare, color: "text-purple-500" },
+    { label: "Erros", value: "0", icon: AlertCircle, color: "text-red-500" },
+  ];
+
+  const filteredAutomations = automations?.filter(a => {
+    const matchesSearch = a.name.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory = selectedCategory === "Todas" || a.category === selectedCategory.toLowerCase();
+    return matchesSearch && matchesCategory;
+  });
 
   return (
-    <AppShell title="Automações" subtitle="Gatilho → condição → ação, com log de eventos">
-      <div className="mb-4 flex gap-2">
-        {[
-          { key: "rules", label: "Regras" },
-          { key: "events", label: "Log de eventos" },
-        ].map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key as "rules" | "events")}
-            className={cn(
-              "rounded-full border px-3 py-1 text-xs font-medium",
-              tab === t.key ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+    <AppShell 
+      title="Automações" 
+      subtitle="Crie e gerencie automações de mensagens, follow-ups e lembretes."
+      actions={
+        <Button className="gap-2">
+          <Plus className="h-4 w-4" /> Criar automação
+        </Button>
+      }
+    >
+      <div className="space-y-8 pb-10">
+        {/* Indicadores */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {stats.map((stat) => (
+            <div key={stat.label} className="card-soft p-5">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
+                <stat.icon className={cn("h-4 w-4", stat.color)} />
+              </div>
+              <p className="mt-2 text-2xl font-bold">{stat.value}</p>
+            </div>
+          ))}
+        </div>
 
-      {tab === "rules" ? (
-        <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-          <div className="card-soft space-y-3 p-5">
-            <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <Zap className="h-4 w-4 text-primary" /> Nova automação
-            </h2>
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Nome</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Follow-up após no-show" />
+        {/* Filtros e Busca */}
+        <div className="space-y-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={cn(
+                    "whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+                    selectedCategory === cat
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Quando o lead entrar na etapa</Label>
-              <select
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                value={stageKey}
-                onChange={(e) => setStageKey(e.target.value as typeof stageKey)}
-              >
-                {DEFAULT_STAGES.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Ação</Label>
-              <select
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                value={actionType}
-                onChange={(e) => setActionType(e.target.value)}
-              >
-                {ACTIONS.map((a) => (
-                  <option key={a.type} value={a.type}>
-                    {a.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">
-                {actionType === "webhook" ? "URL do webhook" : actionType === "send_event" ? "Nome do evento" : "Texto"}
-              </Label>
-              <Input value={actionValue} onChange={(e) => setActionValue(e.target.value)} placeholder="Ex.: Ligar para o lead" />
-            </div>
-            <Button
-              className="w-full"
-              disabled={name.trim().length < 2}
-              onClick={() =>
-                act(
-                  save({
-                    data: {
-                      name: name.trim(),
-                      triggerType: "stage_entered",
-                      triggerValue: stageKey,
-                      conditions: [],
-                      actions: [{ type: actionType, value: actionValue }],
-                      isActive: true,
-                    },
-                  }),
-                  "Automação criada",
-                  "automations",
-                ).then(() => {
-                  setName("");
-                  setActionValue("");
-                })
-              }
-            >
-              <Plus className="mr-2 h-4 w-4" /> Criar automação
-            </Button>
           </div>
 
-          <div className="space-y-3">
-            {automations.isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
-            {automations.data?.length === 0 && (
-              <EmptyState title="Nenhuma automação" description="Crie regras para eliminar follow-ups manuais." />
-            )}
-            {(automations.data ?? []).map((rule: any) => (
-              <div key={rule.id} className="card-soft flex flex-wrap items-center gap-3 p-4">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{rule.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Etapa <span className="font-medium">{rule.trigger_value}</span> →{" "}
-                    {(rule.actions as any[]).map((a) => ACTIONS.find((x) => x.type === a.type)?.label ?? a.type).join(", ")}
+          <div className="flex items-center gap-3">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Buscar automação..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Button variant="outline" size="icon">
+              <Filter className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Lista de Automações */}
+        {isLoading ? (
+          <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
+            Carregando automações...
+          </div>
+        ) : filteredAutomations?.length === 0 ? (
+          <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed p-8 text-center">
+            <Zap className="h-10 w-10 text-muted-foreground/40" />
+            <h3 className="mt-4 text-lg font-semibold">Nenhuma automação encontrada</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Você ainda não criou automações para esta categoria ou termo de busca.
+            </p>
+            <Button variant="outline" className="mt-6" onClick={() => { setSearch(""); setSelectedCategory("Todas"); }}>
+              Limpar filtros
+            </Button>
+          </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {filteredAutomations?.map((automation) => (
+              <div 
+                key={automation.id} 
+                className="group card-soft p-5 cursor-pointer hover:border-primary/50 transition-all"
+                onClick={() => setSelectedAutomation(automation)}
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Zap className="h-5 w-5" />
+                  </div>
+                  <Badge variant={automation.status === 'active' ? 'default' : 'secondary'} className="capitalize">
+                    {automation.status === 'active' ? 'Ativo' : 'Rascunho'}
+                  </Badge>
+                </div>
+                <div className="mt-4">
+                  <h3 className="font-semibold group-hover:text-primary transition-colors">{automation.name}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
+                    {automation.description || "Sem descrição definida."}
                   </p>
                 </div>
-                <div className="ml-auto flex items-center gap-3">
-                  <Switch
-                    checked={rule.is_active}
-                    onCheckedChange={(v) =>
-                      act(
-                        save({
-                          data: {
-                            id: rule.id,
-                            name: rule.name,
-                            triggerType: rule.trigger_type,
-                            triggerValue: rule.trigger_value,
-                            conditions: rule.conditions ?? [],
-                            actions: rule.actions ?? [],
-                            isActive: v,
-                          },
-                        }),
-                        v ? "Automação ativada" : "Automação pausada",
-                        "automations",
-                      )
-                    }
-                  />
-                  <Button variant="ghost" size="sm" className="text-destructive" onClick={() => act(remove({ data: { id: rule.id } }), "Automação removida", "automations")}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                <div className="mt-6 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-3">
+                    <span className="flex items-center gap-1">
+                      <GitBranch className="h-3 w-3" /> {automation.steps?.[0]?.count || 0} etapas
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Users className="h-3 w-3" /> {automation.enrollments?.[0]?.count || 0} leads
+                    </span>
+                  </div>
+                  <ChevronRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
               </div>
             ))}
           </div>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {events.isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
-          {events.data?.length === 0 && <EmptyState title="Nenhum evento registrado" description="Eventos de conversão aparecem aqui." />}
-          {(events.data ?? []).map((event: any) => (
-            <div key={event.id} className="card-soft flex flex-wrap items-center gap-3 p-3 text-sm">
-              <span className="font-medium">{event.name}</span>
-              <span className="text-xs text-muted-foreground">{event.leads?.name ?? "—"}</span>
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-xs",
-                  event.status === "sent" || event.status === "queued" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700",
-                )}
-              >
-                {event.status}
-              </span>
-              <span className="text-xs text-muted-foreground">{formatDateTime(event.created_at)}</span>
-              <Button variant="ghost" size="sm" className="ml-auto" onClick={() => act(retry({ data: { id: event.id } }), "Evento reprocessado", "events")}>
-                Reprocessar
-              </Button>
+        )}
+
+        {/* Painel Lateral de Detalhes */}
+        <Sheet open={!!selectedAutomation} onOpenChange={() => setSelectedAutomation(null)}>
+          <SheetContent className="w-full sm:max-w-md overflow-y-auto">
+            <SheetHeader className="space-y-1">
+              <div className="flex items-center justify-between">
+                <Badge variant={selectedAutomation?.status === 'active' ? 'default' : 'secondary'} className="capitalize">
+                  {selectedAutomation?.status === 'active' ? 'Ativo' : 'Rascunho'}
+                </Badge>
+                <Button variant="ghost" size="icon">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </div>
+              <SheetTitle className="text-xl font-bold">{selectedAutomation?.name}</SheetTitle>
+              <SheetDescription>
+                {selectedAutomation?.description || "Configurações e prévia da automação."}
+              </SheetDescription>
+            </SheetHeader>
+
+            <div className="mt-8 space-y-6">
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Informações</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="rounded-lg bg-muted p-3">
+                    <p className="text-xs text-muted-foreground">Categoria</p>
+                    <p className="mt-1 text-sm font-medium capitalize">{selectedAutomation?.category || "Outros"}</p>
+                  </div>
+                  <div className="rounded-lg bg-muted p-3">
+                    <p className="text-xs text-muted-foreground">Gatilho</p>
+                    <p className="mt-1 text-sm font-medium capitalize">{selectedAutomation?.trigger_type || "Manual"}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Prévia do Fluxo</h4>
+                  <Button variant="link" size="sm" className="h-auto p-0">Editar fluxo</Button>
+                </div>
+                
+                <div className="relative space-y-4 pl-4 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2px] before:bg-border">
+                  <div className="relative flex items-center gap-3">
+                    <div className="absolute -left-[21px] flex h-2 w-2 rounded-full bg-primary" />
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Play className="h-4 w-4" />
+                    </div>
+                    <div className="text-sm">
+                      <p className="font-medium">Início: {selectedAutomation?.trigger_type || "Gatilho manual"}</p>
+                    </div>
+                  </div>
+
+                  {/* Mock das etapas para prévia visual */}
+                  <div className="relative flex items-center gap-3">
+                    <div className="absolute -left-[21px] flex h-2 w-2 rounded-full bg-border" />
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      <MessageSquare className="h-4 w-4" />
+                    </div>
+                    <div className="text-sm">
+                      <p className="font-medium">Enviar WhatsApp</p>
+                      <p className="text-xs text-muted-foreground">Template: Primeiro Contato</p>
+                    </div>
+                  </div>
+
+                  <div className="relative flex items-center gap-3">
+                    <div className="absolute -left-[21px] flex h-2 w-2 rounded-full bg-border" />
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      <Clock className="h-4 w-4" />
+                    </div>
+                    <div className="text-sm">
+                      <p className="font-medium">Aguardar 24 horas</p>
+                    </div>
+                  </div>
+
+                  <div className="relative flex items-center gap-3">
+                    <div className="absolute -left-[21px] flex h-2 w-2 rounded-full bg-border" />
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      <CheckCircle2 className="h-4 w-4" />
+                    </div>
+                    <div className="text-sm">
+                      <p className="font-medium">Fim do fluxo</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-6">
+                <Button className="w-full gap-2">
+                  <Settings className="h-4 w-4" /> Configurar Automação
+                </Button>
+              </div>
             </div>
-          ))}
-        </div>
-      )}
+          </SheetContent>
+        </Sheet>
+      </div>
     </AppShell>
   );
 }
+
+// Icones para o card de stats
+const GitBranch = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <line x1="6" x2="6" y1="3" y2="15" />
+    <circle cx="18" cy="6" r="3" />
+    <circle cx="6" cy="18" r="3" />
+    <path d="M18 9a9 9 0 0 1-9 9" />
+  </svg>
+);
