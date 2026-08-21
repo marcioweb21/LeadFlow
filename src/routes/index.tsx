@@ -34,655 +34,301 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 10 — CONTROLE DO AGENDAMENTO
+{`Quero implementar o primeiro módulo do novo Financeiro da agência.
 
-Agora implementar a lógica de respostas relacionadas ao agendamento.
+IMPORTANTE:
 
-O objetivo é fazer o CRM entender:
+Não altere nenhuma funcionalidade que já esteja funcionando fora do módulo Financeiro.
 
-CONFIRMOU
+Não modifique o CRM, funis, leads, formulários ou outras áreas existentes.
 
-REMARCOU
+Preserve o design system atual da aplicação.
 
-CANCELOU
+Utilize a imagem de referência anexada anteriormente como referência para o menu lateral.
 
-SEM RESPOSTA
+Não utilize dados mockados como solução final.
 
-================================
+As informações precisam ser persistidas no banco de dados.
 
-CONDIÇÕES
+Antes de criar novas tabelas, verifique a estrutura atual do banco e reutilize entidades existentes quando fizer sentido.
 
-Adicionar campos específicos no node Condição:
+MENU FINANCEIRO
 
-appointment.status
+Manter esta estrutura:
 
-appointment.confirmed
+FINANCEIRO
 
-appointment.rescheduled
+Overview
 
-appointment.canceled
+Aprovações
 
-appointment.completed
+Lançamentos
 
-appointment.no_show
+A Receber
 
-================================
+Inadimplência
 
-EXEMPLO
+Fluxo de Caixa
 
-Condição:
+Despesas
 
-Status do agendamento
+Clientes
 
-é igual a:
+Churn
 
-confirmed
+Timeline
 
-SIM:
+Nesta primeira etapa, implemente apenas:
 
-continuar para lembretes.
+Overview
 
-NÃO:
+Lançamentos
 
-continuar confirmação.
+Não implemente ainda as outras páginas.
 
-================================
+OVERVIEW
 
-RESPOSTA DO WHATSAPP
+Transforme o Overview em um dashboard financeiro real da agência.
 
-Preparar estrutura para que uma resposta do lead possa atualizar o agendamento quando a automação estiver configurada para isso.
+CARDS
+
+Criar os seguintes cards:
+
+Faturamento do mês
+
+Mostrar:
+
+receita contratada
+
+receita recebida
+
+comparação com mês anterior
+
+percentual de crescimento
+
+MRR
+
+Mostrar a receita recorrente mensal dos clientes ativos.
+
+A Receber
+
+Mostrar:
+
+total pendente
+
+total vencido
+
+próximos vencimentos
+
+Despesas
+
+Mostrar:
+
+despesas do mês
+
+despesas fixas
+
+despesas variáveis
+
+Lucro Líquido
+
+Calcular:
+
+Receita recebida - despesas pagas
+
+Mostrar também a margem líquida.
+
+Saldo Atual
+
+Mostrar o saldo consolidado das contas financeiras cadastradas.
+
+GRÁFICO RECEITA X DESPESAS
+
+Criar gráfico com:
+
+receitas
+
+despesas
+
+lucro
+
+Permitir períodos:
+
+7 dias
+
+30 dias
+
+6 meses
+
+12 meses
+
+FLUXO DE CAIXA NO OVERVIEW
+
+Criar uma visualização resumida mostrando:
+
+Saldo atual
+
+Entradas previstas
+
+Saídas previstas
+
+=
+
+Saldo projetado
+
+RECEITA POR CLIENTE
+
+Criar ranking dos clientes que mais geram receita.
+
+Mostrar:
+
+cliente
+
+receita
+
+percentual da receita total
+
+RECEITA POR SERVIÇO
+
+Mostrar quanto cada serviço representa da receita.
 
 Exemplo:
 
-Lead:
+Gestão de Tráfego
 
-"SIM"
+Social Media
 
-↓
+Landing Pages
 
-Sistema identifica intenção de confirmação.
+Consultoria
 
-↓
+Outros
 
-appointment.status = confirmed
+LANÇAMENTOS
 
-================================
+Criar página completa de lançamentos financeiros.
 
-NÃO DEPENDER APENAS DE TEXTO
+Adicionar botão:
 
-Preparar arquitetura para suportar posteriormente:
+Novo lançamento
 
-botões;
+Abrir modal ao clicar.
 
-quick replies;
+CAMPOS
 
-palavras-chave;
+tipo: entrada ou saída
 
-resposta manual;
+descrição
 
-atualização manual pelo SDR.
+valor
 
-================================
+data de competência
 
-REMARCAR
+data de vencimento
 
-Se:
+data de pagamento
 
-lead solicita reagendamento
+categoria
 
-↓
+cliente
 
-appointment.status = reschedule_requested
+conta financeira
 
-ou utilizar mecanismo existente equivalente.
+forma de pagamento
 
-↓
+centro de custo
 
-Notificar SDR
+recorrência
 
-OU
+anexo
 
-enviar link de reagendamento.
+observações
 
-================================
+COMPETÊNCIA X CAIXA
 
-CANCELAR
+É obrigatório separar:
 
-Se:
+DATA DE COMPETÊNCIA
 
-lead cancelar
+de
 
-↓
+DATA DE PAGAMENTO.
 
-appointment.status = canceled
+A competência representa quando a receita/despesa pertence ao período.
 
-↓
+O pagamento representa quando o dinheiro efetivamente entrou ou saiu.
 
-parar lembretes futuros.
+Isso deve ser considerado nos cálculos financeiros.
 
-================================
+TABELA
 
-SEM RESPOSTA
+Criar tabela com:
 
-Se o lead não responder:
+data
 
-não marcar como confirmado automaticamente.
+descrição
 
-Manter:
+tipo
 
-status = scheduled
+categoria
 
-ou status equivalente.
+cliente
 
-Isso permite que o SDR saiba:
+valor
 
-"Reunião ainda não confirmada."
+status
 
-================================
+conta
 
-ALERTA SDR
+ações
 
-Criar ação futura:
+Criar filtros:
 
-"Notificar responsável"
+período
 
-Exemplo:
+entrada
 
-"João não confirmou a reunião de amanhã às 14:00."
+saída
 
-================================
+categoria
 
-IMPORTANTE
+cliente
 
-Não alterar automaticamente o status de uma reunião com base em qualquer mensagem.
+conta
 
-A interpretação deve ser explícita e segura.
+status
 
-Evitar que:
+forma de pagamento
 
-"Não consigo hoje"
+REGRAS
 
-seja interpretado como:
+Quando um lançamento for criado:
 
-"CONFIRMADO".
+atualizar Overview
 
-================================
+atualizar totais
 
-REAGENDAMENTO
+atualizar gráficos
 
-Quando o horário mudar:
+atualizar fluxo de caixa quando aplicável
 
-- cancelar waits antigos;
+Quando um lançamento for editado ou excluído:
 
-- recalcular waits;
+recalcular todos os indicadores relacionados.
 
-- manter histórico;
+Criar estados:
 
-- continuar a automação vinculada ao mesmo appointment_id quando apropriado.
+carregando
 
-Se o sistema de agendamento criar um novo appointment_id:
+vazio
 
-tratar como novo agendamento conforme a regra configurada.
+erro
 
-================================
+sucesso
 
-ETAPA 10 — NO-SHOW E RECUPERAÇÃO
+Adicionar confirmação antes de excluir.
 
-Agora criar a estrutura para lidar com reuniões que não aconteceram.
-
-Esse fluxo NÃO deve ficar misturado com o lembrete.
-
-Criar categoria:
-
-RECUPERAÇÃO
-
-================================
-
-TRIGGER
-
-appointment_no_show
-
-Quando o agendamento for marcado como:
-
-no_show
-
-iniciar automação de recuperação.
-
-================================
-
-FLUXO
-
-NO-SHOW
-
-  ↓
-
-AGUARDAR 15-30 MIN
-
-  ↓
-
-WHATSAPP
-
-  ↓
-
-AGUARDAR
-
-  ↓
-
-RESPONDEU?
-
- /       \\
-
-SIM       NÃO
-
- │         │
-
- ▼         ▼
-
-REAGENDAR  NOVA MENSAGEM
-
-             │
-
-             ▼
-
-          ENCERRAR
-
-================================
-
-PRIMEIRA MENSAGEM
-
-Tom:
-
-humano;
-
-curto;
-
-sem culpa;
-
-orientado a remarcar.
-
-Exemplo conceitual:
-
-"Oi {{"nome"}}, percebi que não conseguimos realizar nossa reunião hoje.
-
-Se ainda fizer sentido para você, posso te enviar novos horários para remarcarmos."
-
-Não inserir essa mensagem como fixa.
-
-================================
-
-REAGENDAMENTO
-
-Se lead quiser remarcar:
-
-enviar:
-
-{{"link_reagendamento"}}
-
-ou criar tarefa para SDR.
-
-================================
-
-NOVA TENTATIVA
-
-Se não responder:
-
-aguardar período configurado.
-
-Depois:
-
-segunda mensagem.
-
-================================
-
-LIMITE
-
-Não permitir loop infinito.
-
-Configurar:
-
-máximo de tentativas.
-
-Exemplo:
-
-2 mensagens.
-
-================================
-
-SAÍDA
-
-Se:
-
-appointment_created
-
-ou
-
-appointment_rescheduled
-
-ou
-
-novo appointment confirmado
-
-↓
-
-encerrar recuperação anterior.
-
-================================
-
-STATUS
-
-Manter:
-
-appointment.status = no_show
-
-Não mudar automaticamente para:
-
-scheduled
-
-apenas porque uma mensagem foi enviada.
-
-Se novo agendamento for criado:
-
-usar o novo appointment.
-
-================================
-
-SDR
-
-Para reuniões de alto valor, preparar ação:
-
-"Notificar SDR sobre no-show."
-
-Exemplo:
-
-⚠ João não compareceu à reunião de hoje às 14:00.
-
-Ações:
-
-[Reagendar]
-
-[Assumir lead]
-
-================================
-
-MÉTRICAS
-
-Registrar futuramente:
-
-no_show
-
-recovered
-
-rescheduled
-
-lost
-
-Isso permitirá medir:
-
-taxa de no-show
-
-taxa de recuperação
-
-taxa de reagendamento.
-
-O fluxo de recuperação deve existir porque o trabalho não termina no momento do no-show; sistemas de lembrete eficazes normalmente tratam reagendamento e recuperação como parte do mesmo ciclo operacional. :contentReference[oaicite:3]{index:3}
-
-================================
-
-ETAPA 10 — VALIDAÇÃO COMPLETA
-
-Agora validar todo o sistema de agendamento.
-
-================================
-
-TESTE 1 — NOVO AGENDAMENTO
-
-Criar reunião.
-
-Resultado:
-
-appointment_created.
-
-Automação de confirmação inicia.
-
-================================
-
-TESTE 2 — CONFIRMAÇÃO
-
-Enviar resposta:
-
-SIM
-
-Resultado:
-
-appointment.status = confirmed.
-
-================================
-
-TESTE 3 — LEMBRETE 24H
-
-Criar reunião para amanhã.
-
-Verificar:
-
-wait calculado corretamente.
-
-================================
-
-TESTE 4 — LEMBRETE 1H
-
-Verificar:
-
-resume_at = appointment.start_at - 1 hora.
-
-================================
-
-TESTE 5 — LEMBRETE 10MIN
-
-Verificar:
-
-resume_at = appointment.start_at - 10 minutos.
-
-================================
-
-TESTE 6 — REAGENDAMENTO
-
-Alterar:
-
-15:00
-
-para:
-
-17:00
-
-Resultado:
-
-waits futuros recalculados.
-
-Nenhuma mensagem deve ser enviada no horário antigo.
-
-================================
-
-TESTE 7 — CANCELAMENTO
-
-Cancelar reunião.
-
-Resultado:
-
-lembretes futuros cancelados.
-
-================================
-
-TESTE 8 — SEM RESPOSTA
-
-Não confirmar.
-
-Resultado:
-
-appointment continua não confirmado.
-
-SDR poderá visualizar isso.
-
-================================
-
-TESTE 9 — NO-SHOW
-
-Alterar:
-
-status = no_show
-
-Resultado:
-
-automação de recuperação inicia.
-
-================================
-
-TESTE 10 — RECUPERAÇÃO
-
-Lead responde:
-
-"Quero remarcar."
-
-Resultado:
-
-fluxo direciona para reagendamento.
-
-================================
-
-TESTE 11 — NOVO AGENDAMENTO
-
-Lead agenda novo horário.
-
-Resultado:
-
-automação anterior de recuperação é encerrada.
-
-Novo appointment possui seu próprio ciclo.
-
-================================
-
-TESTE 12 — MÚLTIPLOS AGENDAMENTOS
-
-Lead possui:
-
-Appointment A
-
-Appointment B
-
-Garantir:
-
-lembrete de A não utilizar horário de B.
-
-================================
-
-TESTE 13 — TIMEZONE
-
-Criar appointment em timezone configurado.
-
-Validar todos os waits.
-
-================================
-
-TESTE 14 — REUNIÃO EM MENOS DE 24H
-
-Lead agenda reunião para daqui a 3 horas.
-
-Fluxo:
-
-WAIT 24H
-
-já passou.
-
-Aplicar a regra configurada:
-
-Executar imediatamente
-
-ou
-
-pular.
-
-================================
-
-TESTE 15 — DUPLICIDADE
-
-Enviar o mesmo evento de agendamento duas vezes.
-
-Resultado:
-
-não criar dois enrollments iguais.
-
-================================
-
-TESTE 16 — REGRESSÃO
-
-Verificar:
-
-- Leads
-
-- Pipeline
-
-- WhatsApp
-
-- Conversas
-
-- Agendamentos
-
-- Automações
-
-- Tarefas
-
-- Dashboard
-
-Nada existente pode ser quebrado.
-
-================================
-
-RESULTADO FINAL
-
-Deverá ser possível construir visualmente:
-
-AGENDAMENTO CRIADO
-
-        ↓
-
-CONFIRMAÇÃO
-
-        ↓
-
-AGUARDAR 24H ANTES
-
-        ↓
-
-LEMBRETE 24H
-
-        ↓
-
-AGUARDAR 1H ANTES
-
-        ↓
-
-LEMBRETE 1H
-
-        ↓
-
-AGUARDAR 10MIN ANTES
-
-        ↓
-
-LEMBRETE 10MIN
-
-        ↓
-
-AGENDAMENTO
-
-      /       \\
-
-COMPLETED    NO-SHOW
-
-   │             │
-
-   ▼             ▼
-
-PÓS-REUNIÃO   RECUPERAÇÃO`}
+Finalize esta etapa somente quando Overview e Lançamentos estiverem funcionais e conectados ao banco de dados.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
