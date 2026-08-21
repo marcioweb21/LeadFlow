@@ -34,219 +34,213 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 9 — DETALHE DA EXECUÇÃO
+        {`ETAPA 9 — CENTRAL DE ERROS DAS AUTOMAÇÕES
 
-Agora criar a tela/painel de detalhe de uma execution.
+Agora criar uma visão centralizada dos erros.
 
-Ao clicar em uma execução:
+Dentro da aba Automações adicionar:
 
-abrir um drawer/sidebar ou página de detalhes, utilizando o padrão visual já existente no CRM.
+"Erros"
 
 ================================
 
-CABEÇALHO
+OBJETIVO
 
-Mostrar:
+Permitir identificar rapidamente:
 
-Nome da automação
+- quais automações estão falhando;
 
-Status
+- quais leads foram afetados;
+
+- qual step falhou;
+
+- qual foi o erro;
+
+- se haverá retry.
+
+================================
+
+CARD
+
+"Falhas recentes"
+
+Mostrar quantidade nas últimas:
+
+24 horas.
+
+================================
+
+LISTA
+
+Colunas:
+
+Automação
 
 Lead
 
-Execution ID
+Step
 
-Data/hora
+Erro
 
-================================
+Tentativas
 
-TIMELINE
+Última tentativa
 
-Mostrar os steps em ordem.
+Próxima tentativa
 
-Exemplo:
-
-✓ Gatilho
-
-  16:20:01
-
-✓ WhatsApp
-
-  16:20:03
-
-✓ Aguardar
-
-  16:20:04
-
-⏳ Aguardar até amanhã
-
-  16:20:04
-
-○ WhatsApp
-
-  Pendente
+Status
 
 ================================
 
-CADA STEP
+EXEMPLO
 
-Ao clicar:
+Follow-up 2
 
-expandir detalhes.
+João Silva
 
-Mostrar:
+WhatsApp
 
-Nome
+Número inválido
+
+2/3
+
+16:42
+
+16:52
+
+Retry agendado
+
+================================
+
+TIPOS
+
+Classificar:
+
+WhatsApp
+
+Agendamento
+
+Condição
+
+Dados
+
+Sistema
+
+Integração
+
+================================
+
+SEVERIDADE
+
+Preparar:
+
+Baixa
+
+Média
+
+Alta
+
+Crítica
+
+================================
+
+FILTROS
+
+Automação
 
 Tipo
 
 Status
 
-Início
+Período
 
-Fim
-
-Duração
-
-Tentativas
-
-Resultado
+Severidade
 
 ================================
 
-WHATSAPP
+AÇÕES
+
+Abrir execução
+
+Ver lead
+
+Tentar novamente
+
+Ignorar
+
+================================
+
+RETRY MANUAL
+
+Ao clicar:
+
+"Tentar novamente"
+
+NÃO executar duas vezes se já existir uma tentativa pendente.
+
+Criar nova tentativa somente quando seguro.
+
+================================
+
+ERRO RESOLVIDO
+
+Permitir marcar:
+
+Resolvido
+
+Mas NÃO apagar o histórico original.
+
+================================
+
+CONTADOR
 
 Mostrar:
 
-Número utilizado
+"8 falhas"
 
-Tipo
+Ao resolver:
 
-Mensagem
+"7 falhas"
 
-Horário do envio
+Mas manter o registro histórico.
 
-Message ID
+================================
 
-Provider Message ID
+ALERTA
 
-Resultado
+Se houver aumento anormal de falhas:
+
+mostrar aviso no dashboard.
+
+Exemplo:
+
+"Falhas de WhatsApp aumentaram 240% nas últimas 24h."
+
+Não implementar inteligência estatística complexa agora.
+
+Preparar arquitetura para métricas futuras.
 
 ================================
 
 IMPORTANTE
 
-Não mostrar tokens ou credenciais da API.
+Erros precisam ser acionáveis.
 
-Nunca exibir:
+O usuário deve conseguir sair de:
 
-API keys
+"Tem erro"
 
-tokens
+para:
 
-segredos
+"Qual automação?"
 
-credenciais.
+"Qual lead?"
 
-================================
+"Qual step?"
 
-CONDIÇÃO
+"Qual causa?"
 
-Se o step for uma condição:
-
-mostrar:
-
-"Lead respondeu?"
-
-Resultado:
-
-SIM
-
-E destacar o caminho escolhido.
-
-Exemplo:
-
-SIM ✓
-
-NÃO ○
-
-================================
-
-DELAY
-
-Mostrar:
-
-Aguardando
-
-Início:
-
-20/08/2026 16:00
-
-Retomar:
-
-21/08/2026 16:00
-
-================================
-
-ERRO
-
-Se falhar:
-
-mostrar bloco destacado:
-
-"Falha nesta etapa"
-
-Erro:
-
-"WhatsApp retornou erro..."
-
-Código:
-
-...
-
-Tentativa:
-
-2 de 3
-
-Próxima tentativa:
-
-...
-
-================================
-
-CAMINHO
-
-Mostrar visualmente qual caminho foi percorrido.
-
-Exemplo:
-
-Trigger
-
-↓
-
-WhatsApp
-
-↓
-
-Condição
-
-↓
-
-SIM
-
-↓
-
-Agendamento
-
-↓
-
-Fim
-
-Os caminhos que não foram executados devem aparecer como:
-
-"Não executado"
-
-Isso é importante para entender condições e ramificações. Process maps são usados justamente para mostrar o caminho efetivamente percorrido e diferenciar caminhos não executados por condições. :contentReference[oaicite:2]{index=2}`}
+"O que posso fazer?"`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
