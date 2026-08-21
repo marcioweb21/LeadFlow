@@ -34,7 +34,7 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {'remova a opção de historico, e reunião\n\nremova o botão "ligar" e o botão "agenda"'} (on element 'body' at '/src/routes/index.tsx:1')
+        {'ao clicar em ver todas as atividade, deve mostrar toda a atividade'} (on element 'body' at '/src/routes/index.tsx:1')
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">

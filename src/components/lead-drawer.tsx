@@ -325,8 +325,8 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                 <TabsTrigger value="quiz">Respostas do Quiz</TabsTrigger>
                 <TabsTrigger value="atividades">Atividades</TabsTrigger>
                 <TabsTrigger value="marketing">Marketing</TabsTrigger>
-                {/* <TabsTrigger value="historico">Histórico</TabsTrigger>
-                <TabsTrigger value="reuniao">Reunião</TabsTrigger> */}
+                {/* <TabsTrigger value="historico">Histórico</TabsTrigger> */}
+                {/* <TabsTrigger value="reuniao">Reunião</TabsTrigger> */}
               </TabsList>
 
               <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-24">
@@ -492,14 +492,16 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                           </li>
                         ))}
                       </ol>
-                      <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground" onClick={() => toast.info("Timeline completa na aba Histórico")}>
-                        Ver todas atividades
-                      </Button>
+                      <TabsTrigger value="atividades" asChild>
+                        <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground">
+                          Ver todas atividades
+                        </Button>
+                      </TabsTrigger>
                     </div>
                   </div>
                 </TabsContent>
 
-                {/* ATIVIDADES */}
+                {/* HISTÓRICO INTEGRADO EM ATIVIDADES */}
                 <TabsContent value="atividades" className="mt-0 space-y-5">
                   <section>
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Observações</p>
@@ -526,25 +528,22 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                         </div>
                       ))}
                     </div>
+                    <div className="mt-8 space-y-4 border-l border-border pl-4">
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Linha do Tempo</p>
+                      {(data.activities ?? []).map((a) => (
+                        <div key={a.id} className="relative text-sm">
+                          <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-primary" />
+                          <p className="font-medium">{a.title}</p>
+                          {a.description && a.type === "note" && (
+                            <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-muted-foreground">{a.description}</p>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            {formatDateTime(a.created_at)} · {relativeTime(a.created_at)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                   </section>
-                </TabsContent>
-
-                {/* HISTÓRICO */}
-                <TabsContent value="historico" className="mt-0">
-                  <ol className="space-y-4 border-l border-border pl-4">
-                    {(data.activities ?? []).map((a) => (
-                      <li key={a.id} className="relative text-sm">
-                        <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-primary" />
-                        <p className="font-medium">{a.title}</p>
-                        {a.description && a.type === "note" && (
-                          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-muted-foreground">{a.description}</p>
-                        )}
-                        <p className="text-xs text-muted-foreground">
-                          {formatDateTime(a.created_at)} · {relativeTime(a.created_at)}
-                        </p>
-                      </li>
-                    ))}
-                  </ol>
                 </TabsContent>
 
                 {/* MARKETING */}
