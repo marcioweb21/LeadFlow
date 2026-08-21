@@ -325,8 +325,8 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                 <TabsTrigger value="quiz">Respostas do Quiz</TabsTrigger>
                 <TabsTrigger value="atividades">Atividades</TabsTrigger>
                 <TabsTrigger value="marketing">Marketing</TabsTrigger>
-                {/* <TabsTrigger value="historico">Histórico</TabsTrigger>
-                <TabsTrigger value="reuniao">Reunião</TabsTrigger> */}
+                <TabsTrigger value="historico">Histórico</TabsTrigger>
+                {/* <TabsTrigger value="reuniao">Reunião</TabsTrigger> */}
               </TabsList>
 
               <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-24">
@@ -492,9 +492,11 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                           </li>
                         ))}
                       </ol>
-                      <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground" onClick={() => toast.info("Timeline completa na aba Histórico")}>
-                        Ver todas atividades
-                      </Button>
+                      <TabsTrigger value="historico" asChild>
+                        <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground">
+                          Ver todas atividades
+                        </Button>
+                      </TabsTrigger>
                     </div>
                   </div>
                 </TabsContent>
