@@ -34,251 +34,195 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 10 — LEMBRETES RELATIVOS AO AGENDAMENTO
+        {`ETAPA 10 — CONTROLE DO AGENDAMENTO
 
-Agora criar suporte para WAITs relativos ao horário do agendamento.
+Agora implementar a lógica de respostas relacionadas ao agendamento.
 
-Essa é uma funcionalidade CRÍTICA.
+O objetivo é fazer o CRM entender:
 
-Não utilizar:
+CONFIRMOU
 
-"Aguardar 24 horas"
+REMARCOU
 
-a partir da entrada na automação.
+CANCELOU
 
-Utilizar:
-
-"Aguardar até 24 horas antes do agendamento."
+SEM RESPOSTA
 
 ================================
 
-NOVO TIPO DE WAIT
+CONDIÇÕES
 
-Adicionar:
+Adicionar campos específicos no node Condição:
 
-"Até antes do agendamento"
+appointment.status
 
-Opções:
+appointment.confirmed
 
-24 horas antes
+appointment.rescheduled
 
-12 horas antes
+appointment.canceled
 
-2 horas antes
+appointment.completed
 
-1 hora antes
-
-30 minutos antes
-
-15 minutos antes
-
-10 minutos antes
-
-5 minutos antes
-
-================================
-
-CONFIGURAÇÃO
-
-Exemplo:
-
-wait_type:
-
-before_appointment
-
-offset:
-
-24
-
-unit:
-
-hours
-
-anchor:
-
-appointment.start_at
-
-================================
-
-CÁLCULO
-
-Se:
-
-appointment_start_at = 25/08/2026 15:00
-
-e:
-
-offset = 24 horas
-
-resume_at deverá ser:
-
-24/08/2026 15:00
+appointment.no_show
 
 ================================
 
 EXEMPLO
 
-Automação:
+Condição:
 
-Lembrete 24h
+Status do agendamento
 
-Trigger:
+é igual a:
 
-appointment_created
+confirmed
 
-↓
+SIM:
 
-WAIT
+continuar para lembretes.
 
-24h antes
+NÃO:
 
-↓
-
-WHATSAPP
+continuar confirmação.
 
 ================================
 
-SE AGENDAMENTO FOR CRIADO COM MENOS DE 24H
+RESPOSTA DO WHATSAPP
+
+Preparar estrutura para que uma resposta do lead possa atualizar o agendamento quando a automação estiver configurada para isso.
 
 Exemplo:
 
-Reunião:
+Lead:
 
-amanhã às 10:00
+"SIM"
 
-Lead agenda:
+↓
 
-hoje às 18:00
+Sistema identifica intenção de confirmação.
 
-O wait de 24h já passou.
+↓
 
-O sistema deverá possuir configuração:
-
-"Se o horário já passou"
-
-Opções:
-
-Executar imediatamente
-
-Pular etapa
-
-Encerrar automação
+appointment.status = confirmed
 
 ================================
 
-SE REUNIÃO FOR REAGENDADA
+NÃO DEPENDER APENAS DE TEXTO
 
-Exemplo:
+Preparar arquitetura para suportar posteriormente:
 
-Reunião original:
+botões;
 
-terça 15:00
+quick replies;
 
-Reagendada para:
+palavras-chave;
 
-quarta 16:00
+resposta manual;
 
-Os lembretes devem ser recalculados com base no novo:
-
-appointment.start_at.
-
-Não continuar utilizando o horário antigo.
+atualização manual pelo SDR.
 
 ================================
 
-SE CANCELADA
+REMARCAR
 
 Se:
 
+lead solicita reagendamento
+
+↓
+
+appointment.status = reschedule_requested
+
+ou utilizar mecanismo existente equivalente.
+
+↓
+
+Notificar SDR
+
+OU
+
+enviar link de reagendamento.
+
+================================
+
+CANCELAR
+
+Se:
+
+lead cancelar
+
+↓
+
 appointment.status = canceled
 
-cancelar waits futuros relacionados àquele appointment.
+↓
+
+parar lembretes futuros.
 
 ================================
 
-HORÁRIO
+SEM RESPOSTA
 
-Respeitar:
+Se o lead não responder:
 
-timezone do appointment.
+não marcar como confirmado automaticamente.
+
+Manter:
+
+status = scheduled
+
+ou status equivalente.
+
+Isso permite que o SDR saiba:
+
+"Reunião ainda não confirmada."
 
 ================================
 
-FLUXO RECOMENDADO
+ALERTA SDR
 
-Confirmação:
+Criar ação futura:
 
-imediata
+"Notificar responsável"
 
-↓
+Exemplo:
 
-24h antes
-
-↓
-
-1h antes
-
-↓
-
-opcionalmente 10min antes
-
-↓
-
-reunião
-
-Essa estrutura segue uma lógica de lembretes escalonados, com confirmação imediata e lembretes próximos do horário, sem transformar a experiência em spam. :contentReference[oaicite:2]{index=2}
+"João não confirmou a reunião de amanhã às 14:00."
 
 ================================
 
 IMPORTANTE
 
-O sistema não deve criar quatro automações obrigatoriamente.
+Não alterar automaticamente o status de uma reunião com base em qualquer mensagem.
 
-O usuário pode construir um único fluxo:
+A interpretação deve ser explícita e segura.
 
-WAIT 24H
+Evitar que:
 
-↓
+"Não consigo hoje"
 
-WHATSAPP
+seja interpretado como:
 
-↓
-
-WAIT 1H
-
-↓
-
-WHATSAPP
-
-↓
-
-WAIT 10MIN
-
-↓
-
-WHATSAPP
-
-Mas também poderá criar automações independentes se quiser.
+"CONFIRMADO".
 
 ================================
 
-NÃO DUPLICAR
+REAGENDAMENTO
 
-Se existirem:
+Quando o horário mudar:
 
-Automação A:
+- cancelar waits antigos;
 
-Lembrete 24h
+- recalcular waits;
 
-Automação B:
+- manter histórico;
 
-Lembrete geral
+- continuar a automação vinculada ao mesmo appointment_id quando apropriado.
 
-O sistema não deve assumir que são duplicadas.
+Se o sistema de agendamento criar um novo appointment_id:
 
-Cada automação é independente.
-
-O administrador é responsável pela configuração.`}
+tratar como novo agendamento conforme a regra configurada.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
