@@ -247,8 +247,16 @@ export function AgendaView() {
     }
   };
 
+  const { data: todayActions, isLoading: isLoadingActions } = useQuery({
+    queryKey: ["today-actions"],
+    queryFn: () => listTodayActions(),
+    refetchInterval: 60000, // Atualiza a cada minuto
+  });
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <div className="flex flex-1 flex-col gap-6">
+
       {/* Header & Controls */}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="flex items-center gap-4">
