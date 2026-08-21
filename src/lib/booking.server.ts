@@ -206,7 +206,7 @@ function boundsFor(calendar: BookingCalendar, windowDays: number) {
 }
 
 /** Estado de cada dia de um mês (o lead vê o mês inteiro, com os dias bloqueados visíveis). */
-export async function getMonthAvailability(calendar: BookingCalendar, year: number, month: number) {
+export async function getMonthAvailability(calendar: BookingCalendar, year: number, month: number, excludeAppointmentId?: string) {
   const windowDays = await effectiveWindowDays(calendar);
   const bounds = boundsFor(calendar, windowDays);
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
