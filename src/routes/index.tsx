@@ -33,6 +33,7 @@ const FEATURES = [
 function Landing() {
   return (
     <div className="min-h-screen bg-background">
+      {'TESTE]' (on element 'body' at '/src/routes/index.tsx:1')}
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
         <img src="/leadflow-logo.png" alt="LeadFlow" className="h-8 w-auto object-contain" />
         <div className="ml-auto flex gap-2">
