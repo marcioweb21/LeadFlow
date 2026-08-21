@@ -29,6 +29,11 @@ export type PipelineLead = {
   owner_name?: string | null;
 };
 
+/** Remove emojis do início do texto — o card já usa ícone próprio. */
+function cleanAction(text: string | null | undefined) {
+  return (text ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+}
+
 export function PipelineCard({
   lead,
   stageKey,
