@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { X, Loader2, Check, Maximize2, MoreVertical, Phone, MessageCircle, Plus, Calendar, Ban, Edit2 } from "lucide-react";
+import { X, Loader2, Check, Maximize2, MoreVertical, Phone, MessageCircle, Plus, Calendar, Ban, Edit2, Mail, Instagram, Globe, Target, Link as LinkIcon, Tag, User, Hash, Share2 } from "lucide-react";
 import { workspaceQuery } from "@/components/app-shell";
 import { PriorityBadge, formatDateTime, relativeTime } from "@/components/ui-bits";
 import { addLeadNote, completeTask, getLead, listLossReasons, moveLeadStage, updateLead, createTask } from "@/lib/crm.functions";
@@ -50,11 +50,14 @@ function initials(name?: string | null) {
     .join("");
 }
 
-function Field({ label, value }: { label: string; value?: string | number | null | undefined }) {
+function Field({ label, value, icon: Icon }: { label: string; value?: string | number | null | undefined; icon?: any }) {
   return (
-    <div className="min-w-0">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="break-words text-sm">{value === 0 ? "0" : value || "Não informado"}</p>
+    <div className="flex items-start gap-3 min-w-0">
+      {Icon && <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />}
+      <div className="min-w-0 flex-1">
+        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">{label}</p>
+        <p className="mt-0.5 truncate text-[13px] text-foreground/80">{value === 0 ? "0" : value || "—"}</p>
+      </div>
     </div>
   );
 }
@@ -64,12 +67,14 @@ function EditableField({
   value,
   leadId,
   field,
+  icon: Icon,
   type = "text",
 }: {
   label: string;
   value: string | null | undefined;
   leadId: string;
-  field: "name" | "company" | "whatsapp" | "email" | "instagram";
+  field: "name" | "company" | "whatsapp" | "email" | "instagram" | "source" | "utm_campaign" | "utm_medium" | "utm_content" | "utm_source" | "utm_term";
+  icon?: any;
   type?: string;
 }) {
   const queryClient = useQueryClient();
@@ -89,16 +94,19 @@ function EditableField({
 
   if (editing) {
     return (
-      <div className="min-w-0 space-y-1">
-        <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
-        <div className="flex items-center gap-1.5">
-          <Input autoFocus type={type} className="h-8" value={draft} onChange={(e) => setDraft(e.target.value)} />
-          <Button size="sm" className="h-8" disabled={mutation.isPending} onClick={() => mutation.mutate()}>
-            OK
-          </Button>
-          <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditing(false)}>
-            <X className="h-3.5 w-3.5" />
-          </Button>
+      <div className="flex items-start gap-3 min-w-0">
+        {Icon && <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />}
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">{label}</p>
+          <div className="flex items-center gap-1.5">
+            <Input autoFocus type={type} className="h-7 text-xs" value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <Button size="sm" className="h-7 px-2 text-[10px]" disabled={mutation.isPending} onClick={() => mutation.mutate()}>
+              OK
+            </Button>
+            <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditing(false)}>
+              <X className="h-3 w-3" />
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -107,15 +115,25 @@ function EditableField({
   return (
     <button
       type="button"
-      className="min-w-0 text-left"
+      className="flex items-start gap-3 min-w-0 text-left hover:opacity-80 transition-opacity w-full group"
       onClick={() => {
         setDraft(value ?? "");
         setEditing(true);
       }}
       title="Editar"
     >
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="break-words text-sm hover:text-primary">{value || "Não informado"}</p>
+      {Icon && (
+        <Icon className={cn(
+          "mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60",
+          field === 'whatsapp' && value && "text-emerald-500"
+        )} />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">{label}</p>
+        <p className="mt-0.5 truncate text-[13px] text-foreground/80 group-hover:text-primary transition-colors">
+          {value || "—"}
+        </p>
+      </div>
     </button>
   );
 }
@@ -245,68 +263,58 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
         ) : (
           <>
             {/* Header Fixo */}
-            <div className="flex shrink-0 items-center justify-between border-b border-border p-4">
-              <div className="flex items-center gap-3 overflow-hidden">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                  {initials(lead.name)}
+            <div className="flex shrink-0 flex-col border-b border-border bg-card">
+              <div className="flex items-center justify-between p-4 pb-2">
+                <div className="flex items-center gap-3 overflow-hidden">
+                  <h2 className="truncate text-xl font-bold tracking-tight">{lead.name}</h2>
+                  <div className="flex items-center gap-2">
+                    {currentStage?.key === 'perdido' && (
+                      <span className="flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-600 uppercase">
+                        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                        Desqualificado
+                      </span>
+                    )}
+                    <span className="rounded-full bg-muted/50 px-2.5 py-0.5 text-[10px] font-bold text-muted-foreground uppercase">
+                      Score {lead.score ?? 0}
+                    </span>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h2 className="truncate font-semibold">{lead.name}</h2>
-                  <p className="truncate text-xs text-muted-foreground">{lead.company || "Sem empresa"}</p>
+                <div className="flex items-center gap-1">
+                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => toast.info("Edição completa em breve")}>
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => toast.info("Expandir — Em breve")}>
+                    <Maximize2 className="h-4 w-4" />
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="icon" variant="ghost" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={onClose}>Fechar</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onClose}>
+                    <X className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
-              <div className="flex items-center gap-1">
-                <Button size="icon" variant="ghost" onClick={() => toast.info("Expandir — Em breve")}>
-                  <Maximize2 className="h-4 w-4" />
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="icon" variant="ghost"><MoreVertical className="h-4 w-4" /></Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => toast.info("Edição completa em breve")}>
-                      <Edit2 className="mr-2 h-4 w-4" /> Editar lead
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="text-destructive" onClick={() => toast.info("Use o botão desqualificar no footer")}>
-                      <Ban className="mr-2 h-4 w-4" /> Desqualificar
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={onClose}>Fechar</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <Button size="icon" variant="ghost" onClick={onClose}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
 
-            {/* Sub-header (Etapa) */}
-            <div className="relative flex shrink-0 items-center justify-between border-b border-border bg-muted/20 px-4 py-2">
-              <button
-                type="button"
-                onClick={() => setStageOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
-              >
-                <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"] ?? "bg-slate-400")} />
-                {currentStage?.name ?? "Sem etapa"}
-                <span className="text-muted-foreground">▾</span>
-              </button>
-              {stageOpen && (
-                <div className="absolute left-4 top-10 z-10 w-48 rounded-md border border-border bg-popover p-1 shadow-md">
-                  {stages.map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => moveMutation.mutate({ stageId: s.id })}
-                      className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-muted"
-                    >
-                      <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[s.color ?? "slate"])} />
-                      {s.name}
-                    </button>
-                  ))}
+              <div className="flex items-center gap-4 px-4 pb-4 text-[11px] text-muted-foreground/70">
+                <div className="flex items-center gap-1.5">
+                  <Globe className="h-3.5 w-3.5" />
+                  <span>{lead.source || "Origem não identificada"}</span>
                 </div>
-              )}
-
-              <div className="text-[10px] font-medium uppercase tracking-tighter text-muted-foreground">
-                Score {lead.score ?? 0}
+                {lead.utm_campaign && (
+                  <div className="flex items-center gap-1.5">
+                    <Target className="h-3.5 w-3.5" />
+                    <span>{lead.utm_campaign}</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5" />
+                  <span>Criado em {formatDateTime(lead.created_at)}</span>
+                </div>
               </div>
             </div>
 
@@ -314,103 +322,181 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
             <Tabs defaultValue="resumo" className="flex min-h-0 flex-1 flex-col">
               <TabsList className="mx-4 mt-3 flex w-auto flex-wrap justify-start gap-1">
                 <TabsTrigger value="resumo">Resumo</TabsTrigger>
-                <TabsTrigger value="quiz">Quiz</TabsTrigger>
+                <TabsTrigger value="quiz">Respostas do Quiz</TabsTrigger>
                 <TabsTrigger value="atividades">Atividades</TabsTrigger>
-                <TabsTrigger value="timeline">Timeline</TabsTrigger>
                 <TabsTrigger value="marketing">Marketing</TabsTrigger>
+                <TabsTrigger value="historico">Histórico</TabsTrigger>
                 <TabsTrigger value="reuniao">Reunião</TabsTrigger>
               </TabsList>
 
               <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-24">
                 {/* RESUMO */}
                 <TabsContent value="resumo" className="mt-0 space-y-5">
-                  <section>
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Dados do lead</p>
-                    <div className="grid grid-cols-2 gap-3">
-                      <EditableField label="Nome" value={lead.name} leadId={lead.id} field="name" />
-                      <EditableField label="WhatsApp" value={lead.whatsapp} leadId={lead.id} field="whatsapp" />
-                      <EditableField label="E-mail" value={lead.email} leadId={lead.id} field="email" />
-                      <EditableField label="Empresa" value={lead.company} leadId={lead.id} field="company" />
-                      <EditableField label="Instagram" value={lead.instagram} leadId={lead.id} field="instagram" />
-                      <Field label="Origem" value={lead.source} />
-                      <Field label="Campanha" value={lead.utm_campaign} />
-                      <Field label="Criado em" value={formatDateTime(lead.created_at)} />
-                      <Field label="Responsável" value={data.owner?.full_name ?? data.owner?.email} />
-                      <div>
-                        <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Valor</p>
-                        <DealValueField leadId={lead.id} value={lead.deal_value} />
-                      </div>
+                  <div className="grid grid-cols-[200px_1fr] gap-8">
+                    {/* Coluna Esquerda: Contato/UTMs */}
+                    <div className="space-y-6 border-r border-border pr-6">
+                      <section className="space-y-4">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Contato</p>
+                        <div className="space-y-3">
+                          <EditableField label="Nome" value={lead.name} leadId={lead.id} field="name" icon={User} />
+                          <EditableField label="WhatsApp" value={lead.whatsapp} leadId={lead.id} field="whatsapp" icon={MessageCircle} />
+                          <EditableField label="E-mail" value={lead.email} leadId={lead.id} field="email" icon={Mail} />
+                          <EditableField label="Empresa" value={lead.company} leadId={lead.id} field="company" icon={Globe} />
+                          <EditableField label="Instagram" value={lead.instagram} leadId={lead.id} field="instagram" icon={Instagram} />
+                        </div>
+                      </section>
+
+                      <section className="space-y-4">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Marketing</p>
+                        <div className="space-y-2">
+                          <EditableField label="Origem" value={lead.source} leadId={lead.id} field="source" icon={Globe} />
+                          <EditableField label="Campanha" value={lead.utm_campaign} leadId={lead.id} field="utm_campaign" icon={Target} />
+                          <EditableField label="Mídia" value={lead.utm_medium} leadId={lead.id} field="utm_medium" icon={Share2} />
+                          <EditableField label="Conteúdo" value={lead.utm_content} leadId={lead.id} field="utm_content" icon={Hash} />
+                        </div>
+                      </section>
                     </div>
-                  </section>
 
-                  <section className="card-soft p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Próxima ação</p>
-                    <p className="mt-1 text-sm">{lead.next_action ?? "Nenhuma ação pendente"}</p>
-                    {lead.next_action_at && (
-                      <div className="mt-2 flex items-center gap-3">
-                        <PriorityBadge dueAt={lead.next_action_at} />
-                        <span className="text-xs text-muted-foreground">{formatDateTime(lead.next_action_at)}</span>
-                      </div>
-                    )}
-                  </section>
-
-                  {appointment && (
-                    <section className="card-soft p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Reunião</p>
-                      <p className="mt-1 text-sm">{formatDateTime(appointment.starts_at)}</p>
-                      <p className="text-xs text-muted-foreground capitalize">
-                        {appointment.status} · {Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} min
-                      </p>
-                    </section>
-                  )}
-
-                  <section>
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tarefas abertas</p>
-                    {openTasks.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Nenhuma tarefa pendente.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {openTasks.map((t) => (
-                          <div key={t.id} className="flex items-center gap-3 rounded-lg border border-border p-3 text-sm">
-                            <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                            <PriorityBadge dueAt={t.due_at} />
-                            <Button size="sm" variant="outline" disabled={doneMutation.isPending} onClick={() => doneMutation.mutate(t.id)}>
-                              <Check className="mr-1 h-3.5 w-3.5" /> Concluir
-                            </Button>
+                    {/* Coluna Direita: Cards Comerciais */}
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="card-soft p-4">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Responsável</p>
+                          <div className="mt-3 flex items-center gap-2">
+                            <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
+                              {initials(data.owner?.full_name ?? data.owner?.email)}
+                            </div>
+                            <p className="text-sm font-medium">{data.owner?.full_name ?? data.owner?.email ?? "Não atribuído"}</p>
                           </div>
-                        ))}
+                        </div>
+                        <div className="card-soft p-4">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Valor do Cliente</p>
+                          <div className="mt-3">
+                            <DealValueField leadId={lead.id} value={lead.deal_value} />
+                          </div>
+                        </div>
                       </div>
-                    )}
-                  </section>
+
+                      <div className="card-soft p-4 relative">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Etapa do Funil</p>
+                        <div className="mt-3">
+                          <button
+                            type="button"
+                            onClick={() => setStageOpen((v) => !v)}
+                            className="flex w-full items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm hover:bg-muted"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className={cn("h-2 w-2 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"])} />
+                              {currentStage?.name ?? "Sem etapa"}
+                            </div>
+                            <span className="text-muted-foreground">▾</span>
+                          </button>
+                        </div>
+                        {stageOpen && (
+                          <div className="absolute left-4 right-4 top-full z-10 mt-1 rounded-md border border-border bg-popover p-1 shadow-lg">
+                            {stages.map((s) => (
+                              <button
+                                key={s.id}
+                                onClick={() => moveMutation.mutate({ stageId: s.id })}
+                                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-muted text-left"
+                              >
+                                <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[s.color ?? "slate"])} />
+                                {s.name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {appointment && (
+                        <div className="card-soft p-4 border-l-4 border-l-primary">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Reunião agendada</p>
+                          <p className="mt-2 text-sm font-semibold">{formatDateTime(appointment.starts_at)}</p>
+                          <p className="text-xs text-muted-foreground">{appointment.status} · {Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} min</p>
+                          <Button variant="link" size="sm" className="h-auto p-0 mt-2 text-xs" onClick={() => navigate({ to: '/agenda' })}>Ver no calendário</Button>
+                        </div>
+                      )}
+
+                      {lead.next_action && (
+                        <div className="card-soft p-4">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Próxima Ação</p>
+                          <div className="mt-2 flex items-center justify-between">
+                            <p className="text-sm">{lead.next_action}</p>
+                            {lead.next_action_at && <PriorityBadge dueAt={lead.next_action_at} />}
+                          </div>
+                          {lead.next_action_at && <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(lead.next_action_at)}</p>}
+                        </div>
+                      )}
+
+                      {openTasks.length > 0 && (
+                        <div className="card-soft p-4">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Tarefas Pendentes</p>
+                          <div className="mt-3 space-y-2">
+                            {openTasks.slice(0, 2).map((t) => (
+                              <div key={t.id} className="flex items-center justify-between text-xs">
+                                <span className="truncate flex-1 pr-2">{t.title}</span>
+                                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => doneMutation.mutate(t.id)}>
+                                  <Check className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </TabsContent>
 
                 {/* QUIZ */}
-                <TabsContent value="quiz" className="mt-0 space-y-5">
-                  {(data.detailedSubmissions ?? []).length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Este lead não respondeu nenhum formulário.</p>
-                  ) : (
-                    data.detailedSubmissions.map((s) => (
-                      <section key={s.id} className="space-y-3">
-                        <div className="card-soft p-4">
-                          <p className="text-sm font-semibold">{s.quizName}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">Concluído em {formatDateTime(s.created_at)}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Score {s.score}{s.maxScore ? ` / ${s.maxScore}` : ""} · {s.classification ?? "—"}
-                          </p>
-                        </div>
-                        <div className="space-y-2">
-                          {s.items.map((item, i) => (
-                            <div key={i} className="rounded-lg border border-border p-3">
-                              <p className="text-xs font-medium text-muted-foreground">{item.question}</p>
-                              <p className={cn("mt-1 whitespace-pre-wrap break-words text-sm", !item.answer && "text-muted-foreground")}>
-                                {item.answer || "Não respondida"}
-                              </p>
+                <TabsContent value="quiz" className="mt-0">
+                  <div className="grid grid-cols-[1fr_220px] gap-6">
+                    <div className="space-y-4">
+                      {(data.detailedSubmissions ?? []).length === 0 ? (
+                        <p className="text-sm text-muted-foreground italic">Este lead não respondeu nenhum formulário.</p>
+                      ) : (
+                        data.detailedSubmissions.map((s) => (
+                          <div key={s.id} className="space-y-4">
+                            <div className="border-b border-border pb-2">
+                              <p className="text-sm font-bold text-primary">{s.quizName}</p>
+                              <div className="mt-1 flex items-center gap-3 text-[10px] text-muted-foreground uppercase font-semibold">
+                                <span>{formatDateTime(s.created_at)}</span>
+                                <span>Score {s.score}{s.maxScore ? `/${s.maxScore}` : ""}</span>
+                                {s.classification && <span className="text-primary">{s.classification}</span>}
+                              </div>
                             </div>
-                          ))}
-                        </div>
-                      </section>
-                    ))
-                  )}
+                            <div className="space-y-4">
+                              {s.items.map((item, i) => (
+                                <div key={i} className="space-y-1">
+                                  <p className="text-[11px] font-medium text-muted-foreground/80">{item.question}</p>
+                                  <p className={cn("text-sm font-medium leading-relaxed", !item.answer && "text-muted-foreground italic text-xs")}>
+                                    {item.answer || "Não respondida"}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="border-l border-border pl-6 space-y-4">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Atividades Recentes</p>
+                      <ol className="space-y-4">
+                        {(data.activities ?? []).slice(0, 8).map((a) => (
+                          <li key={a.id} className="relative pl-4 text-xs">
+                            <span className="absolute left-0 top-1.5 h-1.5 w-1.5 rounded-full bg-primary/40" />
+                            <p className="font-semibold text-foreground/80 leading-snug">{a.title}</p>
+                            <p className="mt-0.5 text-[10px] text-muted-foreground/60">
+                              {formatDateTime(a.created_at)}
+                            </p>
+                          </li>
+                        ))}
+                      </ol>
+                      <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground" onClick={() => toast.info("Timeline completa na aba Histórico")}>
+                        Ver todas atividades
+                      </Button>
+                    </div>
+                  </div>
                 </TabsContent>
 
                 {/* ATIVIDADES */}
@@ -443,8 +529,8 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                   </section>
                 </TabsContent>
 
-                {/* TIMELINE */}
-                <TabsContent value="timeline" className="mt-0">
+                {/* HISTÓRICO */}
+                <TabsContent value="historico" className="mt-0">
                   <ol className="space-y-4 border-l border-border pl-4">
                     {(data.activities ?? []).map((a) => (
                       <li key={a.id} className="relative text-sm">
