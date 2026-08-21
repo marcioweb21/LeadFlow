@@ -374,6 +374,16 @@ function MeetingDrawer({
     return list.find((a: any) => a.id === appointmentId);
   }, [appointments, appointmentId]);
 
+  const rescheduleMutation = useMutation({
+    mutationFn: (startsAt: string) =>
+      reschedule({ data: { appointmentId: appointmentId!, startsAt } }),
+    onSuccess: () => {
+      toast.success("Reunião remarcada");
+      queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const statusMutation = useMutation({
     mutationFn: (status: "confirmed" | "completed" | "no_show" | "cancelled" | "scheduled") =>
       setStatus({ data: { appointmentId: appointmentId!, status } }),
@@ -427,6 +437,31 @@ function MeetingDrawer({
                 Confirmar
               </Button>
               <WhatsappButton leadId={lead?.id} className="w-full justify-start" />
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    className="justify-start gap-2 h-9 text-xs"
+                    disabled={rescheduleMutation.isPending}
+                  >
+                    <CalendarIcon className="h-4 w-4 text-amber-500" />
+                    Reagendar
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    onSelect={(date) => {
+                      if (date) {
+                        const newDate = new Date(start);
+                        newDate.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+                        rescheduleMutation.mutate(newDate.toISOString());
+                      }
+                    }}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
               <Button 
                 variant="outline" 
                 className="justify-start gap-2 h-9 text-xs"
