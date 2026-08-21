@@ -228,7 +228,7 @@ export async function getMonthAvailability(calendar: BookingCalendar, year: numb
 }
 
 /** Horários de um dia específico (inclui os indisponíveis para exibição bloqueada). */
-export async function getDaySlots(calendar: BookingCalendar, date: string): Promise<{ status: DayStatus; slots: SlotInfo[] }> {
+export async function getDaySlots(calendar: BookingCalendar, date: string, excludeAppointmentId?: string): Promise<{ status: DayStatus; slots: SlotInfo[] }> {
   const [y, m, d] = date.split("-").map(Number);
   const windowDays = await effectiveWindowDays(calendar);
   const bounds = boundsFor(calendar, windowDays);
