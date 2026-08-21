@@ -306,3 +306,71 @@ export const updateMeetingAssignee = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
+export const getAgendaStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: profile } = await supabase.from("profiles").select("organization_id").eq("id", userId).single();
+    if (!profile?.organization_id) throw new Error("Organização não encontrada");
+
+    const today = new Date();
+    const startOfToday = new Date(today.setHours(0, 0, 0, 0)).toISOString();
+    const endOfToday = new Date(today.setHours(23, 59, 59, 999)).toISOString();
+
+    const { data: appointments } = await supabase
+      .from("appointments")
+      .select("id, status, starts_at")
+      .eq("organization_id", profile.organization_id)
+      .gte("starts_at", startOfToday)
+      .lte("starts_at", endOfToday);
+
+    const stats = {
+      total: (appointments || []).length,
+      confirmed: (appointments || []).filter((a: any) => a.status === "confirmed").length,
+      pending: (appointments || []).filter((a: any) => a.status === "scheduled").length,
+      noShow: (appointments || []).filter((a: any) => a.status === "no_show").length,
+      nextMeeting: (appointments || [])
+        .filter((a: any) => new Date(a.starts_at) > new Date() && a.status === "scheduled")
+        .sort((a: any, b: any) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0]?.starts_at || null,
+    };
+
+    return stats;
+  });
+
+export const getUpcomingMeetingsSummary = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: profile } = await supabase.from("profiles").select("organization_id").eq("id", userId).single();
+    if (!profile?.organization_id) throw new Error("Organização não encontrada");
+
+    const days = 5;
+    const today = new Date();
+    const results = [];
+
+    for (let i = 0; i < days; i++) {
+      const currentDay = addDays(today, i);
+      const start = new Date(currentDay.setHours(0, 0, 0, 0)).toISOString();
+      const end = new Date(currentDay.setHours(23, 59, 59, 999)).toISOString();
+
+      const { count } = await supabase
+        .from("appointments")
+        .select("*", { count: "exact", head: true })
+        .eq("organization_id", profile.organization_id)
+        .gte("starts_at", start)
+        .lte("starts_at", end);
+
+      results.push({
+        date: start,
+        label: i === 0 ? "Hoje" : i === 1 ? "Amanhã" : format(currentDay, "EEEE", { locale: ptBR }),
+        count: count || 0,
+      });
+    }
+
+    return results;
+  });
+
+import { addDays, format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
