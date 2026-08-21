@@ -34,123 +34,108 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`Agora implemente os gatilhos relacionados aos AGENDAMENTOS/REUNIÕES.
+        {`Agora implemente o gatilho MANUAL.
 
-Utilize a estrutura de agendamentos que já existe no CRM.
+Trigger:
 
-NÃO crie um segundo sistema de agendamento.
-
-Os gatilhos disponíveis deverão ser:
-
-Reunião agendada
-
-trigger_type:
-
-appointment_created
+manual
 
 Descrição:
 
-"Inicia quando uma reunião é agendada."
+"Permite adicionar um ou mais leads manualmente à automação."
 
-Reunião confirmada
+Esse gatilho será importante para automações específicas que não dependem de um evento automático.
 
-trigger_type:
+Exemplo:
 
-appointment_confirmed
+Usuário seleciona 50 leads.
 
-Descrição:
+Ação:
 
-"Inicia quando uma reunião é confirmada."
+"Adicionar à automação"
 
-Reunião cancelada
+Seleciona:
 
-trigger_type:
+"Follow-up de recuperação"
 
-appointment_canceled
+Resultado:
 
-Descrição:
-
-"Inicia quando uma reunião é cancelada."
-
-Reunião realizada
-
-trigger_type:
-
-appointment_completed
-
-Descrição:
-
-"Inicia quando uma reunião é marcada como realizada."
-
-No-show
-
-trigger_type:
-
-appointment_no_show
-
-Descrição:
-
-"Inicia quando o lead não comparece à reunião."
+Os leads ficam preparados para entrar nessa automação.
 
 IMPORTANTE:
 
-Os gatilhos devem estar relacionados ao lead correto.
+Nesta etapa ainda não precisamos executar a automação.
+
+Precisamos apenas preparar o mecanismo de entrada.
+
+Também adicionar uma configuração:
+
+"Permitir entrada manual"
+
+Ativado por padrão quando o trigger for manual.
+
+Preparar a arquitetura para posteriormente permitir ações como:
+
+adicionar um lead;
+
+adicionar vários leads;
+
+adicionar leads selecionados;
+
+adicionar todos os leads filtrados.
+
+Entrada controlada
+
+Também prepare a configuração:
+
+"Permitir que o mesmo lead entre novamente nesta automação"
+
+Opções:
+
+Não permitir
+
+Permitir após conclusão
+
+Permitir sempre
+
+Por padrão:
+
+"Não permitir"
+
+Isso será importante para impedir loops.
 
 Exemplo:
 
-Lead João
-↓
-Reunião João
-↓
-appointment_created
-↓
-Automação João
+Lead entra na automação.
 
-Não iniciar uma automação de outro lead.
+Automação termina.
 
-Também preparar acesso futuro a:
+O mesmo evento acontece novamente.
 
-data da reunião;
+O sistema NÃO deve criar automaticamente outra execução sem que a regra permita.
 
-horário;
+Também preparar:
 
-responsável;
-
-link da reunião;
-
-status;
-
-duração.
-
-Essas informações serão utilizadas posteriormente pelas automações de confirmação e lembrete.
+"Limite de entradas por lead"
 
 Exemplo:
 
-Automação:
+1
+2
+3
+Ilimitado
 
-"Confirmação de reunião"
+Não é necessário implementar toda a lógica agora, apenas armazenar a configuração.
 
-Gatilho:
+IMPORTANTE:
 
-appointment_created
+Não executar mensagens.
 
-Depois:
+Não criar enrollment automaticamente ainda.
 
-Enviar WhatsApp
+Não iniciar o motor.
 
-Essa parte de envio será implementada posteriormente.
-
-IMPORTANTE
-
-Não executar nenhum envio nesta etapa.
-
-Não criar lembretes ainda.
-
-Não criar delays reais.
-
-Apenas implementar a configuração do gatilho.
-
-Ao finalizar, validar que os eventos de agendamento existentes no CRM podem ser utilizados sem duplicar o sistema de agendamento.` + " (on element 'body' at '/src/routes/index.tsx:1') (on element \"body\" at \"src/routes/index.tsx:1\")"}
+Ao finalizar, validar a persistência das configurações.` + " (on element 'body' at '/src/routes/index.tsx:1') (on element \"body\" at \"src/routes/index.tsx:1\")"}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
