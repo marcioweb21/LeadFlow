@@ -685,6 +685,53 @@ export type Database = {
           },
         ]
       }
+      automation_steps: {
+        Row: {
+          automation_id: string
+          configuration: Json | null
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          position: number
+          step_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          automation_id: string
+          configuration?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          position: number
+          step_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          automation_id?: string
+          configuration?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          position?: number
+          step_type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_steps_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "automation_flows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       automation_triggers: {
         Row: {
           config: Json
