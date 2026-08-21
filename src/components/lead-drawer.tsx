@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { X, Loader2, Check } from "lucide-react";
+import { X, Loader2, Check, Maximize2, MoreVertical, Phone, MessageCircle, Plus, Calendar, Ban, Edit2 } from "lucide-react";
 import { workspaceQuery } from "@/components/app-shell";
 import { PriorityBadge, formatDateTime, relativeTime } from "@/components/ui-bits";
-import { addLeadNote, completeTask, getLead, listLossReasons, moveLeadStage, updateLead } from "@/lib/crm.functions";
+import { addLeadNote, completeTask, getLead, listLossReasons, moveLeadStage, updateLead, createTask } from "@/lib/crm.functions";
 import { rescheduleMeeting, setAppointmentStatus } from "@/lib/scheduling.functions";
 import { WhatsappButton } from "@/components/whatsapp-button";
 import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
@@ -15,6 +15,20 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
 import { STAGE_DOT } from "@/lib/pipeline-config";
 import { cn } from "@/lib/utils";
 
