@@ -107,8 +107,9 @@ function computeDay(
   y: number,
   m: number,
   d: number,
-  ctx: { availability: { weekday: number; start_time: string; end_time: string }[]; blocks: Interval[]; busy: Interval[] },
+  ctx: { availability: { weekday: number; start_time: string; end_time: string }[]; blocks: Interval[]; busy: (Interval & { id?: string })[] },
   bounds: { todayKey: string; lastAllowedKey: string; earliest: number },
+  excludeAppointmentId?: string,
 ): DayComputation {
   const key = dateKey(y, m, d);
   if (key < bounds.todayKey) return { status: "PAST", slots: [] };
