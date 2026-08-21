@@ -34,156 +34,143 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`Agora implemente a interface visual para configuração do GATILHO dentro da criação/edição da automação.
+        {`ETAPA 5 — CONSTRUTOR VISUAL DE FLUXOS
 
-Na estrutura criada na Etapa 3, a seção:
+Agora vamos implementar o CONSTRUTOR VISUAL DE FLUXOS das automações.
 
-"Gatilho"
+A estrutura de dados das automações, etapas e gatilhos já foi criada nas etapas anteriores.
 
-deverá ficar funcional.
-
-Estrutura:
-
-Passo 1
-
-Pergunta:
-
-"Quando esta automação deve começar?"
-
-Mostrar cards/opções:
-
-Lead
-
-Lead criado
-
-Lead atualizado
-
-Pipeline
-
-Lead entrou em etapa
-
-Lead mudou de etapa
-
-WhatsApp
-
-Mensagem recebida
-
-Lead respondeu
-
-Lead sem resposta
-
-Agendamento
-
-Reunião agendada
-
-Reunião confirmada
-
-Reunião cancelada
-
-Reunião realizada
-
-No-show
-
-Tags
-
-Tag adicionada
-
-Tag removida
-
-Manual
-
-Adicionar manualmente
-
-Cada opção deverá possuir:
-
-ícone;
-
-nome;
-
-descrição curta;
-
-seleção visual.
-
-Ao selecionar um gatilho, mostrar abaixo somente as configurações relevantes.
-
-EXEMPLO:
-
-Usuário seleciona:
-
-"Lead entrou em etapa"
-
-Mostrar:
-
-Pipeline:
-[Selecionar pipeline]
-
-Etapa:
-[Selecionar etapa]
-
-Se selecionar:
-
-"Tag adicionada"
-
-Mostrar:
-
-Tag:
-[Selecionar tag]
-
-Se selecionar:
-
-"Lead sem resposta"
-
-Mostrar:
-
-Tempo:
-
-[1] [dia]
-
-Se selecionar:
-
-"Reunião agendada"
-
-Mostrar:
-
-"Este gatilho será iniciado quando um novo agendamento for criado para o lead."
-
-Não mostrar configurações irrelevantes.
-
-Resumo
-
-Depois da configuração, mostrar:
-
-"Gatilho configurado"
-
-"Quando o lead entrar em Follow-up 1"
-
-ou:
-
-"Quando uma reunião for agendada"
-
-ou:
-
-"Quando o lead ficar 1 dia sem responder"
-
-Validação
-
-Não permitir salvar uma automação configurada como ativa sem um gatilho válido.
-
-Para RASCUNHO, permitir salvar sem gatilho.
-
-Ao tentar ativar uma automação sem gatilho:
-
-"Configure um gatilho antes de ativar esta automação."
+Agora precisamos permitir que o usuário monte visualmente uma automação.
 
 IMPORTANTE:
 
-Não iniciar a execução ao configurar o gatilho.
+NÃO recrie o CRM.
 
-Não enviar WhatsApp.
+NÃO altere o sistema de pipelines.
 
-Não criar enrollment.
+NÃO altere o sistema atual de WhatsApp.
 
-Apenas salvar a configuração.` + " (on element 'body' at '/src/routes/index.tsx:1') (on element \"body\" at \"src/routes/index.tsx:1\")"}
+NÃO altere o sistema de agendamentos.
+
+NÃO implemente ainda o motor de execução.
+
+NÃO envie mensagens reais.
+
+NÃO execute delays reais.
+
+NÃO crie workers ou cron nesta etapa.
+
+O objetivo é construir o EDITOR VISUAL.
+
+A experiência deve ser semelhante a um workflow builder moderno.
+
+A tela deverá possuir três áreas principais:
+
+1. BARRA SUPERIOR
+
+2. CANVAS CENTRAL
+
+3. PAINEL LATERAL DE CONFIGURAÇÃO
+
+ESTRUTURA:
+
+BARRA SUPERIOR:
+
+← Voltar
+
+Nome da automação
+
+Status:
+
+Rascunho / Ativa / Pausada
+
+Botões:
+
+"Testar"
+
+"Salvar"
+
+"Ativar"
+
+O botão "Testar" nesta etapa pode apenas validar o fluxo. Não executar mensagens reais.
+
+CANVAS:
+
+Área grande central onde o fluxo será representado.
+
+PAINEL LATERAL:
+
+Quando nenhuma etapa estiver selecionada:
+
+mostrar:
+
+"Selecione uma etapa para configurar"
+
+Quando uma etapa for selecionada:
+
+mostrar suas configurações.
+
+O canvas deverá possuir:
+
+- zoom;
+
+- pan;
+
+- rolagem independente;
+
+- conexões visuais;
+
+- nós/cards;
+
+- indicação clara do fluxo.
+
+A página inteira não deve rolar de maneira inadequada enquanto o usuário estiver trabalhando no canvas.
+
+O canvas deverá ocupar o espaço disponível da área principal.
+
+A barra superior deve permanecer fixa.
+
+O painel lateral deve possuir rolagem própria.
+
+A arquitetura visual deve ser preparada para suportar fluxos grandes.
+
+Exemplo:
+
+Gatilho
+
+↓
+
+Aguardar 5 minutos
+
+↓
+
+WhatsApp
+
+↓
+
+Aguardar 1 dia
+
+↓
+
+Condição
+
+↙        ↘
+
+SIM       NÃO
+
+↓          ↓
+
+WhatsApp   Encerrar
+
+IMPORTANTE:
+
+Nesta primeira implementação, o editor deve consumir as automation_steps existentes.
+
+Não criar uma segunda estrutura paralela de etapas somente para o frontend.
+
+O banco deve continuar sendo a fonte de verdade.
+
+Ao finalizar este bloco, a tela do editor deverá existir e conseguir carregar uma automação existente.` + " (on element 'body' at '/src/routes/index.tsx:1') (on element \"body\" at \"src/routes/index.tsx:1\")"}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
