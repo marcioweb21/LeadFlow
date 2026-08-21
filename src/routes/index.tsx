@@ -34,221 +34,145 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        'IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 6
+        'Quero alterar a estrutura de rolagem do sistema para separar completamente o Sidebar da área principal de conteúdo.
 
-Integração final, segurança e validação
+Objetivo
 
-Esta é a etapa final da implementação da Agenda Comercial.
+Quero que o Sidebar e a tela principal tenham rolagens independentes.
 
-Não adicionar novas funcionalidades desnecessárias. Revisar e integrar tudo que foi implementado nas etapas anteriores.
+O Sidebar deve ter sua própria rolagem vertical.
 
-1. REGRA DE OURO
+A área de conteúdo ao lado deve ter sua própria rolagem vertical.
 
-A Agenda deve funcionar como uma:
+O body/janela principal não deve criar uma terceira rolagem.
 
-CENTRAL DE COMANDO DO SDR
+O Sidebar deve permanecer fixo na lateral enquanto o usuário navega pelo conteúdo.
 
-O SDR não deve precisar:
+A área principal deve continuar ocupando todo o espaço disponível ao lado do Sidebar.
 
-ir no funil
-→ procurar lead
-→ abrir lead
-→ procurar reunião
-→ descobrir horário
-→ voltar
-→ procurar outro lead
+Comportamento esperado
 
-O fluxo deve ser:
+Estrutura:
 
-Agenda → reunião → lead → ação.
+┌──────────────────┬────────────────────────────────────────────┐
+│                  │                                            │
+│     SIDEBAR      │             ÁREA PRINCIPAL                │
+│                  │                                            │
+│   ↕ rolagem      │             ↕ rolagem                     │
+│   independente   │             independente                  │
+│                  │                                            │
+│                  │                                            │
+└──────────────────┴────────────────────────────────────────────┘
 
-Tudo deve estar conectado.
 
-2. FLUXO PRINCIPAL
 
-Validar:
+Quando eu rolar o mouse sobre o Sidebar:
 
-Dashboard
-↓
-Agenda de hoje
-↓
-Ver agenda
-↓
-Agenda semanal
-↓
-Selecionar reunião
-↓
-Drawer da reunião
-↓
-Confirmar / entrar em contato / reagendar / abrir lead
-↓
-Drawer completo do lead
-↓
-Operar lead
-↓
-Voltar para Agenda mantendo o contexto
+Apenas o Sidebar deve rolar.
 
-3. ISOLAMENTO DE WORKSPACE
+A área principal não deve se mover.
 
-Garantir que:
+Quando eu rolar o mouse sobre a área principal:
 
-usuários só visualizem dados do próprio workspace
+Apenas a área principal deve rolar.
 
-reuniões sejam isoladas por workspace
+O Sidebar não deve se mover.
 
-leads sejam isolados por workspace
+Requisitos técnicos
 
-tarefas sejam isoladas por workspace
+Ajuste a arquitetura de layout para utilizar uma estrutura semelhante a:
 
-calendários sejam isolados por workspace
+.app {
+  height: 100vh;
+  overflow: hidden;
+}
 
-responsáveis sejam isolados por workspace
+.sidebar {
+  height: 100vh;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
 
-Nunca permitir vazamento de dados entre workspaces.
+.main-content {
+  height: 100vh;
+  overflow-y: auto;
+  flex: 1;
+}
 
-4. NÃO QUEBRAR FUNCIONALIDADES
 
-Não modificar o funcionamento atual de:
 
-CRM
+Se o projeto utilizar Tailwind, aplicar o equivalente com classes como:
 
-Leads
+h-screen
+overflow-hidden
+overflow-y-auto
+flex
+flex-1
+shrink-0
 
-Funis
 
-Formulários
 
-Quiz
+Importante
 
-Respostas
+Não quero simplesmente aplicar position: fixed no Sidebar sem corrigir a estrutura de scroll.
 
-Pixel
+A hierarquia de layout deve garantir que:
 
-Conversion API
+O container principal ocupe exatamente 100vh.
 
-Automações
+O body não tenha rolagem vertical desnecessária.
 
-WhatsApp
+O Sidebar tenha overflow-y-auto.
 
-Workspaces
+A área principal tenha overflow-y-auto.
 
-Usuários
+Os dois containers tenham altura independente.
 
-Permissões
+O conteúdo da área principal não altere a altura do Sidebar.
 
-A Agenda deve ser integrada à arquitetura existente.
+O Sidebar não acompanhe a rolagem da área principal.
 
-5. DADOS
+Não sejam criadas barras de rolagem duplicadas ou triplas.
 
-Não criar:
+O comportamento atual de navegação, responsividade e componentes existentes seja preservado.
 
-leads fictícios
+Responsividade
 
-reuniões fictícias
+No desktop, manter:
 
-tarefas fictícias
+Sidebar | Área Principal
 
-calendários paralelos
 
-registros duplicados
 
-Utilizar somente os dados reais existentes.
+No mobile, preservar o comportamento atual do sistema, incluindo menu mobile/drawer caso já exista.
 
-6. SINCRONIZAÇÃO
+Não remover funcionalidades existentes.
 
-Toda alteração de reunião deve refletir imediatamente nos componentes relacionados.
+Header da área principal
 
-Testar:
+Se existir um header/topbar dentro da área principal, ele deve continuar funcionando corretamente e não deve fazer com que o Sidebar seja afetado pela rolagem da página principal.
 
-Agendamento
+Critério de aceitação
 
-Criar reunião → aparece na Agenda.
+Considere a implementação correta somente se:
 
-Reagendamento
+Consigo rolar o Sidebar sem mover a área principal.
 
-Alterar horário → horário antigo libera imediatamente e novo horário fica ocupado.
+Consigo rolar a área principal sem mover o Sidebar.
 
-Responsável
+Não existe uma terceira barra de rolagem no body.
 
-Alterar responsável → atualizar reunião, lead, tarefas e calendário conforme configuração.
+O Sidebar ocupa toda a altura disponível da tela.
 
-Confirmação
+A área principal ocupa todo o espaço restante.
 
-Confirmar reunião → atualizar status e timeline.
+Não há overflow horizontal inesperado.
 
-No-show
+A solução funciona nas páginas existentes do sistema.
 
-Marcar no-show → atualizar reunião, lead, timeline e próxima ação.
+Nenhuma funcionalidade, rota, componente ou lógica existente deve ser removida ou quebrada.
 
-Realizada
-
-Marcar realizada → registrar resultado e atualizar indicadores.
-
-Cancelamento
-
-Cancelar → retirar da disponibilidade e atualizar dados relacionados.
-
-7. PERFORMANCE
-
-A Agenda deve priorizar:
-
-carregamento rápido
-
-poucos cliques
-
-atualização em tempo real
-
-interface limpa
-
-operação simples
-
-Não criar uma interface excessivamente complexa.
-
-8. TESTE FINAL
-
-Antes de finalizar, testar:
-
-Abrir Agenda.
-
-Visualizar semana.
-
-Filtrar por responsável.
-
-Filtrar por status.
-
-Abrir reunião.
-
-Abrir lead.
-
-Voltar para reunião.
-
-Reagendar.
-
-Confirmar reunião.
-
-Marcar no-show.
-
-Reagendar no-show.
-
-Marcar reunião como realizada.
-
-Alterar responsável.
-
-Arrastar reunião para outro horário.
-
-Verificar liberação do horário anterior.
-
-Verificar atualização das tarefas.
-
-Verificar atualização do Dashboard.
-
-Verificar timeline.
-
-Verificar isolamento entre workspaces.
-
-Confirmar que nenhuma funcionalidade existente foi quebrada.
-
-O resultado final deve ser uma Agenda Comercial integrada ao Veazzy, funcionando como agenda + central de tarefas + acompanhamento de reuniões + acesso rápido ao lead.'
+Antes de finalizar, teste diferentes páginas com bastante conteúdo para garantir que o comportamento de scroll independente está funcionando corretamente.'
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
