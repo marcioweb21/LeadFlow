@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { X, Loader2, Check, Maximize2, MoreVertical, Phone, MessageCircle, Plus, Calendar, Ban, Edit2 } from "lucide-react";
 import { workspaceQuery } from "@/components/app-shell";
@@ -120,6 +121,7 @@ function EditableField({
 }
 
 export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void }) {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const fetchLead = useServerFn(getLead);
   const move = useServerFn(moveLeadStage);
@@ -504,7 +506,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
               <Button variant="outline" size="sm" onClick={() => setTaskOpen(true)}>
                 <Plus className="mr-2 h-4 w-4" /> Tarefa
               </Button>
-              <Button variant="outline" size="sm" onClick={() => toast.info("Agenda em breve")}>
+              <Button variant="outline" size="sm" onClick={() => navigate({ to: "/agenda" })}>
                 <Calendar className="mr-2 h-4 w-4" /> Agenda
               </Button>
               <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={handleDisqualify}>
