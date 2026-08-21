@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { 
@@ -23,7 +23,8 @@ import {
   CalendarCheck2,
   XCircle,
   AlertCircle,
-  UserPlus
+  UserPlus,
+  ArrowRight
 } from "lucide-react";
 import { 
   format, 
@@ -38,7 +39,8 @@ import {
   setHours,
   setMinutes,
   isSameHour,
-  addHours
+  addHours,
+  set
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
@@ -54,7 +56,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { listAgendaAppointments } from "@/lib/agenda.functions";
+import { listAgendaAppointments, getAvailableSlots, getCalendarSettings } from "@/lib/agenda.functions";
 import { rescheduleMeeting, setAppointmentStatus } from "@/lib/scheduling.functions";
 import { workspaceQuery } from "@/components/app-shell";
 import { LeadDrawer } from "@/components/lead-drawer";
@@ -75,6 +77,23 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import {
+  DndContext,
+  DragOverlay,
+  useSensor,
+  useSensors,
+  PointerSensor,
+  DragEndEvent,
+  DragStartEvent
+} from "@dnd-kit/core";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   scheduled: { label: "Agendada", color: "bg-blue-100 text-blue-700 border-blue-200" },
