@@ -34,137 +34,129 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 6 — SELEÇÃO DO NÚMERO DE WHATSAPP
+        {`ETAPA 6 — TEMPLATES DE MENSAGEM
 
-Agora implemente a seleção do número que será utilizado por cada ação WhatsApp.
+Agora integre os nodes WhatsApp com o sistema de TEMPLATES criado/preparado anteriormente.
 
-Essa configuração é muito importante para o CRM porque existem diferentes números de SDR e closer.
+O usuário deverá poder escolher entre:
+
+"Escrever mensagem"
+
+ou:
+
+"Usar template"
 
 ================================
 
-OPÇÕES
+USAR TEMPLATE
 
 ================================
+
+Ao selecionar:
+
+"Usar template"
+
+mostrar os templates WhatsApp disponíveis para a organização/workspace atual.
+
+Exemplo:
+
+Follow-up inicial
+
+Confirmação de reunião
+
+Lembrete 24h
+
+Lembrete 1h
+
+Recuperação de lead
+
+O usuário seleciona um template.
+
+O conteúdo deverá aparecer no node.
+
+================================
+
+REUTILIZAÇÃO
+
+O mesmo template poderá ser usado em várias automações.
+
+Exemplo:
+
+Template:
+
+"Olá {{nome}}, confirmando nossa reunião de amanhã às {{hora_reuniao}}."
+
+Pode ser usado em:
+
+- Automação de confirmação;
+
+- Automação de lembrete;
+
+- Automação comercial.
+
+================================
+
+EDITAR TEMPLATE
+
+Se o usuário alterar o conteúdo diretamente no node:
+
+Não alterar automaticamente o template original.
+
+A ação deverá trabalhar com uma cópia/configuração própria ou deixar explícito que a mensagem foi personalizada.
+
+Evitar alterações acidentais em templates compartilhados.
+
+================================
+
+VARIÁVEIS
+
+O sistema deve validar as variáveis utilizadas.
+
+Exemplo:
+
+Template contém:
+
+{{nome}}
+
+{{data_reuniao}}
+
+A automação precisa saber que essas variáveis serão resolvidas durante a execução.
+
+================================
+
+PREVIEW
 
 Mostrar:
 
-"Número de envio"
+"Prévia"
 
-Opções:
-
-1. Número do responsável pelo lead
-
-2. Número específico
-
-================================
-
-NÚMERO DO RESPONSÁVEL
-
-================================
-
-Opção padrão:
-
-"Usar número do responsável pelo lead"
+com dados fictícios.
 
 Exemplo:
 
-Lead atribuído ao SDR 1
+Olá João!
 
-↓
+Sua reunião está confirmada para amanhã às 14:00.
 
-Automação
+IMPORTANTE:
 
-↓
+Deixar claro:
 
-WhatsApp enviado pelo número do SDR 1
+"Esta é apenas uma prévia."
 
-Outro lead:
-
-Responsável = SDR 2
-
-↓
-
-WhatsApp enviado pelo número do SDR 2
-
-O executor futuro deverá resolver o número somente no momento da execução.
-
-Não salvar o número final diretamente na execução da automação.
-
-Salvar a regra:
-
-phone_source = responsible
+Não enviar mensagem.
 
 ================================
 
-NÚMERO ESPECÍFICO
+VERSIONAMENTO FUTURO
 
-================================
+Preparar a arquitetura para que alterações futuras em um template não quebrem automações já existentes de maneira inesperada.
 
-Mostrar os números WhatsApp reais disponíveis no CRM.
+Se a arquitetura atual permitir versionamento, utilizar.
 
-Exemplo visual:
+Caso não permita, armazenar uma referência segura à configuração utilizada pela etapa.
 
-○ SDR 1 — WhatsApp
-
-○ SDR 2 — WhatsApp
-
-○ SDR 3 — WhatsApp
-
-○ Closer 1 — WhatsApp
-
-○ Closer 2 — WhatsApp
-
-Utilizar os registros reais da integração.
-
-NÃO criar números fictícios.
-
-================================
-
-NÚMERO INDISPONÍVEL
-
-================================
-
-Caso o responsável pelo lead não possua número WhatsApp configurado:
-
-A execução futura deverá conseguir identificar:
-
-"Número WhatsApp não encontrado para o responsável."
-
-Não fazer fallback silencioso para outro usuário.
-
-Isso é importante para evitar mensagens sendo enviadas pelo número errado.
-
-================================
-
-SELEÇÃO POR NODE
-
-================================
-
-Cada node WhatsApp poderá ter sua própria configuração.
-
-Exemplo:
-
-Mensagem 1
-
-→ Número do SDR
-
-Mensagem 2
-
-→ Número específico
-
-Mensagem 3
-
-→ Número do responsável
-
-================================
-
-IMPORTANTE
-
-Editar essa configuração NÃO envia mensagem.
-
-Salvar essa configuração NÃO envia mensagem.
-
-Somente o executor futuro poderá resolver o número e realizar o envio.`}
+Não implementar um sistema complexo de versionamento nesta etapa sem necessidade.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
