@@ -34,181 +34,165 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 10 — MODELO DE DADOS DO AGENDAMENTO
+        {`ETAPA 10 — GATILHOS DE AGENDAMENTO
 
-Agora vamos preparar a estrutura das automações para trabalhar corretamente com AGENDAMENTOS.
+Agora adicionar gatilhos específicos para automações relacionadas a reuniões.
 
-IMPORTANTE:
+No construtor de automações, criar categoria:
 
-O agendamento será a fonte de verdade para todas as automações relacionadas à reunião.
-
-NÃO calcular lembretes com base no horário em que o lead entrou na automação.
-
-Sempre utilizar o horário real do agendamento.
+AGENDAMENTO
 
 ================================
 
-DADOS NECESSÁRIOS
+GATILHOS
 
-A execução de uma automação de agendamento deverá conseguir acessar:
+Adicionar:
 
-appointment_id
+1. Agendamento criado
 
-lead_id
+2. Agendamento confirmado
 
-responsible_id
+3. Agendamento reagendado
 
-start_at
+4. Agendamento cancelado
 
-end_at
+5. Agendamento realizado
 
-timezone
-
-status
-
-meeting_type
-
-meeting_link
-
-location
-
-created_at
-
-updated_at
+6. Agendamento marcado como no-show
 
 ================================
 
-STATUS
+AGENDAMENTO CRIADO
 
-Preparar suporte para:
+Trigger:
 
-scheduled
+appointment_created
 
-confirmed
-
-rescheduled
-
-canceled
-
-completed
-
-no_show
-
-pending
-
-================================
-
-IMPORTANTE
-
-O status do agendamento deve permanecer sincronizado com o sistema de agendamento já existente.
-
-Não criar um segundo calendário.
-
-Não criar uma segunda fonte de verdade.
-
-================================
-
-VARIÁVEIS
-
-Adicionar variáveis disponíveis para mensagens:
-
-{{nome}}
-
-{{data_reuniao}}
-
-{{hora_reuniao}}
-
-{{data_hora_reuniao}}
-
-{{link_reuniao}}
-
-{{responsavel}}
-
-{{tipo_reuniao}}
-
-{{timezone}}
-
-================================
-
-EXEMPLO
-
-Mensagem:
-
-Olá {{nome}}!
-
-Sua reunião está marcada para {{data_reuniao}} às {{hora_reuniao}}.
-
-Link:
-
-{{link_reuniao}}
-
-================================
-
-TIMEZONE
-
-Sempre utilizar o timezone do agendamento.
-
-Caso o agendamento possua timezone próprio:
-
-usar o timezone do agendamento.
-
-Caso não possua:
-
-usar timezone da organização.
-
-Nunca assumir UTC ou outro timezone fixo.
-
-================================
-
-REAGENDAMENTO
-
-Quando um agendamento for alterado:
-
-o sistema deverá reconhecer que:
-
-start_at mudou.
-
-As automações relacionadas ao horário precisam ser recalculadas.
-
-================================
-
-CANCELAMENTO
-
-Quando status = canceled:
-
-as automações de lembrete daquele agendamento deverão ser interrompidas.
-
-Não apagar histórico.
-
-================================
-
-MÚLTIPLOS AGENDAMENTOS
-
-Um mesmo lead pode possuir vários agendamentos.
-
-Cada automação deverá identificar o:
-
-appointment_id
-
-ao qual está vinculada.
-
-Não misturar o horário de uma reunião com outro agendamento do mesmo lead.
-
-================================
-
-IMPORTANTE
-
-O appointment_id deverá acompanhar o enrollment da automação.
+Executar quando uma nova reunião for criada.
 
 Exemplo:
 
-enrollment
+Lead agenda reunião.
 
-lead_id = 123
+↓
 
-appointment_id = 456
+Automação de confirmação inicia.
 
-Assim o motor sabe exatamente qual reunião está sendo acompanhada.`}
+================================
+
+AGENDAMENTO CONFIRMADO
+
+Trigger:
+
+appointment_confirmed
+
+Executar quando:
+
+- lead confirma;
+
+- usuário confirma;
+
+- sistema atualiza status.
+
+Não criar eventos duplicados se o status for atualizado várias vezes.
+
+================================
+
+REAGENDADO
+
+Trigger:
+
+appointment_rescheduled
+
+Quando:
+
+start_at muda
+
+ou o status correspondente indicar reagendamento.
+
+A automação deverá saber:
+
+horário anterior
+
+novo horário
+
+================================
+
+CANCELADO
+
+Trigger:
+
+appointment_canceled
+
+Esse evento deverá interromper automações relacionadas ao agendamento.
+
+================================
+
+REALIZADO
+
+Trigger:
+
+appointment_completed
+
+Utilizado para:
+
+- pós-reunião;
+
+- tarefas;
+
+- follow-up comercial;
+
+- atualização de pipeline.
+
+================================
+
+NO-SHOW
+
+Trigger:
+
+appointment_no_show
+
+Utilizado para:
+
+- recuperação;
+
+- reagendamento;
+
+- follow-up específico.
+
+================================
+
+FILTRO POR TIPO
+
+Permitir futuramente configurar:
+
+"Executar somente para determinado tipo de reunião."
+
+Exemplo:
+
+Reunião Estratégica
+
+================================
+
+IMPORTANTE
+
+O trigger deve carregar o appointment_id.
+
+Não criar automação genérica sem saber qual agendamento disparou o fluxo.
+
+================================
+
+DUPLICIDADE
+
+O mesmo evento não pode criar múltiplos enrollments para o mesmo:
+
+automation_id
+
+appointment_id
+
+event_id
+
+Utilizar idempotência.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
