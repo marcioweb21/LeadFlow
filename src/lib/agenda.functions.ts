@@ -182,27 +182,29 @@ export const markMeetingNoShow = createServerFn({ method: "POST" })
 
     // 2. Registrar na timeline e atualizar lead
     const { moveLeadToStageKey } = await import("@/lib/scheduling.server");
-    await moveLeadToStageKey(appointment.organization_id, appointment.lead_id, "no_show");
+    if (appointment.lead_id) {
+      await moveLeadToStageKey(appointment.organization_id, appointment.lead_id, "no_show");
 
-    await supabase.from("activities").insert({
-      organization_id: appointment.organization_id,
-      lead_id: appointment.lead_id,
-      actor_id: userId,
-      type: "appointment_no_show",
-      title: "Lead não compareceu (No-show)",
-      description: `Reunião de ${new Date(appointment.starts_at).toLocaleString('pt-BR')}`
-    });
+      await supabase.from("activities").insert({
+        organization_id: appointment.organization_id,
+        lead_id: appointment.lead_id,
+        actor_id: userId,
+        type: "appointment_no_show",
+        title: "Lead não compareceu (No-show)",
+        description: `Reunião de ${new Date(appointment.starts_at).toLocaleString('pt-BR')}`
+      });
 
-    // 3. Criar próxima ação (tarefa de recuperação)
-    await supabase.from("tasks").insert({
-      organization_id: appointment.organization_id,
-      lead_id: appointment.lead_id,
-      assigned_to: userId,
-      title: "Recuperar lead (No-show)",
-      type: "follow_up",
-      due_at: new Date(Date.now() + 24 * 60 * 60000).toISOString(), // Amanhã
-      status: "pending"
-    });
+      // 3. Criar próxima ação (tarefa de recuperação)
+      await supabase.from("tasks").insert({
+        organization_id: appointment.organization_id,
+        lead_id: appointment.lead_id,
+        assigned_to: userId,
+        title: "Recuperar lead (No-show)",
+        type: "follow_up",
+        due_at: new Date(Date.now() + 24 * 60 * 60000).toISOString(), // Amanhã
+        status: "pending" as any
+      });
+    }
 
     return { ok: true };
   });
@@ -229,32 +231,34 @@ export const saveMeetingResult = createServerFn({ method: "POST" })
     await supabase.from("appointments").update({
       status: "completed",
       result_status: data.resultStatus,
-      result_notes: data.notes,
-      opportunity_value: data.opportunityValue,
+      result_notes: data.notes ?? null,
+      opportunity_value: data.opportunityValue ?? null,
       attended_at: new Date().toISOString()
-    }).eq("id", data.appointmentId);
+    } as any).eq("id", data.appointmentId);
 
-    // 2. Registrar na timeline
-    await supabase.from("activities").insert({
-      organization_id: appointment.organization_id,
-      lead_id: appointment.lead_id,
-      actor_id: userId,
-      type: "appointment_result",
-      title: `Resultado da reunião: ${data.resultStatus}`,
-      description: data.notes
-    });
+    if (appointment.lead_id) {
+      // 2. Registrar na timeline
+      await supabase.from("activities").insert({
+        organization_id: appointment.organization_id,
+        lead_id: appointment.lead_id,
+        actor_id: userId,
+        type: "appointment_result",
+        title: `Resultado da reunião: ${data.resultStatus}`,
+        description: data.notes ?? null
+      });
 
-    // 3. Atualizar valor do lead se fornecido
-    if (data.opportunityValue) {
-      await supabase.from("leads").update({ deal_value: data.opportunityValue }).eq("id", appointment.lead_id);
-    }
+      // 3. Atualizar valor do lead se fornecido
+      if (data.opportunityValue) {
+        await supabase.from("leads").update({ deal_value: data.opportunityValue }).eq("id", appointment.lead_id);
+      }
 
-    // 4. Mover etapa se configurado (Ex: fechou -> ganho)
-    const { moveLeadToStageKey } = await import("@/lib/scheduling.server");
-    if (data.resultStatus === "fechou") {
-      await moveLeadToStageKey(appointment.organization_id, appointment.lead_id, "ganho");
-    } else if (data.resultStatus === "proposta_enviada") {
-      await moveLeadToStageKey(appointment.organization_id, appointment.lead_id, "proposta");
+      // 4. Mover etapa se configurado (Ex: fechou -> ganho)
+      const { moveLeadToStageKey } = await import("@/lib/scheduling.server");
+      if (data.resultStatus === "fechou") {
+        await moveLeadToStageKey(appointment.organization_id, appointment.lead_id, "ganho");
+      } else if (data.resultStatus === "proposta_enviada") {
+        await moveLeadToStageKey(appointment.organization_id, appointment.lead_id, "proposta");
+      }
     }
 
     return { ok: true };
@@ -280,23 +284,25 @@ export const updateMeetingAssignee = createServerFn({ method: "POST" })
     // 1. Atualizar responsável da reunião
     await supabase.from("appointments").update({ owner_id: data.newOwnerId }).eq("id", data.appointmentId);
 
-    // 2. Atualizar responsável do lead se solicitado
-    if (data.updateLeadOwner && appointment.lead_id) {
-      await supabase.from("leads").update({ owner_id: data.newOwnerId }).eq("id", appointment.lead_id);
+    if (appointment.lead_id) {
+      // 2. Atualizar responsável do lead se solicitado
+      if (data.updateLeadOwner) {
+        await supabase.from("leads").update({ owner_id: data.newOwnerId }).eq("id", appointment.lead_id);
+      }
+
+      // 3. Registrar na timeline
+      await supabase.from("activities").insert({
+        organization_id: appointment.organization_id,
+        lead_id: appointment.lead_id,
+        actor_id: userId,
+        type: "owner_changed",
+        title: "Responsável alterado",
+        description: `Alterado pela Agenda`
+      });
+
+      // 4. Atualizar tarefas pendentes
+      await supabase.from("tasks").update({ assigned_to: data.newOwnerId }).eq("lead_id", appointment.lead_id).eq("status", "pending" as any);
     }
-
-    // 3. Registrar na timeline
-    await supabase.from("activities").insert({
-      organization_id: appointment.organization_id,
-      lead_id: appointment.lead_id,
-      actor_id: userId,
-      type: "owner_changed",
-      title: "Responsável alterado",
-      description: `Alterado pela Agenda`
-    });
-
-    // 4. Atualizar tarefas pendentes
-    await supabase.from("tasks").update({ assigned_to: data.newOwnerId }).eq("lead_id", appointment.lead_id).eq("status", "pending");
 
     return { ok: true };
   });
