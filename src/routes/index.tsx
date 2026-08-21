@@ -34,213 +34,299 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 9 — CENTRAL DE ERROS DAS AUTOMAÇÕES
+        {`ETAPA 9 — VALIDAÇÃO COMPLETA DO MONITORAMENTO
 
-Agora criar uma visão centralizada dos erros.
-
-Dentro da aba Automações adicionar:
-
-"Erros"
+Agora testar toda a camada de monitoramento.
 
 ================================
 
-OBJETIVO
+TESTE 1
 
-Permitir identificar rapidamente:
+Criar automação ativa.
 
-- quais automações estão falhando;
+Verificar:
 
-- quais leads foram afetados;
-
-- qual step falhou;
-
-- qual foi o erro;
-
-- se haverá retry.
+AUTOMAÇÕES ATIVAS +1
 
 ================================
 
-CARD
+TESTE 2
 
-"Falhas recentes"
+Colocar lead dentro da automação.
 
-Mostrar quantidade nas últimas:
+Verificar:
 
-24 horas.
-
-================================
-
-LISTA
-
-Colunas:
-
-Automação
-
-Lead
-
-Step
-
-Erro
-
-Tentativas
-
-Última tentativa
-
-Próxima tentativa
-
-Status
+LEADS EM AUTOMAÇÃO +1
 
 ================================
 
-EXEMPLO
+TESTE 3
 
-Follow-up 2
+Executar step.
 
-João Silva
+Verificar:
 
-WhatsApp
-
-Número inválido
-
-2/3
-
-16:42
-
-16:52
-
-Retry agendado
+EXECUÇÕES +1
 
 ================================
 
-TIPOS
+TESTE 4
 
-Classificar:
+Colocar execução em waiting.
 
-WhatsApp
+Verificar:
 
-Agendamento
-
-Condição
-
-Dados
-
-Sistema
-
-Integração
+AGUARDANDO +1
 
 ================================
 
-SEVERIDADE
+TESTE 5
 
-Preparar:
+Executar com sucesso.
 
-Baixa
+Verificar:
 
-Média
-
-Alta
-
-Crítica
+status = completed
 
 ================================
 
-FILTROS
+TESTE 6
 
-Automação
+Simular erro.
 
-Tipo
+Verificar:
 
-Status
+status = failed
 
-Período
-
-Severidade
+Falha aparece no dashboard.
 
 ================================
 
-AÇÕES
+TESTE 7
 
-Abrir execução
+Abrir execução.
 
-Ver lead
+Verificar timeline:
 
-Tentar novamente
+Trigger
 
-Ignorar
+↓
 
-================================
+Step 1
 
-RETRY MANUAL
+↓
 
-Ao clicar:
+Step 2
 
-"Tentar novamente"
+↓
 
-NÃO executar duas vezes se já existir uma tentativa pendente.
-
-Criar nova tentativa somente quando seguro.
+Step 3
 
 ================================
 
-ERRO RESOLVIDO
+TESTE 8
 
-Permitir marcar:
+Abrir condição.
 
-Resolvido
+Verificar:
 
-Mas NÃO apagar o histórico original.
-
-================================
-
-CONTADOR
-
-Mostrar:
-
-"8 falhas"
-
-Ao resolver:
-
-"7 falhas"
-
-Mas manter o registro histórico.
+caminho escolhido.
 
 ================================
 
-ALERTA
+TESTE 9
 
-Se houver aumento anormal de falhas:
+Abrir WhatsApp.
 
-mostrar aviso no dashboard.
+Verificar:
 
-Exemplo:
+número utilizado;
 
-"Falhas de WhatsApp aumentaram 240% nas últimas 24h."
+mensagem;
 
-Não implementar inteligência estatística complexa agora.
+message ID;
 
-Preparar arquitetura para métricas futuras.
+resultado.
+
+================================
+
+TESTE 10
+
+Simular retry.
+
+Verificar:
+
+attempts atualizado.
+
+================================
+
+TESTE 11
+
+Simular automação pausada.
+
+Verificar:
+
+novos enrollments não entram.
+
+================================
+
+TESTE 12
+
+Arquivar automação.
+
+Verificar:
+
+histórico permanece.
+
+================================
+
+TESTE 13
+
+Renomear automação.
+
+Verificar:
+
+histórico antigo permanece identificável.
+
+================================
+
+TESTE 14
+
+Filtrar:
+
+Falhas
+
+Verificar somente executions failed.
+
+================================
+
+TESTE 15
+
+Filtrar:
+
+Aguardando
+
+Verificar somente executions waiting.
+
+================================
+
+TESTE 16
+
+Buscar por lead.
+
+Verificar:
+
+todas as executions daquele lead.
+
+================================
+
+TESTE 17
+
+REGRESSÃO
+
+Testar:
+
+- Leads
+
+- Pipeline
+
+- WhatsApp
+
+- Conversas
+
+- Agendamentos
+
+- Tarefas
+
+- Dashboard
+
+- Automações
+
+Nada existente pode ser quebrado.
+
+================================
+
+RESULTADO ESPERADO
+
+Ao finalizar esta etapa, a aba Automações deverá permitir:
+
+CRIAR
+
+↓
+
+ATIVAR
+
+↓
+
+EXECUTAR
+
+↓
+
+ACOMPANHAR
+
+↓
+
+INVESTIGAR
+
+↓
+
+CORRIGIR
+
+O usuário deverá conseguir saber:
+
+"Quantos leads estão nas minhas automações?"
+
+"Qual automação está funcionando?"
+
+"Qual está falhando?"
+
+"Qual lead está aguardando?"
+
+"Qual será a próxima ação?"
+
+"Qual mensagem foi enviada?"
+
+"Por que uma mensagem falhou?"
+
+"Qual caminho da automação o lead percorreu?"
 
 ================================
 
 IMPORTANTE
 
-Erros precisam ser acionáveis.
+Não implementar ainda:
 
-O usuário deve conseguir sair de:
+- notificações automáticas de erro;
 
-"Tem erro"
+- relatórios avançados;
 
-para:
+- métricas comerciais avançadas;
 
-"Qual automação?"
+- A/B testing;
 
-"Qual lead?"
+- otimização automática.
 
-"Qual step?"
+Esses recursos ficarão para etapas posteriores.
 
-"Qual causa?"
+A próxima etapa será:
 
-"O que posso fazer?"`}
+ETAPA 10 — AUTOMAÇÕES DE AGENDAMENTO, CONFIRMAÇÃO E LEMBRETES.
+
+Nela vamos estruturar especificamente os funis que você mencionou:
+
+CONFIRMAÇÃO DE AGENDAMENTO
+
+LEMBRETE 24H
+
+LEMBRETE 1H
+
+LEMBRETE 15MIN
+
+NO-SHOW
+
+PÓS-REUNIÃO
+
+sem misturar isso com os funis normais de follow-up.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
