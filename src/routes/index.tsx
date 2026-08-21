@@ -170,7 +170,7 @@ Não criar uma segunda estrutura paralela de etapas somente para o frontend.
 
 O banco deve continuar sendo a fonte de verdade.
 
-Ao finalizar este bloco, a tela do editor deverá existir e conseguir carregar uma automação existente.` + " (on element 'body' at '/src/routes/index.tsx:1') (on element \"body\" at \"src/routes/index.tsx:1\")"}
+Ao finalizar este bloco, a tela do editor deverá existir e conseguir carregar uma automação existente.` + " (on element 'body' at '/src/routes/index.tsx:1')"}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
