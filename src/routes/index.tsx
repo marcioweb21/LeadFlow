@@ -34,169 +34,210 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`Quero atualizar o popup/sidebar de detalhes do lead da Pipeline Inteligente.
+        {`Agora vamos continuar a implementação do sidebar de detalhes do lead criado na etapa anterior.
 
-Use o print anexado como referência visual principal. O resultado deve ficar o mais fiel possível ao layout apresentado.
+**Não recrie o sidebar.** Trabalhe sobre a estrutura já criada.
 
-Nesta primeira etapa, NÃO implemente todas as funcionalidades internas. Quero primeiro construir corretamente a estrutura visual e o comportamento base do sidebar.
+Use novamente o print anexado como referência visual.
 
-OBJETIVO
+Nesta etapa quero implementar o conteúdo principal de informações do lead.
 
-Ao clicar em um lead no Kanban da Pipeline, abrir um sidebar lateral pela direita.
+## COLUNA ESQUERDA
 
-O sidebar deve:
-
-abrir sobre a Pipeline atual;
-
-ocupar aproximadamente 40% da largura da tela no desktop;
-
-possuir overlay escuro/translúcido sobre a Pipeline;
-
-manter a Pipeline visível ao fundo;
-
-entrar com uma animação suave pela direita;
-
-possuir botão de fechar;
-
-não navegar para outra página;
-
-não recarregar a página;
-
-não alterar a largura das colunas da Pipeline.
-
-ESTRUTURA
-
-Criar três áreas principais:
-
-Header fixo
-
-Conteúdo central com scroll independente
-
-Footer fixo com ações
-
-Estrutura:
-
-HEADER
-↓
-CONTEÚDO SCROLLÁVEL
-↓
-FOOTER FIXO
-
-HEADER
-
-Criar header semelhante ao print.
+Criar uma coluna para informações de contato.
 
 Mostrar:
 
-nome do lead;
+### WhatsApp
 
-badge de status;
+* número do lead;
+* ícone do WhatsApp.
 
-score;
+Utilizar a integração WhatsApp já existente.
 
-origem;
+Não criar uma nova integração.
 
-campanha;
+### E-mail
 
-data de criação.
+Mostrar:
 
-No canto direito:
+* label E-mail;
+* endereço de e-mail.
 
-editar;
+### Instagram
 
-expandir;
+Mostrar:
 
-menu;
+* label Instagram;
+* @username.
 
-fechar.
+### Origem
 
-O header deve permanecer fixo durante o scroll.
+Mostrar a origem real do lead.
 
-CONTEÚDO
+Exemplo:
 
-Criar uma área central com:
+Facebook
 
-overflow-y: auto
+### Campanha
 
-Essa deve ser a única área responsável pela rolagem interna do sidebar.
+Mostrar a campanha real associada ao lead.
 
-O scroll do sidebar não pode movimentar a Pipeline.
+### UTMs
 
-Evitar múltiplos containers com overflow.
+Mostrar:
 
-FOOTER
+* UTM Source
+* UTM Medium
+* UTM Campaign
+* UTM Content
+* UTM Term
 
-Criar uma barra inferior fixa.
+Esses dados devem ser somente leitura.
 
-Por enquanto, criar apenas os espaços dos botões:
+Não alterar a estrutura atual de tracking.
 
-Enviar WhatsApp
+---
 
-Ligar
+# COLUNA DIREITA
 
-Criar tarefa
+Criar os cards comerciais semelhantes ao print.
 
-Agendar reunião
+## RESPONSÁVEL
 
-Desqualificar
+Card contendo:
 
-Nesta etapa os botões podem utilizar as funções existentes ou placeholders visuais, caso a integração ainda não seja implementada.
+* título RESPONSÁVEL;
+* avatar;
+* nome do responsável;
+* botão Alterar.
 
-IMPORTANTE
+Ao clicar em Alterar:
 
-Não alterar a arquitetura existente da Pipeline.
+* abrir seletor de usuários;
+* permitir selecionar outro responsável;
+* salvar usando a lógica existente;
+* atualizar o sidebar;
+* atualizar o Kanban;
+* registrar no histórico se essa funcionalidade já existir.
 
-Não recriar o sistema de leads.
+Não criar uma nova lógica de usuários.
 
-Não criar uma nova tabela.
+---
 
-Não duplicar componentes existentes.
+# REUNIÃO
 
-Primeiro analise como o clique no lead já funciona e aproveite o estado existente.
+Criar card REUNIÃO.
 
-O sidebar deve receber o ID do lead selecionado e carregar os dados do lead atual.
+Mostrar:
 
-RESPONSIVIDADE
+* data;
+* horário;
+* duração;
+* responsável/closer.
 
-Desktop:
+Adicionar botão:
 
-largura aproximada de 40vw;
+Ver no calendário
 
-largura máxima para manter boa leitura.
+Utilizar o calendário existente.
 
-Tablet:
+Não criar novo sistema de calendário.
 
-aumentar proporcionalmente a largura.
+---
 
-Mobile:
+# VALOR DO CLIENTE
 
-utilizar praticamente toda a largura;
+Criar card:
 
-preservar header e footer.
+VALOR DO CLIENTE
 
-CRITÉRIO DE ACEITE
+Mostrar o valor atual em destaque.
 
-Antes de finalizar, testar:
+Adicionar:
 
-clicar em um lead;
+Editar valor
 
-sidebar abrir;
+Ao editar:
 
-fechar sidebar;
+* salvar valor;
+* atualizar sidebar;
+* atualizar lead;
+* utilizar mutation existente sempre que possível.
 
-abrir outro lead;
+---
 
-rolar sidebar;
+# ETAPA DO FUNIL
 
-confirmar que a Pipeline não rola junto;
+Criar card:
 
-confirmar que header continua fixo;
+ETAPA DO FUNIL
 
-confirmar que footer continua fixo.
+Mostrar a etapa atual em um dropdown/select.
 
-Nesta etapa, priorize exclusivamente a estrutura, posicionamento, scroll independente e fidelidade visual ao print.
+O usuário deve conseguir alterar a etapa diretamente no sidebar.
 
-Não avance para funcionalidades complexas ainda.`}
+Ao alterar:
+
+* atualizar lead;
+* atualizar posição do card no Kanban;
+* atualizar contador da etapa;
+* manter automações existentes;
+* registrar histórico quando aplicável.
+
+Não criar uma segunda lógica de movimentação.
+
+Utilizar a mesma mutation/função utilizada pelo Kanban.
+
+---
+
+# SCORE E STATUS
+
+Criar dois cards pequenos lado a lado.
+
+SCORE:
+
+mostrar score real.
+
+STATUS:
+
+mostrar status real.
+
+Utilizar as mesmas regras já existentes.
+
+Não recalcular score dentro do sidebar.
+
+---
+
+# VISUAL
+
+Manter:
+
+* cards brancos;
+* bordas suaves;
+* border-radius;
+* espaçamento compacto;
+* labels menores;
+* valores em destaque;
+* badges coloridos;
+* tipografia semelhante ao print.
+
+Não alterar a identidade visual geral do CRM.
+
+## CRITÉRIO DE ACEITE
+
+Testar:
+
+* abrir diferentes leads;
+* verificar dados diferentes;
+* alterar responsável;
+* alterar valor;
+* alterar etapa;
+* confirmar atualização do Kanban;
+* confirmar que UTMs permanecem corretas;
+* confirmar que nenhum dado de um lead aparece em outro.
+
+Não modificar funcionalidades fora do sidebar.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
