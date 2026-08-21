@@ -216,13 +216,14 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
   const submission = data?.detailedSubmissions?.[0];
 
   const handleDisqualify = () => {
-    const lostStage = stages.find((s) => s.key === "perdido" || s.stage_type === "perdido");
+    const lostStage = stages.find((s) => s.key === "perdido");
     if (!lostStage) {
       toast.error("Etapa 'Perdido' não configurada");
       return;
     }
     setLossOpen(true);
   };
+
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-foreground/20 backdrop-blur-[1px]" onClick={onClose}>
@@ -301,6 +302,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                   ))}
                 </div>
               )}
+
               <div className="text-[10px] font-medium uppercase tracking-tighter text-muted-foreground">
                 Score {lead.score ?? 0}
               </div>
@@ -545,7 +547,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                 key={r.id}
                 variant="outline"
                 className="justify-start font-normal"
-                onClick={() => moveMutation.mutate({ stageId: stages.find(s => s.stage_type === 'perdido' || s.key === 'perdido')?.id || '', lossReasonId: r.id })}
+                onClick={() => moveMutation.mutate({ stageId: stages.find(s => s.key === 'perdido')?.id || '', lossReasonId: r.id })}
               >
                 {r.name}
               </Button>
@@ -554,11 +556,12 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
               <Button
                 variant="outline"
                 className="justify-start font-normal"
-                onClick={() => moveMutation.mutate({ stageId: stages.find(s => s.stage_type === 'perdido' || s.key === 'perdido')?.id || '' })}
+                onClick={() => moveMutation.mutate({ stageId: stages.find(s => s.key === 'perdido')?.id || '' })}
               >
                 Sem motivo específico
               </Button>
             )}
+
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setLossOpen(false)}>Cancelar</Button>
