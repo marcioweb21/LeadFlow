@@ -325,8 +325,8 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                 <TabsTrigger value="quiz">Respostas do Quiz</TabsTrigger>
                 <TabsTrigger value="atividades">Atividades</TabsTrigger>
                 <TabsTrigger value="marketing">Marketing</TabsTrigger>
-                <TabsTrigger value="historico">Histórico</TabsTrigger>
-                <TabsTrigger value="reuniao">Reunião</TabsTrigger>
+                {/* <TabsTrigger value="historico">Histórico</TabsTrigger>
+                <TabsTrigger value="reuniao">Reunião</TabsTrigger> */}
               </TabsList>
 
               <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-24">
@@ -586,15 +586,15 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
             {/* Footer Fixo */}
             <div className="mt-auto flex shrink-0 flex-wrap items-center gap-2 border-t border-border bg-card p-4">
               <WhatsappButton leadId={lead.id} className="flex-1" />
-              <Button variant="outline" size="sm" className="flex-1" asChild>
+              {/* <Button variant="outline" size="sm" className="flex-1" asChild>
                 <a href={`tel:${lead.whatsapp || ""}`}><Phone className="mr-2 h-4 w-4" /> Ligar</a>
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setTaskOpen(true)}>
+              </Button> */}
+              <Button variant="outline" size="sm" onClick={() => setTaskOpen(true)} className="flex-1">
                 <Plus className="mr-2 h-4 w-4" /> Tarefa
               </Button>
-              <Button variant="outline" size="sm" onClick={() => navigate({ to: "/agenda" })}>
+              {/* <Button variant="outline" size="sm" onClick={() => navigate({ to: "/agenda" })}>
                 <Calendar className="mr-2 h-4 w-4" /> Agenda
-              </Button>
+              </Button> */}
               <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={handleDisqualify}>
                 <Ban className="mr-2 h-4 w-4" /> Desqualificar
               </Button>
