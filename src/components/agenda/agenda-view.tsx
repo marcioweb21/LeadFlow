@@ -829,6 +829,146 @@ function AgendaMeetingCard({
           </Button>
         </div>
       </div>
-    </div>
+function ReschedulePopover({ 
+  appointment, 
+  onReschedule,
+  isPending 
+}: { 
+  appointment: any; 
+  onReschedule: (data: { startsAt: string; durationMinutes?: number; ownerId?: string }) => void;
+  isPending: boolean;
+}) {
+  const [date, setDate] = useState<Date | undefined>(new Date(appointment.starts_at));
+  const [duration, setDuration] = useState<string>(
+    Math.round((parseISO(appointment.ends_at).getTime() - parseISO(appointment.starts_at).getTime()) / 60000).toString()
+  );
+  const [ownerId, setOwnerId] = useState<string>(appointment.owner_id || "all");
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+
+  const { data: workspace } = useQuery(workspaceQuery);
+  const getSlots = useServerFn(getAvailableSlots);
+
+  const { data: slots, isLoading: isLoadingSlots } = useQuery({
+    queryKey: ["available-slots", appointment.calendar_id, date, appointment.id],
+    queryFn: () => {
+      if (!date) return [];
+      return getSlots({
+        data: {
+          calendarId: appointment.calendar_id,
+          date: format(date, "yyyy-MM-dd"),
+          excludeAppointmentId: appointment.id
+        }
+      });
+    },
+    enabled: !!date && !!appointment.calendar_id
+  });
+
+  const handleConfirm = () => {
+    if (!date || !selectedSlot) return;
+
+    const [hours, minutes] = selectedSlot.split(":").map(Number);
+    const newStartsAt = set(date, { 
+      hours, 
+      minutes, 
+      seconds: 0, 
+      milliseconds: 0 
+    });
+
+    onReschedule({
+      startsAt: newStartsAt.toISOString(),
+      durationMinutes: parseInt(duration),
+      ownerId: ownerId === "all" ? undefined : ownerId
+    });
+  };
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button 
+          variant="outline" 
+          className="justify-start gap-2 h-9 text-xs"
+          disabled={isPending}
+        >
+          <CalendarIcon className="h-4 w-4 text-amber-500" />
+          Reagendar
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-4" align="start">
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label className="text-[10px] font-bold uppercase">Data</Label>
+            <Calendar
+              mode="single"
+              selected={date}
+              onSelect={setDate}
+              className="rounded-md border border-border"
+              locale={ptBR}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase">Duração</Label>
+              <Select value={duration} onValueChange={setDuration}>
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="15">15 min</SelectItem>
+                  <SelectItem value="30">30 min</SelectItem>
+                  <SelectItem value="45">45 min</SelectItem>
+                  <SelectItem value="60">60 min</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase">Responsável</Label>
+              <Select value={ownerId} onValueChange={setOwnerId}>
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Manter atual</SelectItem>
+                  {workspace?.members?.map((m: any) => (
+                    <SelectItem key={m.id} value={m.id}>{m.full_name || m.email}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-[10px] font-bold uppercase">Horários Disponíveis</Label>
+            <div className="grid grid-cols-3 gap-1 max-h-32 overflow-y-auto pr-1">
+              {isLoadingSlots ? (
+                <div className="col-span-3 text-[10px] text-center py-4 text-muted-foreground italic">Carregando...</div>
+              ) : (slots || []).length === 0 ? (
+                <div className="col-span-3 text-[10px] text-center py-4 text-muted-foreground italic">Nenhum horário</div>
+              ) : (
+                (slots || []).map((slot: string) => (
+                  <Button
+                    key={slot}
+                    variant={selectedSlot === slot ? "default" : "outline"}
+                    size="sm"
+                    className="h-7 text-[10px] px-0"
+                    onClick={() => setSelectedSlot(slot)}
+                  >
+                    {slot}
+                  </Button>
+                ))
+              )}
+            </div>
+          </div>
+
+          <Button 
+            className="w-full h-9 text-xs" 
+            disabled={!selectedSlot || isPending}
+            onClick={handleConfirm}
+          >
+            Confirmar Reagendamento
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
