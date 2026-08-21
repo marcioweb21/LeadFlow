@@ -34,25 +34,71 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 9 — HISTÓRICO DE EXECUÇÕES
+        {`ETAPA 9 — DETALHE DA EXECUÇÃO
 
-Agora criar o histórico completo de executions.
+Agora criar a tela/painel de detalhe de uma execution.
 
-Adicionar uma aba:
+Ao clicar em uma execução:
 
-"Execuções"
-
-Essa área deverá funcionar como um LOG operacional da automação.
+abrir um drawer/sidebar ou página de detalhes, utilizando o padrão visual já existente no CRM.
 
 ================================
 
-TABELA
+CABEÇALHO
 
-Colunas:
+Mostrar:
 
-ID
+Nome da automação
+
+Status
 
 Lead
+
+Execution ID
+
+Data/hora
+
+================================
+
+TIMELINE
+
+Mostrar os steps em ordem.
+
+Exemplo:
+
+✓ Gatilho
+
+  16:20:01
+
+✓ WhatsApp
+
+  16:20:03
+
+✓ Aguardar
+
+  16:20:04
+
+⏳ Aguardar até amanhã
+
+  16:20:04
+
+○ WhatsApp
+
+  Pendente
+
+================================
+
+CADA STEP
+
+Ao clicar:
+
+expandir detalhes.
+
+Mostrar:
+
+Nome
+
+Tipo
 
 Status
 
@@ -62,149 +108,145 @@ Fim
 
 Duração
 
-Etapa atual
-
 Tentativas
 
-Erro
+Resultado
 
 ================================
 
-EXEMPLO
+WHATSAPP
 
-#EX-10382
+Mostrar:
 
-João Silva
+Número utilizado
 
-Concluída
+Tipo
 
-16:20
+Mensagem
 
-16:21
+Horário do envio
 
-1m 12s
+Message ID
 
-WhatsApp 3
+Provider Message ID
 
-0 erros
-
-================================
-
-STATUS
-
-Sucesso
-
-Em execução
-
-Aguardando
-
-Falhou
-
-Cancelado
-
-================================
-
-FILTROS
-
-Status:
-
-Todos
-
-Sucesso
-
-Aguardando
-
-Falha
-
-Cancelado
-
-Período:
-
-Hoje
-
-7 dias
-
-30 dias
-
-90 dias
-
-================================
-
-BUSCA
-
-Pesquisar:
-
-- nome do lead;
-
-- execution ID;
-
-- erro.
-
-================================
-
-PAGINAÇÃO
-
-Utilizar paginação.
-
-Não carregar histórico inteiro.
-
-================================
-
-ORDENAÇÃO
-
-Padrão:
-
-mais recentes primeiro.
-
-Permitir:
-
-mais antigos primeiro.
-
-================================
-
-EXPORTAÇÃO
-
-Preparar arquitetura para futuramente permitir:
-
-Exportar CSV
-
-Não implementar necessariamente nesta etapa se não houver infraestrutura existente.
-
-================================
-
-RETENÇÃO
-
-Não apagar automaticamente o histórico nesta etapa.
-
-Preparar configuração futura de retenção.
+Resultado
 
 ================================
 
 IMPORTANTE
 
-O histórico deve representar o que realmente aconteceu.
+Não mostrar tokens ou credenciais da API.
 
-Não reconstruir histórico apenas lendo a configuração atual da automação.
+Nunca exibir:
 
-Se a automação mudar depois:
+API keys
 
-o histórico antigo continua representando a execução que aconteceu naquele momento.
+tokens
+
+segredos
+
+credenciais.
 
 ================================
 
-DADOS
+CONDIÇÃO
 
-Registrar snapshot mínimo necessário da execução.
+Se o step for uma condição:
+
+mostrar:
+
+"Lead respondeu?"
+
+Resultado:
+
+SIM
+
+E destacar o caminho escolhido.
 
 Exemplo:
 
-automation_name_at_execution
+SIM ✓
 
-step_name_at_execution
+NÃO ○
 
-trigger_name_at_execution
+================================
 
-Isso evita que o histórico fique inconsistente quando a automação for renomeada posteriormente.`}
+DELAY
+
+Mostrar:
+
+Aguardando
+
+Início:
+
+20/08/2026 16:00
+
+Retomar:
+
+21/08/2026 16:00
+
+================================
+
+ERRO
+
+Se falhar:
+
+mostrar bloco destacado:
+
+"Falha nesta etapa"
+
+Erro:
+
+"WhatsApp retornou erro..."
+
+Código:
+
+...
+
+Tentativa:
+
+2 de 3
+
+Próxima tentativa:
+
+...
+
+================================
+
+CAMINHO
+
+Mostrar visualmente qual caminho foi percorrido.
+
+Exemplo:
+
+Trigger
+
+↓
+
+WhatsApp
+
+↓
+
+Condição
+
+↓
+
+SIM
+
+↓
+
+Agendamento
+
+↓
+
+Fim
+
+Os caminhos que não foram executados devem aparecer como:
+
+"Não executado"
+
+Isso é importante para entender condições e ramificações. Process maps são usados justamente para mostrar o caminho efetivamente percorrido e diferenciar caminhos não executados por condições. :contentReference[oaicite:2]{index=2}`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
