@@ -324,6 +324,170 @@ export type Database = {
           },
         ]
       }
+      automation_enrollments: {
+        Row: {
+          automation_id: string
+          canceled_at: string | null
+          completed_at: string | null
+          created_at: string | null
+          current_step_id: string | null
+          id: string
+          lead_id: string
+          next_execution_at: string | null
+          organization_id: string
+          started_at: string | null
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          automation_id: string
+          canceled_at?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          current_step_id?: string | null
+          id?: string
+          lead_id: string
+          next_execution_at?: string | null
+          organization_id: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          automation_id?: string
+          canceled_at?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          current_step_id?: string | null
+          id?: string
+          lead_id?: string
+          next_execution_at?: string | null
+          organization_id?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_enrollments_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "automation_flows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_enrollments_current_step_id_fkey"
+            columns: ["current_step_id"]
+            isOneToOne: false
+            referencedRelation: "automation_steps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_enrollments_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_enrollments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_executions: {
+        Row: {
+          automation_id: string
+          completed_at: string | null
+          created_at: string | null
+          enrollment_id: string
+          error_message: string | null
+          failed_at: string | null
+          id: string
+          lead_id: string
+          organization_id: string
+          result: Json | null
+          scheduled_at: string
+          started_at: string | null
+          status: string
+          step_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          automation_id: string
+          completed_at?: string | null
+          created_at?: string | null
+          enrollment_id: string
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          lead_id: string
+          organization_id: string
+          result?: Json | null
+          scheduled_at: string
+          started_at?: string | null
+          status?: string
+          step_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          automation_id?: string
+          completed_at?: string | null
+          created_at?: string | null
+          enrollment_id?: string
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          lead_id?: string
+          organization_id?: string
+          result?: Json | null
+          scheduled_at?: string
+          started_at?: string | null
+          status?: string
+          step_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_executions_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "automation_flows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_executions_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "automation_enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_executions_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_executions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_executions_step_id_fkey"
+            columns: ["step_id"]
+            isOneToOne: false
+            referencedRelation: "automation_steps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       automation_flows: {
         Row: {
           allow_reentry: boolean
@@ -3035,6 +3199,63 @@ export type Database = {
           },
           {
             foreignKeyName: "reminder_rules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scheduled_actions: {
+        Row: {
+          action_type: string
+          created_at: string | null
+          error_message: string | null
+          executed_at: string | null
+          id: string
+          lead_id: string | null
+          organization_id: string
+          payload: Json
+          scheduled_for: string
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          action_type: string
+          created_at?: string | null
+          error_message?: string | null
+          executed_at?: string | null
+          id?: string
+          lead_id?: string | null
+          organization_id: string
+          payload?: Json
+          scheduled_for: string
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          action_type?: string
+          created_at?: string | null
+          error_message?: string | null
+          executed_at?: string | null
+          id?: string
+          lead_id?: string | null
+          organization_id?: string
+          payload?: Json
+          scheduled_for?: string
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_actions_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_actions_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
