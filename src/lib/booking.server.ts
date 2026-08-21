@@ -235,7 +235,7 @@ export async function getDaySlots(calendar: BookingCalendar, date: string, exclu
   const from = zonedToUtc(y!, m!, d!, 0, 0, calendar.timezone).toISOString();
   const to = new Date(zonedToUtc(y!, m!, d!, 23, 59, calendar.timezone).getTime() + 60000).toISOString();
   const ctx = await loadContext(calendar, from, to);
-  const computed = computeDay(calendar, y!, m!, d!, ctx, bounds);
+  const computed = computeDay(calendar, y!, m!, d!, ctx, bounds, excludeAppointmentId);
   return { status: computed.status, slots: computed.slots };
 }
 
