@@ -458,7 +458,42 @@ export const snoozeTask = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const createTask = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        leadId: z.string().uuid(),
+        title: z.string().min(2),
+        dueAt: z.string(),
+        type: z.string().default("task"),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const orgId = await orgIdOf(supabase, userId);
+    const { error } = await supabase.from("tasks").insert({
+      organization_id: orgId,
+      lead_id: data.leadId,
+      assigned_to: userId,
+      title: data.title,
+      type: data.type,
+      due_at: data.dueAt,
+    });
+    if (error) throw new Error(error.message);
+    await supabase.from("activities").insert({
+      organization_id: orgId,
+      lead_id: data.leadId,
+      actor_id: userId,
+      type: "task_created",
+      title: `Tarefa criada: ${data.title}`,
+    });
+    return { ok: true };
+  });
+
 export const listLossReasons = createServerFn({ method: "GET" })
+
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const orgId = await orgIdOf(context.supabase, context.userId);

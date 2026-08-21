@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { X, Loader2, Check } from "lucide-react";
+import { X, Loader2, Check, Maximize2, MoreVertical, Phone, MessageCircle, Plus, Calendar, Ban, Edit2 } from "lucide-react";
 import { workspaceQuery } from "@/components/app-shell";
 import { PriorityBadge, formatDateTime, relativeTime } from "@/components/ui-bits";
-import { addLeadNote, completeTask, getLead, listLossReasons, moveLeadStage, updateLead } from "@/lib/crm.functions";
+import { addLeadNote, completeTask, getLead, listLossReasons, moveLeadStage, updateLead, createTask } from "@/lib/crm.functions";
 import { rescheduleMeeting, setAppointmentStatus } from "@/lib/scheduling.functions";
 import { WhatsappButton } from "@/components/whatsapp-button";
 import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
@@ -15,6 +15,19 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { STAGE_DOT } from "@/lib/pipeline-config";
 import { cn } from "@/lib/utils";
 
@@ -115,6 +128,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
   const fetchReasons = useServerFn(listLossReasons);
   const reschedule = useServerFn(rescheduleMeeting);
   const setStatus = useServerFn(setAppointmentStatus);
+  const add = useServerFn(createTask);
 
   const workspace = useQuery(workspaceQuery);
   const { data, isLoading } = useQuery({ queryKey: ["lead", id], queryFn: () => fetchLead({ data: { id } }) });
@@ -123,6 +137,10 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
   const [noteText, setNoteText] = useState("");
   const [newSlot, setNewSlot] = useState("");
   const [stageOpen, setStageOpen] = useState(false);
+  const [taskOpen, setTaskOpen] = useState(false);
+  const [lossOpen, setLossOpen] = useState(false);
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDue, setTaskDue] = useState("");
 
   const invalidate = () => queryClient.invalidateQueries();
 
@@ -132,6 +150,19 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
     onSuccess: () => {
       toast.success("Etapa atualizada");
       setStageOpen(false);
+      setLossOpen(false);
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const taskMutation = useMutation({
+    mutationFn: () => add({ data: { leadId: id, title: taskTitle, dueAt: new Date(taskDue).toISOString() } }),
+    onSuccess: () => {
+      toast.success("Tarefa criada");
+      setTaskOpen(false);
+      setTaskTitle("");
+      setTaskDue("");
       invalidate();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -183,7 +214,16 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
   const notes = (data?.activities ?? []).filter((a) => a.type === "note");
   const appointment = (data?.appointments ?? []).find((a) => a.status !== "cancelled") ?? data?.appointments?.[0];
   const submission = data?.detailedSubmissions?.[0];
-  const classDot = CLASSIFICATION_DOT[(lead?.classification ?? "").toLowerCase()] ?? "bg-slate-400";
+
+  const handleDisqualify = () => {
+    const lostStage = stages.find((s) => s.key === "perdido");
+    if (!lostStage) {
+      toast.error("Etapa 'Perdido' não configurada");
+      return;
+    }
+    setLossOpen(true);
+  };
+
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-foreground/20 backdrop-blur-[1px]" onClick={onClose}>
@@ -202,80 +242,73 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
           </div>
         ) : (
           <>
-            {/* Header */}
-            <div className="border-b border-border p-5">
-              <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+            {/* Header Fixo */}
+            <div className="flex shrink-0 items-center justify-between border-b border-border p-4">
+              <div className="flex items-center gap-3 overflow-hidden">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
                   {initials(lead.name)}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-base font-semibold">{lead.name}</h2>
+                <div className="min-w-0">
+                  <h2 className="truncate font-semibold">{lead.name}</h2>
                   <p className="truncate text-xs text-muted-foreground">{lead.company || "Sem empresa"}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <span>{lead.source || "Origem —"}</span>
-                    <span>•</span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className={cn("h-1.5 w-1.5 rounded-full", classDot)} />
-                      Score {lead.score ?? 0}
-                      {submission?.maxScore ? ` / ${submission.maxScore}` : ""} · {lead.classification || "sem classificação"}
-                    </span>
-                  </div>
                 </div>
-                <button onClick={onClose} className="rounded-md p-2 hover:bg-muted" aria-label="Fechar">
+              </div>
+              <div className="flex items-center gap-1">
+                <Button size="icon" variant="ghost" onClick={() => toast.info("Expandir — Em breve")}>
+                  <Maximize2 className="h-4 w-4" />
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="icon" variant="ghost"><MoreVertical className="h-4 w-4" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => toast.info("Edição completa em breve")}>
+                      <Edit2 className="mr-2 h-4 w-4" /> Editar lead
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="text-destructive" onClick={() => toast.info("Use o botão desqualificar no footer")}>
+                      <Ban className="mr-2 h-4 w-4" /> Desqualificar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={onClose}>Fechar</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button size="icon" variant="ghost" onClick={onClose}>
                   <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {/* Etapa */}
-              <div className="mt-3">
-                <button
-                  type="button"
-                  onClick={() => setStageOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted"
-                >
-                  <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"] ?? "bg-slate-400")} />
-                  {currentStage?.name ?? "Sem etapa"}
-                  <span className="text-muted-foreground">▾</span>
-                </button>
-                {stageOpen && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {stages.map((s) => (
-                      <button
-                        key={s.id}
-                        onClick={() => moveMutation.mutate({ stageId: s.id })}
-                        className={cn(
-                          "rounded-full border px-2.5 py-1 text-xs transition-colors",
-                          s.id === currentStage?.id ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
-                        )}
-                      >
-                        {s.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {currentStage?.key === "perdido" && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {reasons.data?.map((r) => (
-                      <button
-                        key={r.id}
-                        className="rounded-full border border-border px-2.5 py-1 text-xs hover:bg-muted"
-                        onClick={() => moveMutation.mutate({ stageId: currentStage.id, lossReasonId: r.id })}
-                      >
-                        {r.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Ações rápidas */}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <WhatsappButton leadId={lead.id} />
-                <DeleteLeadButton leadId={lead.id} leadName={lead.name} onDeleted={onClose} variant="button" />
+                </Button>
               </div>
             </div>
 
-            {/* Conteúdo */}
+            {/* Sub-header (Etapa) */}
+            <div className="relative flex shrink-0 items-center justify-between border-b border-border bg-muted/20 px-4 py-2">
+              <button
+                type="button"
+                onClick={() => setStageOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
+              >
+                <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"] ?? "bg-slate-400")} />
+                {currentStage?.name ?? "Sem etapa"}
+                <span className="text-muted-foreground">▾</span>
+              </button>
+              {stageOpen && (
+                <div className="absolute left-4 top-10 z-10 w-48 rounded-md border border-border bg-popover p-1 shadow-md">
+                  {stages.map((s) => (
+                    <button
+                      key={s.id}
+                      onClick={() => moveMutation.mutate({ stageId: s.id })}
+                      className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-muted"
+                    >
+                      <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[s.color ?? "slate"])} />
+                      {s.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="text-[10px] font-medium uppercase tracking-tighter text-muted-foreground">
+                Score {lead.score ?? 0}
+              </div>
+            </div>
+
+            {/* Conteúdo Scrollável */}
             <Tabs defaultValue="resumo" className="flex min-h-0 flex-1 flex-col">
               <TabsList className="mx-4 mt-3 flex w-auto flex-wrap justify-start gap-1">
                 <TabsTrigger value="resumo">Resumo</TabsTrigger>
@@ -286,7 +319,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                 <TabsTrigger value="reuniao">Reunião</TabsTrigger>
               </TabsList>
 
-              <div className="min-h-0 flex-1 overflow-y-auto p-5">
+              <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-24">
                 {/* RESUMO */}
                 <TabsContent value="resumo" className="mt-0 space-y-5">
                   <section>
@@ -301,8 +334,6 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                       <Field label="Campanha" value={lead.utm_campaign} />
                       <Field label="Criado em" value={formatDateTime(lead.created_at)} />
                       <Field label="Responsável" value={data.owner?.full_name ?? data.owner?.email} />
-                      <Field label="Score" value={`${lead.score ?? 0}${submission?.maxScore ? ` / ${submission.maxScore}` : ""}`} />
-                      <Field label="Classificação" value={lead.classification} />
                       <div>
                         <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Valor</p>
                         <DealValueField leadId={lead.id} value={lead.deal_value} />
@@ -325,9 +356,8 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                     <section className="card-soft p-4">
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Reunião</p>
                       <p className="mt-1 text-sm">{formatDateTime(appointment.starts_at)}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} minutos ·{" "}
-                        {appointment.status}
+                      <p className="text-xs text-muted-foreground capitalize">
+                        {appointment.status} · {Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} min
                       </p>
                     </section>
                   )}
@@ -363,8 +393,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                           <p className="text-sm font-semibold">{s.quizName}</p>
                           <p className="mt-1 text-xs text-muted-foreground">Concluído em {formatDateTime(s.created_at)}</p>
                           <p className="mt-1 text-xs text-muted-foreground">
-                            Score {s.score}
-                            {s.maxScore ? ` / ${s.maxScore}` : ""} · {s.classification ?? "—"}
+                            Score {s.score}{s.maxScore ? ` / ${s.maxScore}` : ""} · {s.classification ?? "—"}
                           </p>
                         </div>
                         <div className="space-y-2">
@@ -410,28 +439,6 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                       ))}
                     </div>
                   </section>
-
-                  <section>
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tarefas</p>
-                    <div className="space-y-2">
-                      {(data.tasks ?? []).map((t) => (
-                        <div key={t.id} className="flex items-center gap-3 rounded-lg border border-border p-3 text-sm">
-                          <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                          {t.status === "pending" ? (
-                            <>
-                              <PriorityBadge dueAt={t.due_at} />
-                              <Button size="sm" variant="outline" onClick={() => doneMutation.mutate(t.id)}>
-                                Concluir
-                              </Button>
-                            </>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">{t.status === "done" ? "Concluída" : "Cancelada"}</span>
-                          )}
-                        </div>
-                      ))}
-                      {(data.tasks ?? []).length === 0 && <p className="text-sm text-muted-foreground">Sem tarefas.</p>}
-                    </div>
-                  </section>
                 </TabsContent>
 
                 {/* TIMELINE */}
@@ -449,7 +456,6 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                         </p>
                       </li>
                     ))}
-                    {(data.activities ?? []).length === 0 && <p className="text-sm text-muted-foreground">Sem histórico.</p>}
                   </ol>
                 </TabsContent>
 
@@ -463,10 +469,6 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                     <Field label="Term" value={lead.utm_term} />
                     <Field label="FBCLID" value={lead.fbclid} />
                     <Field label="GCLID" value={lead.gclid} />
-                    <Field label="TTCLID" value={lead.ttclid} />
-                    <Field label="Referrer" value={lead.referrer} />
-                    <Field label="Landing page" value={lead.landing_page} />
-                    <Field label="Quiz" value={submission?.quizName} />
                     <Field label="Data de entrada" value={formatDateTime(lead.created_at)} />
                   </div>
                 </TabsContent>
@@ -474,77 +476,100 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                 {/* REUNIÃO */}
                 <TabsContent value="reuniao" className="mt-0 space-y-4">
                   {!appointment ? (
-                    <p className="text-sm text-muted-foreground">Nenhuma reunião agendada para este lead.</p>
+                    <p className="text-sm text-muted-foreground">Nenhuma reunião agendada.</p>
                   ) : (
-                    <>
+                    <div className="space-y-4">
                       <div className="grid grid-cols-2 gap-3">
                         <Field label="Data" value={new Date(appointment.starts_at).toLocaleDateString("pt-BR")} />
-                        <Field
-                          label="Horário"
-                          value={new Date(appointment.starts_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                        />
-                        <Field
-                          label="Duração"
-                          value={`${Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} minutos`}
-                        />
+                        <Field label="Horário" value={new Date(appointment.starts_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} />
                         <Field label="Status" value={appointment.status} />
-                        <Field label="Remarcações" value={appointment.reschedule_count} />
-                        <Field label="Fuso" value={appointment.timezone} />
                       </div>
-
                       <div className="flex flex-wrap gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "confirmed" })}
-                        >
-                          Confirmar
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "completed" })}
-                        >
-                          Realizada
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "no_show" })}
-                        >
-                          No-show
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "cancelled" })}
-                        >
-                          Cancelar reunião
-                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "confirmed" })}>Confirmar</Button>
+                        <Button size="sm" variant="outline" onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "completed" })}>Realizada</Button>
+                        <Button size="sm" variant="outline" onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "no_show" })}>No-show</Button>
                       </div>
-
-                      <div className="card-soft space-y-2 p-4">
-                        <Label className="text-xs">Reagendar</Label>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Input type="datetime-local" className="h-9 w-56" value={newSlot} onChange={(e) => setNewSlot(e.target.value)} />
-                          <Button
-                            size="sm"
-                            disabled={!newSlot || rescheduleMutation.isPending}
-                            onClick={() => rescheduleMutation.mutate(appointment.id)}
-                          >
-                            Reagendar
-                          </Button>
-                        </div>
-                      </div>
-                    </>
+                    </div>
                   )}
                 </TabsContent>
               </div>
             </Tabs>
+
+            {/* Footer Fixo */}
+            <div className="mt-auto flex shrink-0 flex-wrap items-center gap-2 border-t border-border bg-card p-4">
+              <WhatsappButton leadId={lead.id} className="flex-1" />
+              <Button variant="outline" size="sm" className="flex-1" asChild>
+                <a href={`tel:${lead.whatsapp || ""}`}><Phone className="mr-2 h-4 w-4" /> Ligar</a>
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setTaskOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" /> Tarefa
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => toast.info("Agenda em breve")}>
+                <Calendar className="mr-2 h-4 w-4" /> Agenda
+              </Button>
+              <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={handleDisqualify}>
+                <Ban className="mr-2 h-4 w-4" /> Desqualificar
+              </Button>
+            </div>
           </>
         )}
       </div>
+
+      {/* Modais de Ação */}
+      <Dialog open={taskOpen} onOpenChange={setTaskOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Criar nova tarefa</DialogTitle></DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-1.5">
+              <Label>Título da tarefa</Label>
+              <Input placeholder="Ex.: Ligar para follow-up" value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Prazo</Label>
+              <Input type="datetime-local" value={taskDue} onChange={(e) => setTaskDue(e.target.value)} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setTaskOpen(false)}>Cancelar</Button>
+            <Button disabled={!taskTitle || !taskDue || taskMutation.isPending} onClick={() => taskMutation.mutate()}>
+              {taskMutation.isPending ? "Criando..." : "Criar tarefa"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={lossOpen} onOpenChange={setLossOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Motivo da desqualificação</DialogTitle></DialogHeader>
+          <div className="grid gap-2 py-4">
+            {reasons.data?.map((r) => (
+              <Button
+                key={r.id}
+                variant="outline"
+                className="justify-start font-normal"
+                onClick={() => moveMutation.mutate({ stageId: stages.find(s => s.key === 'perdido')?.id || '', lossReasonId: r.id })}
+              >
+                {r.name}
+              </Button>
+            ))}
+            {(!reasons.data || reasons.data.length === 0) && (
+              <Button
+                variant="outline"
+                className="justify-start font-normal"
+                onClick={() => moveMutation.mutate({ stageId: stages.find(s => s.key === 'perdido')?.id || '' })}
+              >
+                Sem motivo específico
+              </Button>
+            )}
+
+
+
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setLossOpen(false)}>Cancelar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
