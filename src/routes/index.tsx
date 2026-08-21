@@ -34,125 +34,113 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 6 — WHATSAPP TEXTO E VARIÁVEIS DINÂMICAS
+        {`ETAPA 6 — MÍDIA WHATSAPP
 
-Agora implemente completamente o node:
+Agora implemente os nodes de mídia WhatsApp:
 
-WhatsApp — Texto
+- Áudio
 
-Esse será o principal tipo de mensagem das automações.
+- Imagem
+
+- Vídeo
+
+- Arquivo
+
+Utilizar a infraestrutura de armazenamento/upload já existente no CRM quando disponível.
+
+NÃO criar um segundo sistema de armazenamento sem necessidade.
 
 ================================
 
-EDITOR
+ÁUDIO
 
 ================================
 
-Quando o usuário selecionar o node WhatsApp — Texto, abrir o painel lateral.
+Node:
+
+WhatsApp — Áudio
 
 Mostrar:
 
-"Enviar mensagem pelo WhatsApp"
+Arquivo de áudio
 
-Campo:
+Botão:
 
-Mensagem
+"Selecionar arquivo"
 
-Textarea grande.
+Também permitir:
 
-Exemplo:
+"Enviar arquivo por URL"
 
-Olá {{nome}}, tudo bem?
+somente se a API atual suportar isso.
 
-Vi que você demonstrou interesse em nossa solução.
+Mostrar preview quando possível.
 
-Podemos conversar?
+Salvar:
 
-================================
+- arquivo;
 
-VARIÁVEIS
+- URL/referência;
 
-================================
+- nome;
 
-Adicionar botão:
+- MIME type;
 
-"+ Inserir variável"
-
-Ao clicar, mostrar catálogo de variáveis.
-
-Categorias:
-
-LEAD
-
-- {{nome}}
-
-- {{telefone}}
-
-- {{email}}
-
-- {{empresa}}
-
-- {{cidade}}
-
-COMERCIAL
-
-- {{responsavel}}
-
-- {{pipeline}}
-
-- {{etapa}}
-
-- {{score}}
-
-AGENDAMENTO
-
-- {{data_reuniao}}
-
-- {{hora_reuniao}}
-
-- {{link_reuniao}}
-
-SISTEMA
-
-- {{data_atual}}
-
-- {{hora_atual}}
-
-IMPORTANTE:
-
-Não inserir valores fixos no banco.
-
-A mensagem deve armazenar os placeholders.
-
-Exemplo:
-
-"Olá {{nome}}"
-
-Somente durante a execução futura o sistema deverá transformar:
-
-{{nome}}
-
-em:
-
-"João"
+- tamanho.
 
 ================================
 
-PREVIEW
+IMAGEM
 
 ================================
 
-Mostrar uma prévia visual:
+Node:
 
-"Prévia da mensagem"
+WhatsApp — Imagem
 
-Exemplo:
+Campos:
 
-Olá João, tudo bem?
+Imagem
 
-Use dados de exemplo somente para preview.
+Legenda opcional
 
-Deixar claramente separado do conteúdo real.
+Permitir preview.
+
+================================
+
+VÍDEO
+
+================================
+
+Node:
+
+WhatsApp — Vídeo
+
+Campos:
+
+Vídeo
+
+Legenda opcional
+
+Permitir preview quando suportado.
+
+================================
+
+ARQUIVO
+
+================================
+
+Node:
+
+WhatsApp — Arquivo
+
+Campos:
+
+Documento/arquivo
+
+Nome do documento
+
+Legenda opcional
 
 ================================
 
@@ -160,51 +148,53 @@ VALIDAÇÃO
 
 ================================
 
-Impedir salvar uma mensagem completamente vazia.
+Validar:
 
-Permitir emojis.
+- arquivo existente;
 
-Permitir quebras de linha.
+- formato suportado;
 
-Preservar formatação básica de texto.
+- tamanho permitido;
 
-Não modificar automaticamente o conteúdo digitado.
+- MIME type;
 
-Não remover variáveis válidas.
+- URL válida quando URL for utilizada.
 
-Caso exista uma variável inválida:
+Os limites devem respeitar a API WhatsApp já conectada ao CRM.
 
-mostrar aviso.
+NÃO inventar limites diferentes.
 
-Exemplo:
-
-"Variável não reconhecida: {{nome_cliente}}"
-
-Não bloquear necessariamente o rascunho, mas impedir ativação se a variável for realmente inválida.
+Se a API retornar limites conhecidos, utilizar esses limites.
 
 ================================
 
-CONTADOR
+SEGURANÇA
 
 ================================
 
-Mostrar contador de caracteres.
+Arquivos devem respeitar organization/workspace.
 
-Não impor um limite artificial menor que o suportado pela API.
+Uma empresa não pode utilizar arquivos privados pertencentes a outra organização.
 
 ================================
 
 IMPORTANTE
 
-Salvar a configuração na automation_step.
+Upload não significa envio.
 
-Não enviar mensagem.
+Ao fazer upload:
 
-Não chamar API.
+NÃO enviar WhatsApp.
 
-Não criar execução.
+O arquivo apenas fica disponível para futura execução.
 
-Apenas salvar a configuração do node.`}
+O node deverá mostrar:
+
+✓ Arquivo configurado
+
+e o nome do arquivo.
+
+Ainda NÃO executar a ação.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
