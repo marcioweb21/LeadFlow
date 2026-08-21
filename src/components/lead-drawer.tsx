@@ -69,7 +69,6 @@ function EditableField({
   field,
   icon: Icon,
   type = "text",
-  whatsappButton,
 }: {
   label: string;
   value: string | null | undefined;
@@ -77,7 +76,6 @@ function EditableField({
   field: "name" | "company" | "whatsapp" | "email" | "instagram" | "source" | "utm_campaign" | "utm_medium" | "utm_content" | "utm_source" | "utm_term";
   icon?: any;
   type?: string;
-  whatsappButton?: React.ReactNode;
 }) {
   const queryClient = useQueryClient();
   const update = useServerFn(updateLead);
@@ -115,31 +113,28 @@ function EditableField({
   }
 
   return (
-    <div className="flex items-center gap-2 w-full group">
-      <button
-        type="button"
-        className="flex items-start gap-3 min-w-0 text-left hover:opacity-80 transition-opacity flex-1"
-        onClick={() => {
-          setDraft(value ?? "");
-          setEditing(true);
-        }}
-        title="Editar"
-      >
-        {Icon && (
-          <Icon className={cn(
-            "mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60",
-            field === 'whatsapp' && value && "text-emerald-500"
-          )} />
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">{label}</p>
-          <p className="mt-0.5 truncate text-[13px] text-foreground/80 group-hover:text-primary transition-colors">
-            {value || "—"}
-          </p>
-        </div>
-      </button>
-      {whatsappButton}
-    </div>
+    <button
+      type="button"
+      className="flex items-start gap-3 min-w-0 text-left hover:opacity-80 transition-opacity w-full group"
+      onClick={() => {
+        setDraft(value ?? "");
+        setEditing(true);
+      }}
+      title="Editar"
+    >
+      {Icon && (
+        <Icon className={cn(
+          "mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60",
+          field === 'whatsapp' && value && "text-emerald-500"
+        )} />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">{label}</p>
+        <p className="mt-0.5 truncate text-[13px] text-foreground/80 group-hover:text-primary transition-colors">
+          {value || "—"}
+        </p>
+      </div>
+    </button>
   );
 }
 
@@ -336,139 +331,74 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
 
               <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-24">
                 {/* RESUMO */}
-                <TabsContent value="resumo" className="mt-0">
-                  <div className="grid grid-cols-[45fr_1px_55fr] gap-0">
-                    {/* Coluna Esquerda: Contato/Informações (~45%) */}
-                    <div className="space-y-6 py-2 pr-6">
-                      <section className="space-y-5">
-                        <EditableField
-                          label="WhatsApp"
-                          value={lead.whatsapp}
-                          leadId={lead.id}
-                          field="whatsapp"
-                          icon={MessageCircle}
-                          whatsappButton={lead.whatsapp ? <WhatsappButton leadId={lead.id} size="icon" className="h-7 w-7" /> : null}
-                        />
-                        <EditableField label="E-mail" value={lead.email} leadId={lead.id} field="email" icon={Mail} />
-                        <EditableField label="Instagram" value={lead.instagram} leadId={lead.id} field="instagram" icon={Instagram} />
-                        <EditableField label="Origem" value={lead.source} leadId={lead.id} field="source" icon={Globe} />
-                        <EditableField label="Campanha" value={lead.utm_campaign} leadId={lead.id} field="utm_campaign" icon={Target} />
+                <TabsContent value="resumo" className="mt-0 space-y-5">
+                  <div className="grid grid-cols-[200px_1fr] gap-8">
+                    {/* Coluna Esquerda: Contato/UTMs */}
+                    <div className="space-y-6 border-r border-border pr-6">
+                      <section className="space-y-4">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Contato</p>
+                        <div className="space-y-3">
+                          <EditableField label="Nome" value={lead.name} leadId={lead.id} field="name" icon={User} />
+                          <EditableField label="WhatsApp" value={lead.whatsapp} leadId={lead.id} field="whatsapp" icon={MessageCircle} />
+                          <EditableField label="E-mail" value={lead.email} leadId={lead.id} field="email" icon={Mail} />
+                          <EditableField label="Empresa" value={lead.company} leadId={lead.id} field="company" icon={Globe} />
+                          <EditableField label="Instagram" value={lead.instagram} leadId={lead.id} field="instagram" icon={Instagram} />
+                        </div>
                       </section>
 
-                      <section className="space-y-4 pt-4 border-t border-border/50">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50">UTMs</p>
-                        <div className="grid gap-x-4 gap-y-3">
-                          <Field label="Source" value={lead.utm_source} icon={Globe} />
-                          <Field label="Medium" value={lead.utm_medium} icon={Share2} />
-                          <Field label="Campaign" value={lead.utm_campaign} icon={Target} />
-                          <Field label="Content" value={lead.utm_content} icon={Hash} />
-                          <Field label="Term" value={lead.utm_term} icon={Tag} />
+                      <section className="space-y-4">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Marketing</p>
+                        <div className="space-y-2">
+                          <EditableField label="Origem" value={lead.source} leadId={lead.id} field="source" icon={Globe} />
+                          <EditableField label="Campanha" value={lead.utm_campaign} leadId={lead.id} field="utm_campaign" icon={Target} />
+                          <EditableField label="Mídia" value={lead.utm_medium} leadId={lead.id} field="utm_medium" icon={Share2} />
+                          <EditableField label="Conteúdo" value={lead.utm_content} leadId={lead.id} field="utm_content" icon={Hash} />
                         </div>
                       </section>
                     </div>
 
-                    {/* Separador Vertical */}
-                    <div className="w-[1px] bg-border/50" />
-
-                    {/* Coluna Direita: Cards Comerciais (~55%) */}
-                    <div className="space-y-4 py-2 pl-6">
-                      {/* Responsável */}
-                      <div className="rounded-lg border border-border/50 bg-card p-3 shadow-sm">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Responsável</p>
-                        <div className="mt-3 flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs font-semibold overflow-hidden border border-border/50">
+                    {/* Coluna Direita: Cards Comerciais */}
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="card-soft p-4">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Responsável</p>
+                          <div className="mt-3 flex items-center gap-2">
+                            <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
                               {initials(data.owner?.full_name ?? data.owner?.email)}
                             </div>
-                            <p className="text-[13px] font-medium text-foreground/80 truncate max-w-[120px]">
-                              {data.owner?.full_name ?? data.owner?.email ?? "Não atribuído"}
-                            </p>
+                            <p className="text-sm font-medium">{data.owner?.full_name ?? data.owner?.email ?? "Não atribuído"}</p>
                           </div>
-                          <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" onClick={() => toast.info("Em breve: Alterar responsável")}>
-                            Alterar
-                          </Button>
                         </div>
-                      </div>
-
-                      {/* Reunião */}
-                      <div className="rounded-lg border border-border/50 bg-card p-3 shadow-sm">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Reunião</p>
-                        {appointment ? (
-                          <div className="mt-2 space-y-1">
-                            <p className="text-[13px] font-bold text-foreground/90">{formatDateTime(appointment.starts_at)}</p>
-                            <p className="text-[11px] text-muted-foreground/70">
-                              Duração: {Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} min
-                            </p>
-                            <Button variant="link" size="sm" className="h-auto p-0 mt-1 text-[11px] text-primary" onClick={() => navigate({ to: '/agenda' })}>
-                              Ver no calendário
-                            </Button>
-                          </div>
-                        ) : (
-                          <p className="mt-2 text-[12px] text-muted-foreground italic">Nenhuma reunião agendada</p>
-                        )}
-                      </div>
-
-                      {/* Valor do Cliente */}
-                      <div className="rounded-lg border border-border/50 bg-card p-3 shadow-sm">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Valor do Cliente</p>
-                        <div className="mt-2 flex items-center justify-between">
-                          <div className="text-lg font-bold text-foreground/90 tracking-tight">
+                        <div className="card-soft p-4">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Valor do Cliente</p>
+                          <div className="mt-3">
                             <DealValueField leadId={lead.id} value={lead.deal_value} />
                           </div>
                         </div>
                       </div>
 
-                      {/* Próxima Ação */}
-                      <div className="rounded-lg border border-border/50 bg-card p-3 shadow-sm relative">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Próxima Ação</p>
-                        {lead.next_action ? (
-                          <div className="mt-3 space-y-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="text-[13px] font-medium text-foreground/80 leading-snug">{lead.next_action}</p>
-                              {lead.next_action_at && <PriorityBadge dueAt={lead.next_action_at} />}
-                            </div>
-                            <div className="flex flex-col gap-0.5">
-                              {lead.next_action_at && (
-                                <p className="text-[11px] text-muted-foreground/70">
-                                  Data: {formatDateTime(lead.next_action_at)}
-                                </p>
-                              )}
-                              <p className="text-[11px] text-muted-foreground/70">
-                                Responsável: {data.owner?.full_name ?? "Sistema"}
-                              </p>
-                            </div>
-                            <Button variant="outline" size="sm" className="w-full h-8 text-[11px] mt-1" onClick={() => toast.info("Ação concluída")}>
-                              Marcar como concluída
-                            </Button>
-                          </div>
-                        ) : (
-                          <p className="mt-2 text-[12px] text-muted-foreground italic">Nenhuma ação pendente</p>
-                        )}
-                      </div>
-                      
-                      {/* Seletor de Etapa (Movido para card compacto) */}
-                      <div className="rounded-lg border border-border/50 bg-card p-3 shadow-sm relative">
+                      <div className="card-soft p-4 relative">
                         <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Etapa do Funil</p>
                         <div className="mt-3">
                           <button
                             type="button"
                             onClick={() => setStageOpen((v) => !v)}
-                            className="flex w-full items-center justify-between rounded-md border border-border/50 bg-background px-3 py-1.5 text-[13px] hover:bg-muted transition-colors"
+                            className="flex w-full items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm hover:bg-muted"
                           >
                             <div className="flex items-center gap-2">
-                              <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"])} />
-                              <span className="font-medium text-foreground/80">{currentStage?.name ?? "Sem etapa"}</span>
+                              <span className={cn("h-2 w-2 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"])} />
+                              {currentStage?.name ?? "Sem etapa"}
                             </div>
-                            <span className="text-muted-foreground/50 text-[10px]">▼</span>
+                            <span className="text-muted-foreground">▾</span>
                           </button>
                         </div>
                         {stageOpen && (
-                          <div className="absolute left-0 right-0 top-full z-20 mt-1 rounded-md border border-border bg-popover p-1 shadow-xl">
+                          <div className="absolute left-4 right-4 top-full z-10 mt-1 rounded-md border border-border bg-popover p-1 shadow-lg">
                             {stages.map((s) => (
                               <button
                                 key={s.id}
                                 onClick={() => moveMutation.mutate({ stageId: s.id })}
-                                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-[12px] hover:bg-muted text-left transition-colors"
+                                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-muted text-left"
                               >
                                 <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[s.color ?? "slate"])} />
                                 {s.name}
@@ -477,6 +407,42 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                           </div>
                         )}
                       </div>
+
+                      {appointment && (
+                        <div className="card-soft p-4 border-l-4 border-l-primary">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Reunião agendada</p>
+                          <p className="mt-2 text-sm font-semibold">{formatDateTime(appointment.starts_at)}</p>
+                          <p className="text-xs text-muted-foreground">{appointment.status} · {Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} min</p>
+                          <Button variant="link" size="sm" className="h-auto p-0 mt-2 text-xs" onClick={() => navigate({ to: '/agenda' })}>Ver no calendário</Button>
+                        </div>
+                      )}
+
+                      {lead.next_action && (
+                        <div className="card-soft p-4">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Próxima Ação</p>
+                          <div className="mt-2 flex items-center justify-between">
+                            <p className="text-sm">{lead.next_action}</p>
+                            {lead.next_action_at && <PriorityBadge dueAt={lead.next_action_at} />}
+                          </div>
+                          {lead.next_action_at && <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(lead.next_action_at)}</p>}
+                        </div>
+                      )}
+
+                      {openTasks.length > 0 && (
+                        <div className="card-soft p-4">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Tarefas Pendentes</p>
+                          <div className="mt-3 space-y-2">
+                            {openTasks.slice(0, 2).map((t) => (
+                              <div key={t.id} className="flex items-center justify-between text-xs">
+                                <span className="truncate flex-1 pr-2">{t.title}</span>
+                                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => doneMutation.mutate(t.id)}>
+                                  <Check className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </TabsContent>
@@ -513,42 +479,20 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                       )}
                     </div>
 
-                    <div className="border-l border-border pl-6 space-y-5">
-                      <div className="flex items-center justify-between">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Atividades Recentes</p>
-                      </div>
-                      
-                      <div className="relative space-y-6 before:absolute before:inset-y-0 before:left-[3px] before:w-[1px] before:bg-border/50">
-                        {(data.activities ?? []).slice(0, 5).map((a) => (
-                          <div key={a.id} className="relative pl-6">
-                            <span className="absolute left-0 top-1 h-[7px] w-[7px] rounded-full bg-primary ring-[3px] ring-background" />
-                            <div className="space-y-0.5">
-                              <p className="text-[12px] font-semibold text-foreground/90 leading-tight">{a.title}</p>
-                              {a.description && (
-                                <p className="text-[11px] text-muted-foreground/70 line-clamp-2 leading-relaxed">
-                                  {a.description}
-                                </p>
-                              )}
-                              <div className="flex items-center gap-2 mt-1">
-                                <p className="text-[10px] text-muted-foreground/50 font-medium">
-                                  {formatDateTime(a.created_at)}
-                                </p>
-                                <span className="text-[10px] text-muted-foreground/30">•</span>
-                                <p className="text-[10px] text-muted-foreground/50 font-medium">
-                                  {a.type === 'system' ? 'Sistema' : (data.owner?.full_name ?? 'Usuário')}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
+                    <div className="border-l border-border pl-6 space-y-4">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Atividades Recentes</p>
+                      <ol className="space-y-4">
+                        {(data.activities ?? []).slice(0, 8).map((a) => (
+                          <li key={a.id} className="relative pl-4 text-xs">
+                            <span className="absolute left-0 top-1.5 h-1.5 w-1.5 rounded-full bg-primary/40" />
+                            <p className="font-semibold text-foreground/80 leading-snug">{a.title}</p>
+                            <p className="mt-0.5 text-[10px] text-muted-foreground/60">
+                              {formatDateTime(a.created_at)}
+                            </p>
+                          </li>
                         ))}
-                      </div>
-
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="w-full text-[10px] h-7 font-semibold text-muted-foreground hover:text-primary transition-colors" 
-                        onClick={() => toast.info("Timeline completa na aba Histórico")}
-                      >
+                      </ol>
+                      <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground" onClick={() => toast.info("Timeline completa na aba Histórico")}>
                         Ver todas atividades
                       </Button>
                     </div>
@@ -640,47 +584,19 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
             </Tabs>
 
             {/* Footer Fixo */}
-            <div className="mt-auto flex shrink-0 items-center justify-between gap-2 border-t border-border/50 bg-background p-4 shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
-              <div className="flex flex-1 items-center gap-2">
-                <WhatsappButton 
-                  leadId={lead.id} 
-                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold" 
-                  showText
-                  iconOnly={false}
-                />
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold" 
-                  asChild
-                >
-                  <a href={`tel:${lead.whatsapp || ""}`}><Phone className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" /> Ligar</a>
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold"
-                  onClick={() => setTaskOpen(true)}
-                >
-                  <Plus className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" /> Tarefa
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="h-9 flex-1 bg-white hover:bg-muted text-foreground border-border/50 shadow-sm text-xs font-semibold"
-                  onClick={() => navigate({ to: "/agenda" })}
-                >
-                  <Calendar className="mr-2 h-3.5 w-3.5 text-muted-foreground/70" /> Agenda
-                </Button>
-              </div>
-              
-              <Button 
-                variant="destructive" 
-                size="sm" 
-                className="h-9 px-4 shadow-sm text-xs font-semibold bg-red-600 hover:bg-red-700"
-                onClick={handleDisqualify}
-              >
-                <Ban className="mr-2 h-3.5 w-3.5" /> Desqualificar
+            <div className="mt-auto flex shrink-0 flex-wrap items-center gap-2 border-t border-border bg-card p-4">
+              <WhatsappButton leadId={lead.id} className="flex-1" />
+              <Button variant="outline" size="sm" className="flex-1" asChild>
+                <a href={`tel:${lead.whatsapp || ""}`}><Phone className="mr-2 h-4 w-4" /> Ligar</a>
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setTaskOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" /> Tarefa
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate({ to: "/agenda" })}>
+                <Calendar className="mr-2 h-4 w-4" /> Agenda
+              </Button>
+              <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={handleDisqualify}>
+                <Ban className="mr-2 h-4 w-4" /> Desqualificar
               </Button>
             </div>
           </>

@@ -14,15 +14,13 @@ export function WhatsappButton({
   variant = "outline",
   className,
   iconOnly = false,
-  showText = false,
 }: {
   leadId: string;
   label?: string;
-  size?: "sm" | "icon" | "default";
+  size?: "sm" | "icon";
   variant?: "outline" | "ghost" | "secondary" | "default";
   className?: string;
   iconOnly?: boolean;
-  showText?: boolean;
 }) {
   const navigate = useNavigate();
   const start = useServerFn(startConversationForLead);
@@ -45,11 +43,11 @@ export function WhatsappButton({
   return (
     <Button size={size} variant={variant} className={cn(className)} disabled={busy} onClick={open} aria-label={label}>
       {busy ? (
-        <Loader2 className={cn("h-4 w-4 animate-spin", (!iconOnly || showText) && "mr-2")} />
+        <Loader2 className={cn("h-4 w-4 animate-spin", !iconOnly && "mr-2")} />
       ) : (
-        <MessageCircle className={cn("h-4 w-4 text-emerald-500", (!iconOnly || showText) && "mr-2")} />
+        <MessageCircle className={cn("h-4 w-4", !iconOnly && "mr-2")} />
       )}
-      {(!iconOnly || showText) && (showText ? "WhatsApp" : label)}
+      {!iconOnly && label}
     </Button>
   );
 }

@@ -34,7 +34,271 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        'Faça o refinamento final do Sidebar existente.\n\nNesta etapa ajuste somente atividades, footer, scroll e acabamento visual.\n\nATIVIDADES RECENTES\n\nNa área inferior direita do conteúdo, mostrar:\n\nATIVIDADES RECENTES\n\nUtilizar uma timeline vertical.\n\nCada atividade deve possuir:\n\npequeno círculo;\n\nlinha vertical;\n\ntítulo;\n\ndescrição;\n\ndata/hora.\n\nExemplo:\n\nLead movido para Agendado\n\npor Pedro Santos\n\n18/08/2026 às 10:45\n\nReunião agendada\n\npara 26/08/2026 às 14:00\n\npor Pedro Santos\n\nValor do cliente definido\n\nR$ 5.000,00\n\npor Pedro Santos\n\nLead criado\n\npor Sistema\n\n18/08/2026 às 10:23\n\nNo final:\n\nVer todas atividades\n\ncomo botão horizontal.\n\nUtilizar os dados reais do sistema.\n\nFOOTER\n\nO footer deve ficar fixo na parte inferior absoluta do sidebar.\n\nMesmo quando o usuário rolar o conteúdo, ele continua visível.\n\nMostrar:\n\nEnviar WhatsApp\n\nLigar\n\nCriar tarefa\n\nAgendar reunião\n\nDesqualificar\n\nOs quatro primeiros devem ser botões brancos com borda cinza clara.\n\nDesqualificar deve ser vermelho.\n\nTodos possuem ícones pequenos.\n\nDesqualificar possui uma seta/dropdown.\n\nSCROLL\n\nGarantir exatamente:\n\nPipeline → scroll independente\n\nSidebar → scroll independente\n\nDentro do sidebar:\n\nHeader → FIXO\n\nConteúdo → SCROLL\n\nFooter → FIXO\n\nNão permitir:\n\nscroll duplo desnecessário;\n\nscroll horizontal;\n\nfooter se movimentando;\n\nheader se movimentando;\n\nPipeline rolando junto com sidebar.\n\nACABAMENTO\n\nO resultado deve ser:\n\ncompacto;\n\nmoderno;\n\nlimpo;\n\nprofissional;\n\nsemelhante a um CRM SaaS;\n\ncom bastante informação sem parecer poluído.\n\nEvitar:\n\npadding excessivo;\n\nfontes grandes;\n\ncards gigantes;\n\nsombras fortes;\n\nbotões enormes;\n\nexcesso de cores.\n\nNão alterar funcionalidades ou arquitetura.\n\nApenas finalize o refinamento visual.' (on element 'body' at '/src/routes/index.tsx:1')
+        {`Agora faça o refinamento final do sidebar de detalhes do lead.
+
+O objetivo desta etapa é deixar o resultado visualmente muito próximo do print anexado e garantir que a experiência esteja consistente.
+
+Não adicionar novas funcionalidades nesta etapa.
+
+1. FIDELIDADE VISUAL
+
+Compare a implementação atual com o print.
+
+Ajustar:
+
+largura;
+
+altura;
+
+espaçamentos;
+
+padding;
+
+margem;
+
+tipografia;
+
+tamanho dos títulos;
+
+tamanho dos labels;
+
+tamanho dos ícones;
+
+border-radius;
+
+bordas;
+
+sombras;
+
+badges;
+
+cores;
+
+alinhamento;
+
+distância entre cards;
+
+tabs;
+
+footer;
+
+header.
+
+Evitar excesso de espaço vazio.
+
+O sidebar deve parecer compacto e profissional, como no print.
+
+2. SCROLL
+
+Garantir a seguinte arquitetura:
+
+Pipeline:
+
+scroll independente
+
+Sidebar:
+
+scroll independente
+
+Dentro do sidebar:
+
+HEADER → FIXO
+
+CONTEÚDO → SCROLL
+
+FOOTER → FIXO
+
+Não permitir:
+
+scroll duplo desnecessário;
+
+scroll horizontal;
+
+footer movimentando;
+
+header movimentando;
+
+Pipeline movimentando junto com sidebar.
+
+3. PERFORMANCE
+
+Verificar se abrir um lead:
+
+não recarrega a página;
+
+não refaz queries desnecessárias;
+
+não causa flickering;
+
+não cria múltiplas instâncias do sidebar;
+
+não mantém dados do lead anterior.
+
+Ao trocar de lead:
+
+limpar estado anterior;
+
+carregar dados do novo lead;
+
+manter sidebar aberto.
+
+4. ESTADOS
+
+Criar tratamento visual para:
+
+Loading
+
+Mostrar skeleton/loading enquanto os dados carregam.
+
+Erro
+
+Mostrar mensagem amigável caso os dados não possam ser carregados.
+
+Sem dados
+
+Mostrar estado vazio quando:
+
+não houver reunião;
+
+não houver tarefas;
+
+não houver notas;
+
+não houver atividades;
+
+não houver respostas.
+
+Não mostrar campos quebrados ou undefined.
+
+5. RESPONSIVIDADE
+
+Testar:
+
+desktop grande;
+
+desktop médio;
+
+tablet;
+
+mobile.
+
+Garantir:
+
+nenhum overflow horizontal;
+
+textos não quebrando o layout;
+
+botões acessíveis;
+
+footer funcional;
+
+header funcional.
+
+6. INTEGRIDADE DO SISTEMA
+
+Verificar que o novo sidebar não alterou:
+
+Pipeline;
+
+Kanban;
+
+score;
+
+quiz;
+
+tracking;
+
+UTMs;
+
+WhatsApp;
+
+tarefas;
+
+calendário;
+
+reuniões;
+
+automações;
+
+histórico;
+
+usuários;
+
+permissões.
+
+7. TESTE COMPLETO
+
+Executar este fluxo:
+
+Abrir CRM.
+
+Abrir Pipeline.
+
+Clicar em um lead.
+
+Abrir sidebar.
+
+Verificar informações.
+
+Rolar sidebar.
+
+Confirmar que Pipeline permanece independente.
+
+Trocar aba.
+
+Abrir respostas do quiz.
+
+Abrir atividades.
+
+Abrir tarefas.
+
+Abrir notas.
+
+Abrir histórico.
+
+Alterar responsável.
+
+Alterar valor.
+
+Alterar etapa.
+
+Criar tarefa.
+
+Agendar reunião.
+
+Abrir WhatsApp.
+
+Fechar sidebar.
+
+Abrir outro lead.
+
+Confirmar que nenhum dado do lead anterior permanece.
+
+REGRA FINAL
+
+Não faça refatorações desnecessárias no restante do sistema.
+
+Não reescreva componentes que já funcionam.
+
+Não substitua integrações existentes.
+
+Não crie estruturas duplicadas.
+
+Faça somente os ajustes necessários para que o sidebar fique:
+
+fiel ao print + funcional + performático + integrado ao CRM existente.
+
+Ao finalizar, informe objetivamente:
+
+quais arquivos/componentes foram alterados;
+
+quais funcionalidades foram reutilizadas;
+
+quais funcionalidades foram novas;
+
+quais testes foram executados;
+
+se existe algum ponto que precisa de atenção.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
