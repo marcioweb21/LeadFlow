@@ -34,155 +34,235 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 8 — ESTADO PERSISTENTE E CHECKPOINTS
+        {`ETAPA 8 — EXECUTOR DE CADA TIPO DE NODE
 
-Agora implemente o sistema de CHECKPOINTS das execuções.
+Agora implemente o executor responsável por interpretar cada tipo de automation_step.
 
-Essa é uma das partes mais importantes do motor.
+Criar uma camada conceitual:
 
-A regra é:
+executeAutomationStep()
 
-CADA PASSO CONCLUÍDO PRECISA TER SEU ESTADO SALVO.
-
-Não confiar em memória.
-
-================================
-
-EXEMPLO
-
-Lead:
-
-João
-
-Fluxo:
-
-WhatsApp
-
-↓
-
-Aguardar 1 dia
-
-↓
-
-WhatsApp
-
-Depois do primeiro WhatsApp:
-
-Salvar:
-
-current_step_id = delay_1
-
-status = waiting
-
-resume_at = amanhã 10:00
-
-================================
-
-REINÍCIO
-
-Se o servidor reiniciar:
-
-O sistema deverá consultar:
-
-enrollments ativos
-
-e:
-
-executions pendentes
-
-e continuar do ponto persistido.
-
-Não executar novamente o WhatsApp anterior.
-
-================================
-
-CHECKPOINT
-
-Após cada step importante:
-
-persistir:
-
-- enrollment_id;
+Ela deverá receber:
 
 - automation_id;
 
+- enrollment_id;
+
+- lead_id;
+
 - step_id;
 
-- status;
+- execution_id.
 
-- started_at;
+Identificar:
 
-- completed_at;
+step.type
 
-- resume_at;
-
-- attempts;
-
-- last_error;
-
-- result/reference.
+e executar o comportamento correspondente.
 
 ================================
 
-WAITING
+WHATSAPP TEXTO
 
-Quando chegar em:
+Executar:
 
-Aguardar 1 dia
+- resolver número;
 
-não manter uma thread aberta.
+- resolver variáveis;
 
-Persistir:
+- montar mensagem;
+
+- gerar idempotency key;
+
+- chamar API WhatsApp;
+
+- registrar resultado.
+
+Depois:
+
+marcar step como completed.
+
+================================
+
+WHATSAPP ÁUDIO
+
+Executar:
+
+- resolver mídia;
+
+- resolver número;
+
+- chamar API;
+
+- registrar resultado.
+
+================================
+
+WHATSAPP IMAGEM
+
+Executar:
+
+- mídia;
+
+- legenda;
+
+- número;
+
+- API.
+
+================================
+
+WHATSAPP VÍDEO
+
+Executar:
+
+- mídia;
+
+- legenda;
+
+- número;
+
+- API.
+
+================================
+
+WHATSAPP ARQUIVO
+
+Executar:
+
+- arquivo;
+
+- legenda;
+
+- número;
+
+- API.
+
+================================
+
+DELAY
+
+NÃO ficar aguardando dentro do worker.
+
+Ao chegar no delay:
+
+calcular resume_at.
+
+Salvar:
 
 status = waiting
 
-resume_at = timestamp futuro
+e encerrar o processamento daquele momento.
 
-O worker poderá buscar posteriormente os registros cujo:
-
-resume_at <= now
+O worker retorna.
 
 ================================
 
-CURRENT STEP
+CONDIÇÃO
 
-O enrollment deverá possuir referência ao step atual.
+Avaliar configuração.
 
-Exemplo:
+Resultado:
 
-current_step_id
+TRUE
 
-Isso permite recuperar o fluxo.
+ou:
+
+FALSE
+
+Depois procurar conexão:
+
+yes
+
+ou:
+
+no
+
+e definir o próximo step.
 
 ================================
 
-HISTÓRICO
+ALTERAR ETAPA
 
-Não sobrescrever completamente o histórico.
+Executar alteração de etapa do lead.
 
-Registrar os passos executados.
+Depois continuar.
 
-Exemplo:
+================================
 
-1. Trigger — completed
+ALTERAR RESPONSÁVEL
 
-2. WhatsApp — completed
+Atualizar responsável.
 
-3. Delay — waiting
+Depois continuar.
 
-4. WhatsApp — pending
+================================
+
+TAG
+
+Adicionar/remover tag.
+
+Depois continuar.
+
+================================
+
+TAREFA
+
+Criar tarefa.
+
+Registrar resultado.
+
+Depois continuar.
+
+================================
+
+NOTIFICAÇÃO
+
+Criar/enviar notificação conforme infraestrutura existente.
+
+Depois continuar.
+
+================================
+
+ENCERRAR
+
+Marcar:
+
+enrollment = completed
+
+Não continuar.
+
+================================
+
+STEP DESCONHECIDO
+
+Nunca executar silenciosamente.
+
+Marcar:
+
+failed
+
+Registrar erro:
+
+"Tipo de etapa não suportado."
 
 ================================
 
 IMPORTANTE
 
-Não guardar payloads gigantes dentro da execução.
+Separar:
 
-Guardar referências quando necessário.
+ORQUESTRAÇÃO
 
-Especialmente arquivos e mídias.
+de:
 
-Essa abordagem reduz o tamanho do estado persistente e facilita recuperação. :contentReference[oaicite:1]{index=1}`}
+AÇÃO.
+
+O motor decide qual step executar.
+
+O serviço da ação executa o efeito externo.
+
+Essa separação facilita retries e manutenção. :contentReference[oaicite:2]{index=2}`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
