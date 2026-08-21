@@ -34,210 +34,233 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`Agora vamos continuar a implementação do sidebar de detalhes do lead criado na etapa anterior.
+        {`Agora continue a implementação do sidebar existente.
 
-**Não recrie o sidebar.** Trabalhe sobre a estrutura já criada.
+Não recrie o componente.
 
-Use novamente o print anexado como referência visual.
+Nesta etapa vamos implementar a área inferior do sidebar, seguindo fielmente o print.
 
-Nesta etapa quero implementar o conteúdo principal de informações do lead.
+ABAS
 
-## COLUNA ESQUERDA
+Criar as seguintes abas:
 
-Criar uma coluna para informações de contato.
+Respostas do Quiz
 
-Mostrar:
+Atividades
 
-### WhatsApp
+Tarefas
 
-* número do lead;
-* ícone do WhatsApp.
+Notas
 
-Utilizar a integração WhatsApp já existente.
+Histórico
 
-Não criar uma nova integração.
+A aba padrão ao abrir um lead deve ser:
 
-### E-mail
+Respostas do Quiz
 
-Mostrar:
+A aba ativa deve possuir:
 
-* label E-mail;
-* endereço de e-mail.
+texto destacado;
 
-### Instagram
+linha inferior;
 
-Mostrar:
+aparência semelhante ao print.
 
-* label Instagram;
-* @username.
+RESPOSTAS DO QUIZ
 
-### Origem
+Mostrar as respostas reais do quiz daquele lead.
 
-Mostrar a origem real do lead.
+Cada pergunta deve ser exibida em um card.
+
+Estrutura:
+
+Pergunta
+
+Resposta
 
 Exemplo:
 
-Facebook
+Qual o tamanho aproximado da área?
 
-### Campanha
+Entre 100 e 200m²
 
-Mostrar a campanha real associada ao lead.
+Outro:
 
-### UTMs
+Qual o investimento previsto para este projeto?
 
-Mostrar:
+Entre R$ 5.000 e R$ 10.000
 
-* UTM Source
-* UTM Medium
-* UTM Campaign
-* UTM Content
-* UTM Term
+Regras:
 
-Esses dados devem ser somente leitura.
+utilizar dados reais;
 
-Não alterar a estrutura atual de tracking.
+preservar ordem original;
 
----
+mostrar todas as perguntas;
 
-# COLUNA DIREITA
+não criar respostas fictícias;
 
-Criar os cards comerciais semelhantes ao print.
+não truncar informações importantes;
 
-## RESPONSÁVEL
+permitir scroll pelo container principal.
 
-Card contendo:
+ATIVIDADES
 
-* título RESPONSÁVEL;
-* avatar;
-* nome do responsável;
-* botão Alterar.
+Criar timeline das atividades reais do lead.
 
-Ao clicar em Alterar:
+Exibir:
 
-* abrir seletor de usuários;
-* permitir selecionar outro responsável;
-* salvar usando a lógica existente;
-* atualizar o sidebar;
-* atualizar o Kanban;
-* registrar no histórico se essa funcionalidade já existir.
+evento;
 
-Não criar uma nova lógica de usuários.
+descrição;
 
----
+usuário responsável;
 
-# REUNIÃO
+data;
 
-Criar card REUNIÃO.
+horário.
 
-Mostrar:
+Exemplos:
 
-* data;
-* horário;
-* duração;
-* responsável/closer.
+Lead criado
 
-Adicionar botão:
+Lead movido para outra etapa
 
-Ver no calendário
+Reunião agendada
 
-Utilizar o calendário existente.
+Valor alterado
 
-Não criar novo sistema de calendário.
+Responsável alterado
 
----
+Criar botão:
 
-# VALOR DO CLIENTE
+Ver todas as atividades
 
-Criar card:
+Utilizar o histórico/atividade já existente.
 
-VALOR DO CLIENTE
+Não criar uma segunda fonte de dados.
 
-Mostrar o valor atual em destaque.
+TAREFAS
+
+Mostrar tarefas vinculadas ao lead.
+
+Cada tarefa deve mostrar:
+
+título;
+
+responsável;
+
+data;
+
+horário;
+
+status;
+
+prioridade.
 
 Adicionar:
 
-Editar valor
+Criar tarefa
 
-Ao editar:
+Ao clicar, abrir o sistema de criação de tarefa já existente.
 
-* salvar valor;
-* atualizar sidebar;
-* atualizar lead;
-* utilizar mutation existente sempre que possível.
+Permitir concluir tarefas diretamente quando a arquitetura atual permitir.
 
----
+NOTAS
 
-# ETAPA DO FUNIL
+Criar uma área para notas internas.
 
-Criar card:
+Mostrar:
 
-ETAPA DO FUNIL
+conteúdo;
 
-Mostrar a etapa atual em um dropdown/select.
+autor;
 
-O usuário deve conseguir alterar a etapa diretamente no sidebar.
+data;
 
-Ao alterar:
+horário.
 
-* atualizar lead;
-* atualizar posição do card no Kanban;
-* atualizar contador da etapa;
-* manter automações existentes;
-* registrar histórico quando aplicável.
+Adicionar opção:
 
-Não criar uma segunda lógica de movimentação.
+Nova nota
 
-Utilizar a mesma mutation/função utilizada pelo Kanban.
+Salvar a nota vinculada ao lead.
 
----
+Utilizar a estrutura existente se já houver.
 
-# SCORE E STATUS
+HISTÓRICO
 
-Criar dois cards pequenos lado a lado.
+Mostrar uma timeline de alterações importantes.
 
-SCORE:
+Exemplos:
 
-mostrar score real.
+Lead criado;
 
-STATUS:
+responsável alterado;
 
-mostrar status real.
+etapa alterada;
 
-Utilizar as mesmas regras já existentes.
+status alterado;
 
-Não recalcular score dentro do sidebar.
+valor alterado;
 
----
+reunião criada;
 
-# VISUAL
+reunião alterada;
 
-Manter:
+tarefa criada;
 
-* cards brancos;
-* bordas suaves;
-* border-radius;
-* espaçamento compacto;
-* labels menores;
-* valores em destaque;
-* badges coloridos;
-* tipografia semelhante ao print.
+tarefa concluída;
 
-Não alterar a identidade visual geral do CRM.
+nota adicionada.
 
-## CRITÉRIO DE ACEITE
+Cada item deve mostrar:
+
+ação;
+
+usuário;
+
+data;
+
+horário.
+
+UX
+
+As abas devem trocar apenas o conteúdo inferior.
+
+Não recarregar a página.
+
+Não fechar o sidebar.
+
+Não perder o lead selecionado.
+
+Não alterar a Pipeline.
+
+O scroll deve continuar sendo independente.
+
+CRITÉRIO DE ACEITE
 
 Testar:
 
-* abrir diferentes leads;
-* verificar dados diferentes;
-* alterar responsável;
-* alterar valor;
-* alterar etapa;
-* confirmar atualização do Kanban;
-* confirmar que UTMs permanecem corretas;
-* confirmar que nenhum dado de um lead aparece em outro.
+abrir lead;
 
-Não modificar funcionalidades fora do sidebar.`}
+abrir Respostas do Quiz;
+
+trocar para Atividades;
+
+trocar para Tarefas;
+
+trocar para Notas;
+
+trocar para Histórico;
+
+voltar para Respostas;
+
+confirmar que o lead continua correto;
+
+confirmar que os dados são reais;
+
+confirmar que o sidebar continua com scroll independente.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
