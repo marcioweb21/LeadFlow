@@ -1,8 +1,13 @@
-import { CalendarDays, CheckCircle2, MoreHorizontal, Timer } from "lucide-react";
+import { CalendarDays, CheckCircle2, MoreHorizontal, Timer, User, Ban } from "lucide-react";
 import { getPriority, PRIORITY_META } from "@/lib/pipeline-config";
 import { formatDateTime } from "@/components/ui-bits";
 import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
 import { WhatsappButton } from "@/components/whatsapp-button";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { updateLead } from "@/lib/crm.functions";
+import { workspaceQuery } from "@/components/app-shell";
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,6 +48,18 @@ export function PipelineCard({
   stageKey: string;
   onOpen: () => void;
 }) {
+  const queryClient = useQueryClient();
+  const updateLeadFn = useServerFn(updateLead);
+  const workspace = workspaceQuery();
+
+  const updateMutation = useMutation({
+    mutationFn: (patch: any) => updateLeadFn({ data: { id: lead.id, patch } }),
+    onSuccess: () => {
+      toast.success("Responsável atualizado");
+      queryClient.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const tone = toneClasses(statusTone(lead.classification));
   const priority = getPriority(lead.next_action_at);
   const priorityMeta = PRIORITY_META[priority];
@@ -114,10 +131,35 @@ export function PipelineCard({
           ) : (
             <>
               <p className="text-[11px] text-muted-foreground">Responsável</p>
-              <p className="mt-1 flex items-center gap-1.5 text-xs font-medium">
-                <OwnerAvatar name={lead.owner_name} />
-                <span className="truncate">{lead.owner_name ?? "Sem responsável"}</span>
-              </p>
+              <div className="mt-1" onClick={(e) => e.stopPropagation()}>
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="flex w-full items-center gap-1.5 text-xs font-medium hover:text-primary transition-colors">
+                    <OwnerAvatar name={lead.owner_name} />
+                    <span className="truncate">{lead.owner_name ?? "Sem responsável"}</span>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-56">
+                    <DropdownMenuLabel className="text-xs">Atribuir responsável</DropdownMenuLabel>
+                    <DropdownMenuItem 
+                      onClick={() => updateMutation.mutate({ owner_id: null })}
+                      className="text-xs text-destructive focus:text-destructive"
+                    >
+                      <Ban className="mr-2 h-3.5 w-3.5" />
+                      Remover responsável
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    {workspace.data?.members?.map((member: any) => (
+                      <DropdownMenuItem
+                        key={member.id}
+                        onClick={() => updateMutation.mutate({ owner_id: member.id })}
+                        className="text-xs"
+                      >
+                        <User className="mr-2 h-3.5 w-3.5" />
+                        {member.full_name || member.email}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </>
           )}
         </div>
