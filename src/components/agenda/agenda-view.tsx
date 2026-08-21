@@ -829,6 +829,10 @@ function AgendaMeetingCard({
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
 function ReschedulePopover({ 
   appointment, 
   onReschedule,
