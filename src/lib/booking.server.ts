@@ -217,7 +217,7 @@ export async function getMonthAvailability(calendar: BookingCalendar, year: numb
 
   const days: DayInfo[] = [];
   for (let d = 1; d <= daysInMonth; d++) {
-    const computed = computeDay(calendar, year, month, d, ctx, bounds);
+    const computed = computeDay(calendar, year, month, d, ctx, bounds, excludeAppointmentId);
     days.push({
       date: dateKey(year, month, d),
       status: computed.status,
