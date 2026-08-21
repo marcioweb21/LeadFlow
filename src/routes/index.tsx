@@ -34,161 +34,285 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 5 — EDIÇÃO, REORDENAÇÃO E PERSISTÊNCIA
+        {`ETAPA 5 — VALIDAÇÃO COMPLETA DO CONSTRUTOR VISUAL
 
-Agora implemente a experiência de edição do fluxo.
+Agora faça uma validação completa do CONSTRUTOR VISUAL DE AUTOMAÇÕES.
 
-O usuário deverá conseguir:
-
-- selecionar node;
-
-- editar node;
-
-- mover node;
-
-- conectar node;
-
-- desconectar node;
-
-- excluir node;
-
-- reorganizar visualmente;
-
-- salvar.
-
-IMPORTANTE:
-
-Mover um node visualmente NÃO deve alterar automaticamente a lógica do fluxo, a menos que o usuário altere uma conexão.
-
-Separar:
-
-POSIÇÃO VISUAL
-
-de:
-
-LÓGICA DO FLUXO
-
-Cada node deverá possuir posição no canvas.
-
-Armazenar:
-
-- position_x
-
-- position_y
-
-ou equivalente.
-
-Isso permitirá preservar o layout criado pelo usuário.
-
-Quando o usuário sair e voltar:
-
-o fluxo deverá aparecer na mesma posição.
+O objetivo é garantir que o usuário consegue criar um fluxo visual consistente e que esse fluxo está corretamente persistido no banco.
 
 ================================
 
-EXCLUIR
+TESTE 1 — FLUXO SIMPLES
 
 ================================
 
-Ao excluir uma etapa:
+Criar:
 
-mostrar confirmação.
+Gatilho
 
-Exemplo:
+↓
 
-"Excluir esta etapa?"
+Aguardar 5 minutos
 
-"Essa ação removerá a etapa do fluxo."
+↓
 
-Se confirmar:
+WhatsApp
 
-- excluir a etapa;
+Salvar.
 
-- remover conexões relacionadas;
+Recarregar.
 
-- atualizar canvas.
+Resultado:
 
-Não deixar conexões órfãs.
-
-================================
-
-SALVAR
+Fluxo permanece exatamente igual.
 
 ================================
 
-O botão:
+TESTE 2 — FLUXO COM VÁRIAS ETAPAS
 
-"Salvar"
+================================
 
-deverá persistir:
+Criar:
 
-- alterações das etapas;
+Gatilho
 
-- configurações;
+↓
+
+Aguardar
+
+↓
+
+WhatsApp
+
+↓
+
+Aguardar
+
+↓
+
+WhatsApp
+
+↓
+
+Encerrar
+
+Validar todas as conexões.
+
+================================
+
+TESTE 3 — CONDIÇÃO
+
+================================
+
+Criar:
+
+Gatilho
+
+↓
+
+WhatsApp
+
+↓
+
+Condição
+
+SIM → WhatsApp
+
+NÃO → Aguardar → WhatsApp
+
+Validar:
+
+- saída SIM;
+
+- saída NÃO;
 
 - conexões;
 
-- posições;
+- persistência.
 
-- ordem.
+================================
+
+TESTE 4 — REORDENAÇÃO VISUAL
+
+================================
+
+Mover nodes.
+
+Salvar.
+
+Recarregar.
+
+Resultado:
+
+As posições permanecem.
+
+A lógica permanece.
+
+================================
+
+TESTE 5 — EXCLUSÃO
+
+================================
+
+Excluir um node intermediário.
+
+Resultado:
+
+Node removido.
+
+Conexões relacionadas removidas.
+
+Nenhum registro órfão.
+
+================================
+
+TESTE 6 — CONFIGURAÇÃO
+
+================================
+
+Editar:
+
+- delay;
+
+- mensagem;
+
+- condição;
+
+- pipeline;
+
+- tag;
+
+- responsável.
+
+Salvar.
+
+Recarregar.
+
+Resultado:
+
+Configurações preservadas.
+
+================================
+
+TESTE 7 — DUPLICIDADE
+
+================================
+
+Clicar rapidamente duas vezes em:
+
+"Adicionar etapa"
+
+Resultado:
+
+Não criar duplicação inesperada.
+
+================================
+
+TESTE 8 — SEGURANÇA
+
+================================
+
+Usuário da organização A tenta acessar uma automação da organização B.
+
+Resultado:
+
+Acesso bloqueado.
+
+================================
+
+TESTE 9 — AUTOMAÇÃO VAZIA
+
+================================
+
+Abrir automação sem etapas.
+
+Resultado:
 
 Mostrar:
 
-"Salvando..."
+"Seu fluxo ainda está vazio."
 
-Depois:
+Botão:
 
-"Fluxo salvo."
-
-Não recarregar a página inteira.
+"+ Adicionar etapa"
 
 ================================
 
-ALTERAÇÕES NÃO SALVAS
+TESTE 10 — REGRESSÃO
 
 ================================
 
-Se o usuário fizer alterações e tentar sair:
+Verificar:
 
-mostrar:
+- Leads
 
-"Você possui alterações não salvas."
+- Pipeline
 
-Opções:
+- Conversas
 
-"Continuar editando"
+- WhatsApp
 
-"Descartar alterações"
+- Agendamentos
 
-================================
+- Tarefas
 
-DUPLICAR NODE
+- Dashboard
 
-================================
+- Configurações
 
-Preparar a possibilidade de duplicar uma etapa.
-
-Ao duplicar:
-
-- criar novo step;
-
-- copiar configuração;
-
-- não copiar conexões automaticamente, salvo quando isso puder ser feito com segurança.
+Nada deve ser quebrado.
 
 ================================
 
 IMPORTANTE
 
-Não executar automações.
+AINDA NÃO IMPLEMENTAR:
 
-Não enviar mensagens.
+- execução real;
 
-Não iniciar leads.
+- envio real de WhatsApp;
 
-O editor é apenas um construtor.
+- delays reais;
 
-Ao finalizar, certifique-se de que o fluxo permanece idêntico depois de salvar e recarregar.`}
+- workers;
+
+- cron;
+
+- filas;
+
+- condições executadas;
+
+- regras de saída;
+
+- cancelamento automático;
+
+- inscrição automática de leads.
+
+Esses recursos serão implementados posteriormente.
+
+O resultado final desta etapa deve ser:
+
+GATILHO
+
+↓
+
+NODES
+
+↓
+
+CONEXÕES
+
+↓
+
+CONDIÇÕES
+
+↓
+
+FLUXO SALVO
+
+O usuário deve conseguir construir visualmente uma automação completa, salvar e editar o fluxo.
+
+A próxima etapa será responsável por transformar os nodes de WhatsApp em ações reais.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
