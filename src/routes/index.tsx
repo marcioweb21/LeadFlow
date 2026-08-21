@@ -34,285 +34,155 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 5 — VALIDAÇÃO COMPLETA DO CONSTRUTOR VISUAL
+        {`ETAPA 6 — ARQUITETURA DAS AÇÕES WHATSAPP
 
-Agora faça uma validação completa do CONSTRUTOR VISUAL DE AUTOMAÇÕES.
+Agora vamos implementar a estrutura completa das AÇÕES DE WHATSAPP dentro do construtor visual de automações.
 
-O objetivo é garantir que o usuário consegue criar um fluxo visual consistente e que esse fluxo está corretamente persistido no banco.
+IMPORTANTE:
 
-================================
+O CRM já possui WhatsApp conectado via API.
 
-TESTE 1 — FLUXO SIMPLES
+NÃO recrie a integração.
 
-================================
+NÃO substitua a API existente.
 
-Criar:
+NÃO altere o sistema atual de conversas.
 
-Gatilho
+NÃO altere o envio manual de mensagens.
 
-↓
+As automações deverão utilizar a mesma infraestrutura de WhatsApp já existente.
 
-Aguardar 5 minutos
+A estrutura deverá ser:
 
-↓
-
-WhatsApp
-
-Salvar.
-
-Recarregar.
-
-Resultado:
-
-Fluxo permanece exatamente igual.
-
-================================
-
-TESTE 2 — FLUXO COM VÁRIAS ETAPAS
-
-================================
-
-Criar:
-
-Gatilho
+AUTOMAÇÃO
 
 ↓
 
-Aguardar
+ETAPA
 
 ↓
 
-WhatsApp
+AÇÃO WHATSAPP
 
 ↓
 
-Aguardar
+CONFIGURAÇÃO
 
 ↓
 
-WhatsApp
+EXECUÇÃO FUTURA
 
 ↓
 
-Encerrar
+API WHATSAPP
 
-Validar todas as conexões.
+Nesta etapa vamos configurar as ações.
 
-================================
-
-TESTE 3 — CONDIÇÃO
+O envio automático real será ativado posteriormente pelo motor de execução.
 
 ================================
 
-Criar:
-
-Gatilho
-
-↓
-
-WhatsApp
-
-↓
-
-Condição
-
-SIM → WhatsApp
-
-NÃO → Aguardar → WhatsApp
-
-Validar:
-
-- saída SIM;
-
-- saída NÃO;
-
-- conexões;
-
-- persistência.
+TIPOS DE AÇÃO
 
 ================================
 
-TESTE 4 — REORDENAÇÃO VISUAL
+Preparar os seguintes tipos:
+
+whatsapp_message
+
+whatsapp_audio
+
+whatsapp_image
+
+whatsapp_video
+
+whatsapp_file
+
+Cada tipo deverá possuir sua própria configuração.
+
+A configuração deve ficar armazenada na configuration da automation_step ou estrutura equivalente criada anteriormente.
 
 ================================
 
-Mover nodes.
-
-Salvar.
-
-Recarregar.
-
-Resultado:
-
-As posições permanecem.
-
-A lógica permanece.
+ESTRUTURA COMUM
 
 ================================
 
-TESTE 5 — EXCLUSÃO
+Toda ação WhatsApp deverá poder armazenar:
+
+- tipo da mensagem;
+
+- número/origem do envio;
+
+- destinatário;
+
+- conteúdo;
+
+- template;
+
+- mídia;
+
+- variáveis;
+
+- configurações adicionais.
+
+O destinatário deverá ser derivado do lead da execução.
+
+Não permitir que o usuário digite manualmente o telefone do lead como configuração padrão da automação.
+
+O sistema deverá utilizar o telefone associado ao lead.
 
 ================================
 
-Excluir um node intermediário.
-
-Resultado:
-
-Node removido.
-
-Conexões relacionadas removidas.
-
-Nenhum registro órfão.
+PREPARAÇÃO PARA EXECUÇÃO
 
 ================================
 
-TESTE 6 — CONFIGURAÇÃO
+Cada ação deverá possuir informações suficientes para que futuramente o motor saiba:
 
-================================
+"Qual número deve enviar?"
 
-Editar:
+"Para qual lead?"
 
-- delay;
+"Qual conteúdo deve enviar?"
 
-- mensagem;
+"Qual tipo de mídia?"
 
-- condição;
+"Qual template?"
 
-- pipeline;
+"Quais variáveis precisam ser substituídas?"
 
-- tag;
+Ainda NÃO executar o envio automaticamente.
 
-- responsável.
+Não chamar a API durante o carregamento ou edição do fluxo.
 
-Salvar.
-
-Recarregar.
-
-Resultado:
-
-Configurações preservadas.
-
-================================
-
-TESTE 7 — DUPLICIDADE
-
-================================
-
-Clicar rapidamente duas vezes em:
-
-"Adicionar etapa"
-
-Resultado:
-
-Não criar duplicação inesperada.
-
-================================
-
-TESTE 8 — SEGURANÇA
-
-================================
-
-Usuário da organização A tenta acessar uma automação da organização B.
-
-Resultado:
-
-Acesso bloqueado.
-
-================================
-
-TESTE 9 — AUTOMAÇÃO VAZIA
-
-================================
-
-Abrir automação sem etapas.
-
-Resultado:
-
-Mostrar:
-
-"Seu fluxo ainda está vazio."
-
-Botão:
-
-"+ Adicionar etapa"
-
-================================
-
-TESTE 10 — REGRESSÃO
-
-================================
-
-Verificar:
-
-- Leads
-
-- Pipeline
-
-- Conversas
-
-- WhatsApp
-
-- Agendamentos
-
-- Tarefas
-
-- Dashboard
-
-- Configurações
-
-Nada deve ser quebrado.
+A API só deverá ser chamada posteriormente pelo executor.
 
 ================================
 
 IMPORTANTE
 
-AINDA NÃO IMPLEMENTAR:
+================================
 
-- execução real;
+Nenhuma alteração administrativa no CRM deve enviar uma mensagem.
 
-- envio real de WhatsApp;
+Editar uma automação:
 
-- delays reais;
+NÃO envia mensagem.
 
-- workers;
+Salvar uma automação:
 
-- cron;
+NÃO envia mensagem.
 
-- filas;
+Abrir uma automação:
 
-- condições executadas;
+NÃO envia mensagem.
 
-- regras de saída;
+Mover um node:
 
-- cancelamento automático;
+NÃO envia mensagem.
 
-- inscrição automática de leads.
-
-Esses recursos serão implementados posteriormente.
-
-O resultado final desta etapa deve ser:
-
-GATILHO
-
-↓
-
-NODES
-
-↓
-
-CONEXÕES
-
-↓
-
-CONDIÇÕES
-
-↓
-
-FLUXO SALVO
-
-O usuário deve conseguir construir visualmente uma automação completa, salvar e editar o fluxo.
-
-A próxima etapa será responsável por transformar os nodes de WhatsApp em ações reais.`}
+Somente o futuro motor de execução poderá chamar a API de envio.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
