@@ -358,8 +358,8 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
   );
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <div className="hidden lg:block">{sidebar}</div>
+    <div className="flex h-screen overflow-hidden bg-background">
+      <div className="hidden shrink-0 lg:block">{sidebar}</div>
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="h-full">{sidebar}</div>
@@ -367,8 +367,8 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
+      <div className="flex min-w-0 flex-1 flex-col h-full overflow-hidden">
+        <header className="shrink-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
           <button className="rounded-md p-2 hover:bg-muted lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
             <Menu className="h-5 w-5" />
           </button>
@@ -378,7 +378,7 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
           </div>
           <div className="ml-auto flex items-center gap-2">{actions}</div>
         </header>
-        <main className="flex-1 px-4 py-6 lg:px-8">{children}</main>
+        <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">{children}</main>
       </div>
     </div>
   );
