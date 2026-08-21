@@ -223,11 +223,14 @@ export type Database = {
           manage_token: string | null
           meeting_url: string | null
           notes: string | null
+          opportunity_value: number | null
           organization_id: string
           owner_id: string | null
           quiz_id: string | null
           reschedule_count: number
           rescheduled_from: string | null
+          result_notes: string | null
+          result_status: string | null
           source: string | null
           starts_at: string
           status: string
@@ -248,11 +251,14 @@ export type Database = {
           manage_token?: string | null
           meeting_url?: string | null
           notes?: string | null
+          opportunity_value?: number | null
           organization_id: string
           owner_id?: string | null
           quiz_id?: string | null
           reschedule_count?: number
           rescheduled_from?: string | null
+          result_notes?: string | null
+          result_status?: string | null
           source?: string | null
           starts_at: string
           status?: string
@@ -273,11 +279,14 @@ export type Database = {
           manage_token?: string | null
           meeting_url?: string | null
           notes?: string | null
+          opportunity_value?: number | null
           organization_id?: string
           owner_id?: string | null
           quiz_id?: string | null
           reschedule_count?: number
           rescheduled_from?: string | null
+          result_notes?: string | null
+          result_status?: string | null
           source?: string | null
           starts_at?: string
           status?: string
