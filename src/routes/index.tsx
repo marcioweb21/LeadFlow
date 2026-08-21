@@ -34,131 +34,123 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`Agora implemente os gatilhos relacionados ao WHATSAPP.
+        {`Agora implemente os gatilhos relacionados aos AGENDAMENTOS/REUNIÕES.
 
-O CRM já possui WhatsApp conectado via API.
+Utilize a estrutura de agendamentos que já existe no CRM.
 
-NÃO recrie a integração.
+NÃO crie um segundo sistema de agendamento.
 
-NÃO substitua a API existente.
+Os gatilhos disponíveis deverão ser:
 
-O sistema de automações deverá apenas consumir os eventos já disponíveis na arquitetura do CRM.
-
-Disponibilizar:
-
-1. Mensagem recebida
+Reunião agendada
 
 trigger_type:
 
-whatsapp_message_received
+appointment_created
 
 Descrição:
 
-"Inicia quando o lead envia uma mensagem."
+"Inicia quando uma reunião é agendada."
 
-2. Lead respondeu
+Reunião confirmada
 
 trigger_type:
 
-lead_replied
+appointment_confirmed
 
 Descrição:
 
-"Inicia quando o lead responde a uma mensagem/conversa."
+"Inicia quando uma reunião é confirmada."
 
-Esse gatilho deverá ser preparado para futuramente identificar:
-
-conversa;
-
-lead;
-
-mensagem;
-
-número WhatsApp;
-
-responsável.
-
-3. Lead sem resposta
+Reunião cancelada
 
 trigger_type:
 
-lead_no_response
+appointment_canceled
 
 Descrição:
 
-"Inicia quando o lead não responde durante determinado período."
+"Inicia quando uma reunião é cancelada."
 
-Configuração:
+Reunião realizada
 
-Tempo sem resposta.
+trigger_type:
 
-Exemplos:
+appointment_completed
 
-5 minutos
-30 minutos
-2 horas
-1 dia
-3 dias
-7 dias
+Descrição:
 
-Permitir configuração personalizada.
+"Inicia quando uma reunião é marcada como realizada."
 
-Estrutura conceitual:
+No-show
 
-{
-"amount": 1,
-"unit": "day"
-}
+trigger_type:
+
+appointment_no_show
+
+Descrição:
+
+"Inicia quando o lead não comparece à reunião."
 
 IMPORTANTE:
 
-Neste momento NÃO implementar o timer real.
-
-O objetivo é apenas armazenar corretamente a configuração.
-
-Também preparar a possibilidade de futuramente verificar:
-
-última mensagem enviada;
-
-última mensagem recebida;
-
-quem enviou a última mensagem;
-
-conversa aberta;
-
-conversa encerrada.
-
-Isso será usado pelo motor de execução posteriormente.
-
-Segurança
-
-O gatilho só poderá observar eventos pertencentes à organização/workspace da automação.
-
-Não permitir que eventos de outro cliente iniciem uma automação.
-
-Regra importante
-
-Uma alteração administrativa feita dentro do CRM NÃO deve ser interpretada automaticamente como resposta do lead.
+Os gatilhos devem estar relacionados ao lead correto.
 
 Exemplo:
 
-Usuário abre conversa.
-Usuário edita lead.
-Usuário muda etapa.
+Lead João
+↓
+Reunião João
+↓
+appointment_created
+↓
+Automação João
 
-Essas ações não devem disparar:
+Não iniciar uma automação de outro lead.
 
-whatsapp_message_received
+Também preparar acesso futuro a:
 
-ou:
+data da reunião;
 
-lead_replied
+horário;
 
-a menos que exista realmente uma mensagem recebida do lead.
+responsável;
 
-NÃO enviar nenhuma mensagem nesta etapa.
+link da reunião;
 
-Ao finalizar, validar a configuração dos três gatilhos.` + " (on element 'body' at '/src/routes/index.tsx:1') (on element \"body\" at \"src/routes/index.tsx:1\")"}
+status;
+
+duração.
+
+Essas informações serão utilizadas posteriormente pelas automações de confirmação e lembrete.
+
+Exemplo:
+
+Automação:
+
+"Confirmação de reunião"
+
+Gatilho:
+
+appointment_created
+
+Depois:
+
+Enviar WhatsApp
+
+Essa parte de envio será implementada posteriormente.
+
+IMPORTANTE
+
+Não executar nenhum envio nesta etapa.
+
+Não criar lembretes ainda.
+
+Não criar delays reais.
+
+Apenas implementar a configuração do gatilho.
+
+Ao finalizar, validar que os eventos de agendamento existentes no CRM podem ser utilizados sem duplicar o sistema de agendamento.` + " (on element 'body' at '/src/routes/index.tsx:1') (on element \"body\" at \"src/routes/index.tsx:1\")"}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
