@@ -34,245 +34,298 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 8 — RETRIES, ERROS E IDEMPOTÊNCIA
+        {`ETAPA 8 — TESTE COMPLETO DO MOTOR DE EXECUÇÃO
 
-Agora implemente o sistema de segurança das execuções.
+Agora valide completamente o motor de execução.
 
-Esse bloco é CRÍTICO porque o WhatsApp é uma ação externa.
+IMPORTANTE:
 
-Uma falha de rede pode acontecer depois que a mensagem foi enviada, mas antes que o CRM receba a confirmação.
+Começar pelos testes em ambiente controlado.
 
-Se simplesmente fizermos retry:
+Utilizar modo de teste/sandbox quando disponível.
 
-a mesma mensagem poderá ser enviada duas vezes.
-
-Portanto, toda ação externa precisa possuir uma estratégia de idempotência. :contentReference[oaicite:3]{index=3}
+Não enviar mensagens reais para leads sem autorização.
 
 ================================
 
-IDEMPOTENCY KEY
+TESTE 1 — ENTRADA
 
-Para cada execução de ação:
+Lead entra em uma etapa configurada.
 
-gerar uma chave determinística.
+Resultado:
 
-Exemplo:
-
-automation_execution_id + step_id
-
-Essa chave deverá identificar aquela ação lógica.
-
-Não gerar uma nova chave a cada retry.
+Enrollment criado.
 
 ================================
 
-EXEMPLO
+TESTE 2 — PRIMEIRO STEP
 
-execution:
+Primeiro step:
 
-abc123
+WhatsApp.
 
-step:
+Resultado:
 
-step456
+Execution criada.
 
-key:
+Step processado.
 
-abc123-step456
-
-Retry 1:
-
-abc123-step456
-
-Retry 2:
-
-abc123-step456
-
-Sempre a mesma chave.
+Resultado registrado.
 
 ================================
 
-BANCO
+TESTE 3 — DELAY
 
-Preparar proteção contra duplicidade.
+Depois do WhatsApp:
 
-Exemplo:
+Aguardar 1 dia.
 
-UNIQUE:
+Resultado:
 
-automation_execution_id + step_id
+status = waiting
 
-ou equivalente.
+resume_at configurado.
 
-================================
-
-ERROS
-
-Classificar erros:
-
-TEMPORÁRIO
-
-Exemplos:
-
-- timeout;
-
-- conexão;
-
-- rate limit;
-
-- indisponibilidade temporária da API.
-
-PERMANENTE
-
-Exemplos:
-
-- número inválido;
-
-- arquivo inexistente;
-
-- configuração inválida;
-
-- template inválido.
+Worker não fica preso.
 
 ================================
 
-RETRY
+TESTE 4 — REINÍCIO
 
-Erro temporário:
+Criar execução waiting.
 
-retry.
+Reiniciar serviço.
 
-Erro permanente:
+Resultado:
 
-failed.
+execução permanece waiting.
 
-================================
+Após chegar resume_at:
 
-BACKOFF
-
-Preparar retry progressivo.
-
-Exemplo:
-
-1º retry:
-
-30 segundos
-
-2º:
-
-2 minutos
-
-3º:
-
-10 minutos
-
-Depois:
-
-falha definitiva.
-
-Os valores podem ficar configuráveis futuramente.
+worker recupera execução.
 
 ================================
 
-HISTÓRICO
+TESTE 5 — CONDIÇÃO
 
-Registrar:
+Lead respondeu:
 
-attempts
+SIM.
 
-last_attempt_at
-
-next_retry_at
-
-last_error
-
-error_code
+Fluxo segue pelo caminho YES.
 
 ================================
 
-STATUS
+TESTE 6 — NÃO
+
+Lead não respondeu.
+
+Fluxo segue pelo caminho NO.
+
+================================
+
+TESTE 7 — SAÍDA
+
+Lead responde.
+
+Regra:
+
+"Remover quando responder."
+
+Resultado:
+
+enrollment = exited
+
+Nenhuma nova mensagem do follow-up deve ser enviada.
+
+================================
+
+TESTE 8 — DUPLICIDADE
+
+Enviar mesmo evento duas vezes.
+
+Resultado:
+
+somente um enrollment.
+
+================================
+
+TESTE 9 — RETRY
+
+Simular erro temporário do WhatsApp.
+
+Resultado:
+
+retry criado.
+
+================================
+
+TESTE 10 — IDEMPOTÊNCIA
+
+Simular:
+
+API recebeu mensagem.
+
+CRM não recebeu resposta.
+
+Worker executa retry.
+
+Resultado:
+
+não enviar mensagem duplicada.
+
+================================
+
+TESTE 11 — ERRO PERMANENTE
+
+Simular número inválido.
+
+Resultado:
+
+não fazer retry infinito.
 
 Execution:
 
-failed
+failed.
 
-não significa necessariamente:
+Erro registrado.
 
-Enrollment:
+================================
 
-failed
+TESTE 12 — CONCORRÊNCIA
 
-Uma etapa pode falhar e permitir:
+Executar dois workers simultaneamente para a mesma execution.
+
+Resultado:
+
+somente um consegue processar.
+
+================================
+
+TESTE 13 — AUTOMAÇÃO PAUSADA
+
+Automação:
+
+paused.
+
+Evento acontece.
+
+Resultado:
+
+não criar nova execução automática.
+
+================================
+
+TESTE 14 — AUTOMAÇÃO ARQUIVADA
+
+Automação:
+
+archived.
+
+Evento acontece.
+
+Resultado:
+
+não iniciar.
+
+================================
+
+TESTE 15 — REGRESSÃO
+
+Verificar:
+
+- Leads;
+
+- Pipeline;
+
+- WhatsApp;
+
+- Conversas;
+
+- Agendamentos;
+
+- Tarefas;
+
+- Dashboard;
+
+- Automações.
+
+Nada existente pode ser quebrado.
+
+================================
+
+RESULTADO FINAL
+
+Ao terminar esta etapa, deverá existir um fluxo funcional:
+
+EVENTO
+
+↓
+
+ENROLLMENT
+
+↓
+
+EXECUTION
+
+↓
+
+STEP
+
+↓
+
+AÇÃO
+
+↓
+
+CHECKPOINT
+
+↓
+
+PRÓXIMO STEP
+
+↓
+
+WAIT
+
+↓
+
+WORKER
+
+↓
+
+CONTINUAÇÃO
+
+O sistema deve sobreviver a:
+
+- refresh;
+
+- navegador fechado;
+
+- usuário offline;
+
+- reinício do backend;
 
 - retry;
 
-- intervenção manual;
+- webhook duplicado;
 
-- encerramento.
+- worker duplicado.
 
-================================
+IMPORTANTE:
 
-ERRO VISÍVEL
+Não criar uma segunda arquitetura de execução se o projeto já possuir filas, jobs ou workers.
 
-No CRM, o usuário deverá posteriormente conseguir ver:
+Reutilizar a infraestrutura existente sempre que possível.
 
-"Mensagem falhou"
+A próxima etapa será:
 
-Erro:
+ETAPA 9 — MONITORAMENTO, HISTÓRICO E VISUALIZAÇÃO DAS EXECUÇÕES.
 
-"WhatsApp indisponível"
+Nela vamos transformar o motor em algo que você consegue acompanhar visualmente dentro do CRM:
 
-Tentativas:
-
-2/3
-
-Próxima tentativa:
-
-18:40
-
-================================
-
-IMPORTANTE
-
-Não esconder erros.
-
-Não fazer retry infinito.
-
-Não duplicar mensagens.
-
-A lógica de retry deve ser segura para APIs externas. Sistemas de execução durável normalmente assumem que workers podem receber uma tarefa mais de uma vez e recomendam idempotência nos efeitos externos. :contentReference[oaicite:4]{index=4}`}
+"quantos leads estão nessa automação, em qual etapa cada um está, quais mensagens foram enviadas, quais falharam e por quê."`}
       </div>
-      
-      <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
-        <img src="/leadflow-logo.png" alt="LeadFlow" className="h-8 w-auto object-contain" />
-        <div className="ml-auto flex gap-2">
-          <Link to="/auth">
-            <Button variant="ghost" size="sm">Entrar</Button>
-          </Link>
-          <Link to="/auth">
-            <Button size="sm">Começar grátis</Button>
-          </Link>
-        </div>
-      </header>
-
-      <section className="mx-auto max-w-4xl px-6 py-20 text-center">
-        <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
-          Para agências de marketing e vendas
-        </p>
-        <h1 className="mt-6 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-          Qual lead atender agora — e exatamente o que fazer com ele
-        </h1>
-        <p className="mx-auto mt-5 max-w-2xl text-base text-muted-foreground">
-          Do quiz de captação ao contrato fechado: captação, qualificação, CRM, pipeline inteligente e a fila de tarefas
-          do SDR em um único fluxo conectado.
-        </p>
-        <div className="mt-8 flex justify-center gap-3">
-          <Link to="/auth">
-            <Button size="lg">
-              Criar minha operação <ArrowRight className="ml-1.5 h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-6 pb-24">
