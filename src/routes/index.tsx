@@ -222,7 +222,209 @@ Quando o horário mudar:
 
 Se o sistema de agendamento criar um novo appointment_id:
 
-tratar como novo agendamento conforme a regra configurada.`}
+tratar como novo agendamento conforme a regra configurada.
+
+================================
+
+ETAPA 10 — NO-SHOW E RECUPERAÇÃO
+
+Agora criar a estrutura para lidar com reuniões que não aconteceram.
+
+Esse fluxo NÃO deve ficar misturado com o lembrete.
+
+Criar categoria:
+
+RECUPERAÇÃO
+
+================================
+
+TRIGGER
+
+appointment_no_show
+
+Quando o agendamento for marcado como:
+
+no_show
+
+iniciar automação de recuperação.
+
+================================
+
+FLUXO
+
+NO-SHOW
+
+  ↓
+
+AGUARDAR 15-30 MIN
+
+  ↓
+
+WHATSAPP
+
+  ↓
+
+AGUARDAR
+
+  ↓
+
+RESPONDEU?
+
+ /       \\
+
+SIM       NÃO
+
+ │         │
+
+ ▼         ▼
+
+REAGENDAR  NOVA MENSAGEM
+
+             │
+
+             ▼
+
+          ENCERRAR
+
+================================
+
+PRIMEIRA MENSAGEM
+
+Tom:
+
+humano;
+
+curto;
+
+sem culpa;
+
+orientado a remarcar.
+
+Exemplo conceitual:
+
+"Oi {{"nome"}}, percebi que não conseguimos realizar nossa reunião hoje.
+
+Se ainda fizer sentido para você, posso te enviar novos horários para remarcarmos."
+
+Não inserir essa mensagem como fixa.
+
+================================
+
+REAGENDAMENTO
+
+Se lead quiser remarcar:
+
+enviar:
+
+{{"link_reagendamento"}}
+
+ou criar tarefa para SDR.
+
+================================
+
+NOVA TENTATIVA
+
+Se não responder:
+
+aguardar período configurado.
+
+Depois:
+
+segunda mensagem.
+
+================================
+
+LIMITE
+
+Não permitir loop infinito.
+
+Configurar:
+
+máximo de tentativas.
+
+Exemplo:
+
+2 mensagens.
+
+================================
+
+SAÍDA
+
+Se:
+
+appointment_created
+
+ou
+
+appointment_rescheduled
+
+ou
+
+novo appointment confirmado
+
+↓
+
+encerrar recuperação anterior.
+
+================================
+
+STATUS
+
+Manter:
+
+appointment.status = no_show
+
+Não mudar automaticamente para:
+
+scheduled
+
+apenas porque uma mensagem foi enviada.
+
+Se novo agendamento for criado:
+
+usar o novo appointment.
+
+================================
+
+SDR
+
+Para reuniões de alto valor, preparar ação:
+
+"Notificar SDR sobre no-show."
+
+Exemplo:
+
+⚠ João não compareceu à reunião de hoje às 14:00.
+
+Ações:
+
+[Reagendar]
+
+[Assumir lead]
+
+================================
+
+MÉTRICAS
+
+Registrar futuramente:
+
+no_show
+
+recovered
+
+rescheduled
+
+lost
+
+Isso permitirá medir:
+
+taxa de no-show
+
+taxa de recuperação
+
+taxa de reagendamento.
+
+O fluxo de recuperação deve existir porque o trabalho não termina no momento do no-show; sistemas de lembrete eficazes normalmente tratam reagendamento e recuperação como parte do mesmo ciclo operacional. :contentReference[oaicite:3]{index:3}`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
