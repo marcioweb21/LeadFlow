@@ -34,53 +34,29 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 8 — MOTOR DE EXECUÇÃO DAS AUTOMAÇÕES
+        {`ETAPA 8 — ENTRADA DE LEADS NAS AUTOMAÇÕES
 
-Agora vamos implementar o MOTOR DE EXECUÇÃO das automações.
+Agora implemente o mecanismo que coloca um lead dentro de uma automação quando o gatilho configurado acontecer.
 
-Até agora construímos:
-
-- automações;
-
-- gatilhos;
-
-- fluxo visual;
-
-- nodes;
-
-- conexões;
-
-- WhatsApp;
-
-- delays;
-
-- condições;
-
-- ramificações;
-
-- regras de saída.
-
-Agora precisamos transformar essa estrutura em um sistema executável.
-
-IMPORTANTE:
-
-O motor NÃO pode depender do navegador aberto.
-
-O motor NÃO pode depender do usuário estar logado.
-
-O motor NÃO pode usar setTimeout do frontend.
-
-O motor NÃO pode manter delays apenas em memória.
-
-O estado da execução precisa estar persistido no banco.
-
-A arquitetura deverá seguir:
+A estrutura deverá ser:
 
 EVENTO
 
 ↓
 
-IDENTIFICAR AUTOMAÇÃO
+TRIGGER MATCH
+
+↓
+
+VALIDAR AUTOMAÇÃO
+
+↓
+
+VALIDAR LEAD
+
+↓
+
+VERIFICAR DUPLICIDADE
 
 ↓
 
@@ -88,157 +64,139 @@ CRIAR ENROLLMENT
 
 ↓
 
-CRIAR EXECUTION
-
-↓
-
-EXECUTAR STEP
-
-↓
-
-PERSISTIR ESTADO
-
-↓
-
-AGENDAR PRÓXIMA EXECUÇÃO
-
-↓
-
-WORKER PROCESSA
-
-↓
-
-CONTINUAR FLUXO
+INICIAR EXECUTION
 
 ================================
 
-CONCEITOS
-
-================================
-
-Separar claramente:
-
-AUTOMAÇÃO
-
-É o modelo criado pelo usuário.
-
-ENROLLMENT
-
-É a participação de um lead naquela automação.
-
-EXECUTION
-
-É uma execução concreta de um step.
-
-STEP
-
-É uma etapa do fluxo.
-
-EVENT
-
-É o evento que iniciou ou alterou a execução.
-
-Exemplo:
+EXEMPLO
 
 Automação:
 
-"Follow-up 1"
+Follow-up 1
 
-Lead:
+Gatilho:
 
-João
+Lead entrou em "Follow-up 1"
 
-Enrollment:
+Evento:
 
-João dentro do Follow-up 1
+Lead mudou para Follow-up 1
 
-Execution:
+Sistema verifica:
 
-Step WhatsApp #3 aguardando execução
+Existe automação ativa com esse gatilho?
 
-================================
+SIM
 
-STATUS
+↓
 
-Enrollment deverá suportar estados como:
+Pode esse lead entrar?
 
-pending
+↓
 
-running
+Não existe enrollment ativo?
 
-waiting
+↓
 
-completed
-
-exited
-
-failed
-
-canceled
-
-Execution deverá suportar:
-
-pending
-
-running
-
-waiting
-
-completed
-
-failed
-
-canceled
-
-skipped
+CRIAR ENROLLMENT
 
 ================================
 
-REGRA FUNDAMENTAL
+VALIDAÇÕES
 
-Nunca perder a posição do lead no fluxo.
+Antes de criar enrollment verificar:
+
+1. Automação está ativa?
+
+2. Lead pertence à mesma organização?
+
+3. Gatilho corresponde ao evento?
+
+4. Lead está permitido pelas regras de entrada?
+
+5. Lead já está nesta automação?
+
+6. Existe regra de reentrada?
+
+7. Existe alguma regra de saída que impeça nova entrada?
+
+================================
+
+DUPLICIDADE
+
+Não criar:
+
+Enrollment 1
+
+Enrollment 2
+
+Enrollment 3
+
+para o mesmo evento.
+
+Utilizar identificador único do evento quando disponível.
 
 Exemplo:
 
-Lead está em:
+event_id
 
-Step 4 — Aguardar 2 dias
+Além disso, preparar constraint/idempotência no banco.
 
-O banco deve saber:
+================================
 
-automation_id
+ENTRADA MANUAL
 
-enrollment_id
+Quando o usuário selecionar:
 
-current_step_id
+"Adicionar à automação"
 
-status = waiting
+o sistema deverá criar enrollment manual.
 
-resume_at = data/hora
+Registrar:
 
-Se o servidor reiniciar:
+entry_type = manual
 
-a execução deve continuar posteriormente.
+e referência ao usuário que realizou a ação.
 
-Não reiniciar o fluxo do começo.
+================================
+
+EVENTOS AUTOMÁTICOS
+
+Suportar futuramente:
+
+lead_created
+
+pipeline_stage_entered
+
+pipeline_stage_changed
+
+lead_replied
+
+appointment_created
+
+appointment_confirmed
+
+tag_added
+
+etc.
+
+O motor deverá procurar apenas automações da organização correspondente.
 
 ================================
 
 IMPORTANTE
 
-Não executar todo o fluxo em uma única requisição HTTP.
+Criar enrollment NÃO significa necessariamente enviar mensagem imediatamente.
 
-Fluxos podem durar:
+O enrollment será criado e então o primeiro step será processado de acordo com o fluxo.
 
-minutos;
+================================
 
-horas;
+SEGURANÇA
 
-dias;
+Nunca permitir que um evento de organização A crie enrollment em automação da organização B.
 
-semanas.
-
-O sistema deve executar somente o trabalho necessário naquele momento e persistir o próximo estado.' (on element 'body' at '/src/routes/index.tsx:1')`}
+Todas as operações devem respeitar organization/workspace.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
