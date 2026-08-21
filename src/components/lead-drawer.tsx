@@ -272,33 +272,6 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
               )}
             </div>
 
-            {/* Conteúdo */}
-            <Tabs defaultValue="resumo" className="flex min-h-0 flex-1 flex-col">
-              <TabsList className="mx-4 mt-3 flex w-auto flex-wrap justify-start gap-1">
-                <TabsTrigger value="resumo">Resumo</TabsTrigger>
-                <TabsTrigger value="quiz">Quiz</TabsTrigger>
-                <TabsTrigger value="atividades">Atividades</TabsTrigger>
-                <TabsTrigger value="timeline">Timeline</TabsTrigger>
-                <TabsTrigger value="marketing">Marketing</TabsTrigger>
-                <TabsTrigger value="reuniao">Reunião</TabsTrigger>
-              </TabsList>
-
-              <div className="min-h-0 flex-1 overflow-y-auto p-5">
-                {/* ... (tabs content stays same as before) */}
-
-
-            {/* Conteúdo */}
-            <Tabs defaultValue="resumo" className="flex min-h-0 flex-1 flex-col">
-              <TabsList className="mx-4 mt-3 flex w-auto flex-wrap justify-start gap-1">
-                <TabsTrigger value="resumo">Resumo</TabsTrigger>
-                <TabsTrigger value="quiz">Quiz</TabsTrigger>
-                <TabsTrigger value="atividades">Atividades</TabsTrigger>
-                <TabsTrigger value="timeline">Timeline</TabsTrigger>
-                <TabsTrigger value="marketing">Marketing</TabsTrigger>
-                <TabsTrigger value="reuniao">Reunião</TabsTrigger>
-              </TabsList>
-
-              <div className="min-h-0 flex-1 overflow-y-auto p-5">
                 {/* RESUMO */}
                 <TabsContent value="resumo" className="mt-0 space-y-5">
                   <section>
