@@ -317,26 +317,6 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                 </div>
               </div>
             </div>
-              {stageOpen && (
-                <div className="absolute left-4 top-10 z-10 w-48 rounded-md border border-border bg-popover p-1 shadow-md">
-                  {stages.map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => moveMutation.mutate({ stageId: s.id })}
-                      className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-muted"
-                    >
-                      <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[s.color ?? "slate"])} />
-                      {s.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Score {lead.score ?? 0}</span>
-                {currentStage?.key === 'perdido' && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700 uppercase">Desqualificado</span>}
-              </div>
-            </div>
 
             {/* Conteúdo Scrollável */}
             <Tabs defaultValue="resumo" className="flex min-h-0 flex-1 flex-col">
