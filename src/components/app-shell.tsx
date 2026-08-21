@@ -235,7 +235,7 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
   const sidebar = (
     <aside
       className={cn(
-        "flex h-full flex-col border-r border-sidebar-border bg-sidebar transition-all",
+        "flex h-screen flex-col border-r border-sidebar-border bg-sidebar transition-all",
         collapsed ? "w-[76px]" : "w-[288px]",
       )}
     >
