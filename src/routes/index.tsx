@@ -34,201 +34,167 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        'IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 2
+        'IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 3
 
-Drawer da reunião e acesso ao lead
+Reagendamento e disponibilidade real
 
-Continue a implementação da Agenda criada na Parte 1.
+Continue a implementação existente da Agenda.
 
-Não recrie a Agenda. Não alterar funcionalidades existentes.
+Não recriar funcionalidades já implementadas.
 
-1. CLIQUE NA REUNIÃO
+1. REAGENDAR
 
-Ao clicar em uma reunião na Agenda, abrir um drawer/modal sobre a própria página.
-
-Não abrir nova aba.
-
-O drawer deve mostrar:
-
-Informações do lead
-
-Nome
-
-WhatsApp
-
-Empresa
-
-Instagram
-
-Serviço interessado
-
-Faturamento
-
-Origem
-
-Responsável
-
-Informações da reunião
-
-Data
-
-Horário
-
-Duração
-
-Tipo
-
-Responsável
-
-Status
-
-Link da reunião
-
-2. AÇÕES DA REUNIÃO
-
-Adicionar:
-
-Confirmar reunião
-
-Entrar em contato
+Ao clicar em:
 
 Reagendar
 
-Marcar como realizada
-
-Marcar como no-show
-
-Cancelar
-
-Também mostrar:
-
-tarefas pendentes
-
-lembretes
-
-última interação
-
-próxima ação
-
-3. BOTÃO ABRIR LEAD
-
-Adicionar:
-
-Abrir lead
-
-Ao clicar, abrir o drawer completo do lead sobre a interface atual.
-
-Não abrir nova aba.
-
-4. DRAWER COMPLETO DO LEAD
-
-Utilizar a estrutura já existente no CRM.
-
-Mostrar:
-
-Dados do lead
-
-Nome
-
-WhatsApp
-
-Empresa
-
-Instagram
-
-Responsável
-
-Pipeline
-
-Etapa atual
-
-Valor do lead
-
-Data de criação
-
-Origem
-
-Respostas
-
-Mostrar todas as respostas completas fornecidas pelo lead no formulário/quiz.
-
-Reunião
+abrir seletor de:
 
 Data
 
 Horário
 
-Status
-
 Responsável
 
-Link
+Duração
 
-Próxima ação
+Mostrar somente horários realmente disponíveis.
 
-Ação
+2. AO CONFIRMAR
 
-Prazo
+Quando uma reunião for reagendada:
 
-Responsável
+Atualizar a reunião.
 
-Status
+Atualizar o calendário.
 
-Tarefas
+Atualizar o lead.
 
-Mostrar tarefas relacionadas ao lead.
+Atualizar responsável caso tenha sido alterado.
 
-Timeline
+Atualizar tarefas relacionadas.
+
+Recalcular lembretes.
+
+Liberar imediatamente o horário anterior.
+
+Mostrar o novo horário imediatamente na Agenda.
+
+Registrar o reagendamento na timeline.
+
+Exemplo:
+
+"Reunião reagendada de 14/08 às 14:00 para 15/08 às 15:00."
+
+3. REGRA CRÍTICA
+
+O horário anterior deve ficar imediatamente disponível.
+
+Exemplo:
+
+14:00 ocupado.
+
+Lead reagendado para 16:00.
+
+Resultado:
+
+14:00 → disponível
+16:00 → ocupado
+
+Nunca deixar o horário antigo bloqueado após o reagendamento.
+
+4. DISPONIBILIDADE
+
+Criar lógica real de disponibilidade por responsável.
+
+Cada responsável pode possuir:
+
+dias disponíveis
+
+horário inicial
+
+horário final
+
+duração padrão
+
+intervalo entre reuniões
+
+limite de reuniões por período
+
+Exemplo:
+
+SDR Ricardo:
+09:00–18:00
+
+SDR Yasmin:
+10:00–17:00
+
+Não permitir duas reuniões simultâneas para o mesmo responsável.
+
+5. DURAÇÃO
+
+Permitir:
+
+15 minutos
+
+30 minutos
+
+45 minutos
+
+60 minutos
+
+Também permitir duração padrão configurável.
+
+6. DRAG AND DROP
+
+Na visão semanal, permitir arrastar uma reunião para outro horário.
+
+Ao soltar, abrir confirmação:
+
+Reagendar reunião?
 
 Mostrar:
 
-criação do lead
+Data anterior
+Horário anterior
 
-mudanças de etapa
+↓
 
-alterações de responsável
+Nova data
+Novo horário
 
-agendamento
+Botões:
 
-confirmação
+Cancelar
+Confirmar reagendamento
 
-reagendamento
+Ao confirmar, executar exatamente a mesma lógica de reagendamento descrita acima.
 
-mensagens
+7. JANELA DE DISPONIBILIDADE
 
-tarefas
+Criar uma janela móvel configurável.
 
-automações
+Permitir configurar:
 
-eventos
+quantidade de dias disponíveis
 
-O usuário deve conseguir operar o lead diretamente desse drawer.
+dias da semana
 
-5. NAVEGAÇÃO
+horário inicial
 
-Fluxo:
+horário final
 
-Agenda
-→ reunião
-→ drawer da reunião
-→ Abrir lead
-→ drawer completo do lead
+duração padrão
 
-Ao fechar o drawer do lead, retornar para o drawer da reunião.
+intervalo entre reuniões
 
-Ao fechar a reunião, retornar para a Agenda mantendo o mesmo período e filtros.
+limite de reuniões
 
-Não perder o contexto da Agenda.
+responsáveis disponíveis
 
-6. INTEGRAÇÃO
+Dias fora da janela podem aparecer na interface, mas devem ser tratados como indisponíveis para novos agendamentos.
 
-Todas as informações devem vir dos dados reais existentes.
-
-Não duplicar leads, reuniões ou tarefas.
-
-Respeitar workspace, permissões e usuários existentes.
-
-Não alterar o funcionamento atual do CRM.' (on element 'body' at '/src/routes/index.tsx:1')
+Não criar lógica paralela de calendário. Integrar com os dados existentes.' (on element 'body' at '/src/routes/index.tsx:1')
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
