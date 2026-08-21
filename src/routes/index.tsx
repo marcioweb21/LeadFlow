@@ -34,227 +34,233 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 9 — DASHBOARD GERAL DE AUTOMAÇÕES
+        {`ETAPA 9 — LISTA DE AUTOMAÇÕES
 
-Agora vamos criar o DASHBOARD da aba Automações.
+Agora melhorar a visualização da lista principal de automações.
 
-O objetivo é que o usuário consiga entender rapidamente a saúde das automações sem precisar abrir cada fluxo individualmente.
-
-IMPORTANTE:
-
-Utilizar dados reais do banco.
-
-NÃO criar números fictícios.
-
-NÃO criar métricas estáticas.
-
-NÃO duplicar informações já existentes em outros dashboards do CRM sem necessidade.
+A lista deverá permitir administrar e monitorar todas as automações.
 
 ================================
 
-ESTRUTURA
-
-Na parte superior da aba Automações mostrar:
-
-AUTOMAÇÕES
-
-[ + Nova automação ]
-
-Abaixo:
-
-Cards de indicadores.
-
-================================
-
-CARD 1
-
-AUTOMAÇÕES ATIVAS
+COLUNAS
 
 Mostrar:
 
-quantidade de automações com status active.
+Nome
 
-================================
+Tipo
 
-CARD 2
+Gatilho
 
-LEADS EM AUTOMAÇÃO
+Status
 
-Mostrar:
+Leads ativos
 
-quantidade de enrollments ativos.
+Última execução
 
-Considerar:
-
-pending
-
-running
-
-waiting
-
-Não considerar:
-
-completed
-
-exited
-
-canceled
-
-================================
-
-CARD 3
-
-EXECUÇÕES HOJE
-
-Mostrar:
-
-quantidade de executions iniciadas no dia atual.
-
-================================
-
-CARD 4
-
-FALHAS
-
-Mostrar:
-
-quantidade de executions failed no período selecionado.
-
-================================
-
-CARD 5
-
-AGUARDANDO
-
-Mostrar:
-
-quantidade de executions atualmente waiting.
-
-================================
-
-PERÍODO
-
-Adicionar seletor:
-
-Hoje
-
-7 dias
-
-30 dias
-
-90 dias
-
-O período deve afetar as métricas temporais.
-
-================================
-
-GRÁFICO 1
-
-"Atividade das automações"
-
-Mostrar evolução das execuções ao longo do tempo.
-
-Separar:
-
-- concluídas;
-
-- falhas;
-
-- em execução.
-
-================================
-
-GRÁFICO 2
-
-"Saúde das automações"
-
-Mostrar:
-
-Sucesso
-
-Falha
-
-Em andamento
-
-Aguardando
-
-================================
-
-TOP AUTOMAÇÕES
-
-Mostrar lista:
-
-Automação
-
-Leads
-
-Execuções
-
-Sucesso
+Taxa de sucesso
 
 Falhas
 
-Exemplo:
+Atualizada em
 
-Follow-up 1
-
-142 leads
-
-318 execuções
-
-97% sucesso
-
-3% falhas
-
-Os números acima são apenas exemplo visual.
-
-NÃO inserir esses valores no sistema.
+Ações
 
 ================================
 
-ALERTAS
+STATUS
 
-Se houver automações com falhas recentes:
+Utilizar:
 
-mostrar seção:
+ATIVA
 
-"ATENÇÃO"
+PAUSADA
 
-Exemplo:
+RASCUNHO
 
-⚠ Follow-up 2 possui 8 execuções com falha.
+ARQUIVADA
 
-Botão:
+================================
 
-"Ver falhas"
+INDICADORES
+
+Ativa:
+
+● Ativa
+
+Pausada:
+
+● Pausada
+
+Rascunho:
+
+● Rascunho
+
+Arquivada:
+
+● Arquivada
+
+Utilizar os padrões visuais existentes do CRM.
+
+================================
+
+TIPO
+
+Mostrar categorias:
+
+Follow-up
+
+Confirmação
+
+Lembrete
+
+Agendamento
+
+Comercial
+
+Personalizada
+
+================================
+
+EXEMPLO
+
+Follow-up 1
+
+Tipo:
+
+Follow-up
+
+Gatilho:
+
+Lead entrou em Follow-up 1
+
+Status:
+
+Ativa
+
+Leads ativos:
+
+32
+
+Última execução:
+
+Hoje, 16:42
+
+Sucesso:
+
+98%
+
+Falhas:
+
+2
+
+================================
+
+FILTROS
+
+Adicionar:
+
+Todos
+
+Ativas
+
+Pausadas
+
+Rascunhos
+
+Arquivadas
+
+================================
+
+BUSCA
+
+Campo:
+
+"Buscar automação..."
+
+Pesquisar por:
+
+- nome;
+
+- tipo;
+
+- gatilho.
+
+================================
+
+ORDENAÇÃO
+
+Permitir ordenar por:
+
+- nome;
+
+- última execução;
+
+- quantidade de leads;
+
+- falhas;
+
+- data de criação.
+
+================================
+
+AÇÕES
+
+Cada automação poderá possuir:
+
+Abrir
+
+Duplicar
+
+Pausar
+
+Ativar
+
+Arquivar
+
+Excluir
+
+Ver execuções
+
+================================
+
+PAUSAR
+
+Ao pausar:
+
+não iniciar novos enrollments.
+
+Leads que já estão em execução deverão seguir a política configurada pela automação.
+
+Não cancelar silenciosamente execuções existentes.
+
+================================
+
+ARQUIVAR
+
+Arquivar não deve apagar histórico.
+
+A automação deixa de aparecer na lista padrão.
+
+Pode ser recuperada através do filtro:
+
+"Arquivadas".
 
 ================================
 
 IMPORTANTE
 
-O dashboard deve ser rápido.
+Não apagar executions quando:
 
-Evitar carregar todos os logs individualmente para calcular cada card no frontend.
+- automação for pausada;
 
-Utilizar queries agregadas ou estrutura de métricas adequada.
+- automação for arquivada;
 
-Não fazer N+1 queries.
+- automação for renomeada.
 
-================================
+O histórico precisa permanecer preservado.
 
-ATUALIZAÇÃO
-
-Preparar atualização dos dados sem precisar recarregar toda a página.
-
-Se realtime já existir no CRM:
-
-utilizar a infraestrutura existente.
-
-Caso contrário:
-
-utilizar refresh controlado.
-
-Não criar polling agressivo.`}
+Isso permite investigar posteriormente o que aconteceu em cada execução. Sistemas de automação maduros mantêm histórico de runs separado da definição atual do workflow. :contentReference[oaicite:1]{index=1}`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
