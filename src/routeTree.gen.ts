@@ -32,6 +32,7 @@ import { Route as AuthenticatedTarefasRouteImport } from './routes/_authenticate
 import { Route as AgendaSlugRouteImport } from './routes/agenda.$slug'
 import { Route as QSlugRouteImport } from './routes/q.$slug'
 import { Route as ReuniaoTokenRouteImport } from './routes/reuniao.$token'
+import { Route as AuthenticatedAutomacoesFlowIdRouteImport } from './routes/_authenticated/automacoes_.$flowId'
 import { Route as AuthenticatedFinanceiroSplatRouteImport } from './routes/_authenticated/financeiro.$'
 import { Route as AuthenticatedQuizzesIndexRouteImport } from './routes/_authenticated/quizzes.index'
 import { Route as AuthenticatedQuizzesQuizIdRouteImport } from './routes/_authenticated/quizzes.$quizId'
@@ -156,6 +157,12 @@ const ReuniaoTokenRoute = ReuniaoTokenRouteImport.update({
   path: '/reuniao/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAutomacoesFlowIdRoute =
+  AuthenticatedAutomacoesFlowIdRouteImport.update({
+    id: '/automacoes_/$flowId',
+    path: '/automacoes/$flowId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedFinanceiroSplatRoute =
   AuthenticatedFinanceiroSplatRouteImport.update({
     id: '/financeiro/$',
@@ -204,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/agenda/$slug': typeof AgendaSlugRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
+  '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/quizzes/': typeof AuthenticatedQuizzesIndexRoute
@@ -232,6 +240,7 @@ export interface FileRoutesByTo {
   '/agenda/$slug': typeof AgendaSlugRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
+  '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/quizzes': typeof AuthenticatedQuizzesIndexRoute
@@ -262,6 +271,7 @@ export interface FileRoutesById {
   '/agenda/$slug': typeof AgendaSlugRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
+  '/_authenticated/automacoes_/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/_authenticated/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/_authenticated/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/_authenticated/quizzes/': typeof AuthenticatedQuizzesIndexRoute
@@ -292,6 +302,7 @@ export interface FileRouteTypes {
     | '/agenda/$slug'
     | '/q/$slug'
     | '/reuniao/$token'
+    | '/automacoes/$flowId'
     | '/financeiro/$'
     | '/quizzes/$quizId'
     | '/quizzes/'
@@ -320,6 +331,7 @@ export interface FileRouteTypes {
     | '/agenda/$slug'
     | '/q/$slug'
     | '/reuniao/$token'
+    | '/automacoes/$flowId'
     | '/financeiro/$'
     | '/quizzes/$quizId'
     | '/quizzes'
@@ -349,6 +361,7 @@ export interface FileRouteTypes {
     | '/agenda/$slug'
     | '/q/$slug'
     | '/reuniao/$token'
+    | '/_authenticated/automacoes_/$flowId'
     | '/_authenticated/financeiro/$'
     | '/_authenticated/quizzes/$quizId'
     | '/_authenticated/quizzes/'
@@ -528,6 +541,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReuniaoTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/automacoes_/$flowId': {
+      id: '/_authenticated/automacoes_/$flowId'
+      path: '/automacoes/$flowId'
+      fullPath: '/automacoes/$flowId'
+      preLoaderRoute: typeof AuthenticatedAutomacoesFlowIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/financeiro/$': {
       id: '/_authenticated/financeiro/$'
       path: '/financeiro/$'
@@ -577,6 +597,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReceitaEmRiscoRoute: typeof AuthenticatedReceitaEmRiscoRoute
   AuthenticatedSosRoute: typeof AuthenticatedSosRoute
   AuthenticatedTarefasRoute: typeof AuthenticatedTarefasRoute
+  AuthenticatedAutomacoesFlowIdRoute: typeof AuthenticatedAutomacoesFlowIdRoute
   AuthenticatedFinanceiroSplatRoute: typeof AuthenticatedFinanceiroSplatRoute
   AuthenticatedQuizzesQuizIdRoute: typeof AuthenticatedQuizzesQuizIdRoute
   AuthenticatedQuizzesIndexRoute: typeof AuthenticatedQuizzesIndexRoute
@@ -600,6 +621,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReceitaEmRiscoRoute: AuthenticatedReceitaEmRiscoRoute,
   AuthenticatedSosRoute: AuthenticatedSosRoute,
   AuthenticatedTarefasRoute: AuthenticatedTarefasRoute,
+  AuthenticatedAutomacoesFlowIdRoute: AuthenticatedAutomacoesFlowIdRoute,
   AuthenticatedFinanceiroSplatRoute: AuthenticatedFinanceiroSplatRoute,
   AuthenticatedQuizzesQuizIdRoute: AuthenticatedQuizzesQuizIdRoute,
   AuthenticatedQuizzesIndexRoute: AuthenticatedQuizzesIndexRoute,
