@@ -34,91 +34,69 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 9 — MONITORAMENTO DE LEADS
+        {`ETAPA 9 — HISTÓRICO DE EXECUÇÕES
 
-Agora criar uma visão específica dos LEADS que estão participando das automações.
+Agora criar o histórico completo de executions.
 
-Ao abrir uma automação:
+Adicionar uma aba:
 
-adicionar aba:
+"Execuções"
 
-"Leads"
-
-================================
-
-TÍTULO
-
-Exemplo:
-
-Follow-up 1
-
-32 leads ativos
+Essa área deverá funcionar como um LOG operacional da automação.
 
 ================================
 
 TABELA
 
-Mostrar:
+Colunas:
+
+ID
 
 Lead
 
-Responsável
+Status
+
+Início
+
+Fim
+
+Duração
 
 Etapa atual
 
-Status
+Tentativas
 
-Última ação
-
-Próxima ação
-
-Entrou em
-
-Tempo na automação
+Erro
 
 ================================
 
 EXEMPLO
 
+#EX-10382
+
 João Silva
 
-Responsável:
+Concluída
 
-SDR 1
+16:20
 
-Etapa:
+16:21
 
-Aguardar 1 dia
+1m 12s
 
-Status:
+WhatsApp 3
 
-Aguardando
-
-Última ação:
-
-Mensagem enviada
-
-Próxima ação:
-
-Amanhã às 09:00
-
-Entrou:
-
-20/08/2026
+0 erros
 
 ================================
 
 STATUS
 
-Mostrar:
+Sucesso
 
-Executando
+Em execução
 
 Aguardando
-
-Concluído
-
-Saiu
 
 Falhou
 
@@ -128,111 +106,105 @@ Cancelado
 
 FILTROS
 
-Adicionar:
+Status:
 
 Todos
 
-Executando
+Sucesso
 
 Aguardando
 
-Falharam
+Falha
 
-Concluídos
+Cancelado
 
-Saíram
+Período:
+
+Hoje
+
+7 dias
+
+30 dias
+
+90 dias
 
 ================================
 
 BUSCA
 
-Permitir pesquisar por:
+Pesquisar:
 
-- nome;
+- nome do lead;
 
-- telefone;
+- execution ID;
 
-- responsável.
+- erro.
+
+================================
+
+PAGINAÇÃO
+
+Utilizar paginação.
+
+Não carregar histórico inteiro.
 
 ================================
 
 ORDENAÇÃO
 
-Permitir ordenar por:
+Padrão:
 
-- próxima ação;
+mais recentes primeiro.
 
-- entrada;
+Permitir:
 
-- última ação;
-
-- tempo na automação.
+mais antigos primeiro.
 
 ================================
 
-AÇÃO
+EXPORTAÇÃO
 
-Ao clicar no lead:
+Preparar arquitetura para futuramente permitir:
 
-abrir o detalhe da execução.
+Exportar CSV
 
-================================
-
-PRÓXIMA AÇÃO
-
-Essa informação é MUITO importante.
-
-Mostrar algo como:
-
-⏳ Próxima ação
-
-Hoje às 18:00
-
-"Enviar WhatsApp — Follow-up 2"
-
-ou:
-
-"Verificar condição: Lead respondeu?"
+Não implementar necessariamente nesta etapa se não houver infraestrutura existente.
 
 ================================
 
-LEAD PARADO
+RETENÇÃO
 
-Se o lead estiver waiting:
+Não apagar automaticamente o histórico nesta etapa.
 
-mostrar claramente:
-
-"Está aguardando"
-
-Não considerar como erro.
-
-================================
-
-LEAD COM FALHA
-
-Mostrar:
-
-⚠ Falha
-
-Mensagem:
-
-"WhatsApp não enviado"
-
-Botão:
-
-"Ver detalhes"
+Preparar configuração futura de retenção.
 
 ================================
 
 IMPORTANTE
 
-Não consultar todos os leads do CRM.
+O histórico deve representar o que realmente aconteceu.
 
-Consultar somente os enrollments relacionados à automação.
+Não reconstruir histórico apenas lendo a configuração atual da automação.
 
-Utilizar paginação.
+Se a automação mudar depois:
 
-Não carregar milhares de registros de uma vez.`}
+o histórico antigo continua representando a execução que aconteceu naquele momento.
+
+================================
+
+DADOS
+
+Registrar snapshot mínimo necessário da execução.
+
+Exemplo:
+
+automation_name_at_execution
+
+step_name_at_execution
+
+trigger_name_at_execution
+
+Isso evita que o histórico fique inconsistente quando a automação for renomeada posteriormente.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
