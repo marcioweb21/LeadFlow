@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/app-shell";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { 
   Zap, 
   Plus, 
@@ -33,6 +33,7 @@ function AutomationsPage() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todas");
   const [selectedAutomation, setSelectedAutomation] = useState<any>(null);
+  const navigate = useNavigate();
 
   const { data: automations, isLoading, error } = useQuery({
     queryKey: ["automation-flows"],
@@ -217,7 +218,7 @@ function AutomationsPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Prévia do Fluxo</h4>
-                  <Button variant="link" size="sm" className="h-auto p-0">Editar fluxo</Button>
+                  <Button variant="link" size="sm" className="h-auto p-0" onClick={() => navigate({ to: "/automacoes/$flowId", params: { flowId: selectedAutomation.id } })}>Editar fluxo</Button>
                 </div>
                 
                 <div className="relative space-y-4 pl-4 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2px] before:bg-border">
@@ -266,8 +267,8 @@ function AutomationsPage() {
               </div>
 
               <div className="pt-6">
-                <Button className="w-full gap-2">
-                  <Settings className="h-4 w-4" /> Configurar Automação
+                <Button className="w-full gap-2" onClick={() => navigate({ to: "/automacoes/$flowId", params: { flowId: selectedAutomation.id } })}>
+                  <Settings className="h-4 w-4" /> Abrir construtor de fluxo
                 </Button>
               </div>
             </div>
