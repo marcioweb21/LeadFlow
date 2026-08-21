@@ -127,8 +127,25 @@ export function AgendaView() {
   });
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
   const [leadDrawerId, setLeadDrawerId] = useState<string | null>(null);
+  const [activeDragId, setActiveDragId] = useState<string | null>(null);
+  const [pendingReschedule, setPendingReschedule] = useState<{
+    appointmentId: string;
+    newStartsAt: string;
+    oldStartsAt: string;
+  } | null>(null);
 
+  const queryClient = useQueryClient();
+  const rescheduleFn = useServerFn(rescheduleMeeting);
   const { data: workspace } = useQuery(workspaceQuery);
+  
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    })
+  );
+
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 0 });
   const weekEnd = addDays(weekStart, 6);
   
@@ -154,7 +171,7 @@ export function AgendaView() {
     if (!appointments) return [];
     if (!filters.search) return appointments;
     const s = filters.search.toLowerCase();
-    return appointments.filter(a => 
+    return (appointments as any[]).filter(a => 
       a.leads?.name?.toLowerCase().includes(s) || 
       a.leads?.company?.toLowerCase().includes(s) ||
       a.notes?.toLowerCase().includes(s)
@@ -162,10 +179,55 @@ export function AgendaView() {
   }, [appointments, filters.search]);
 
   const getAppointmentsForSlot = (day: Date, hour: number) => {
-    return filteredAppointments.filter(a => {
+    return (filteredAppointments as any[]).filter(a => {
       const start = parseISO(a.starts_at);
       return isSameDay(start, day) && start.getHours() === hour;
     });
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveDragId(null);
+
+    if (!over || active.id === over.id) return;
+
+    const appointment = (appointments as any[])?.find(a => a.id === active.id);
+    if (!appointment) return;
+
+    // over.id format: slot-YYYY-MM-DD-HH
+    const overId = over.id as string;
+    if (!overId.startsWith("slot-")) return;
+
+    const [_, dateStr, hourStr] = overId.split("-");
+    const newDate = parseISO(dateStr);
+    const newStartsAt = set(newDate, { hours: parseInt(hourStr), minutes: 0, seconds: 0, milliseconds: 0 });
+
+    if (newStartsAt.toISOString() === appointment.starts_at) return;
+
+    setPendingReschedule({
+      appointmentId: appointment.id,
+      newStartsAt: newStartsAt.toISOString(),
+      oldStartsAt: appointment.starts_at,
+    });
+  };
+
+  const confirmReschedule = async () => {
+    if (!pendingReschedule) return;
+    
+    try {
+      await rescheduleFn({
+        data: {
+          appointmentId: pendingReschedule.appointmentId,
+          startsAt: pendingReschedule.newStartsAt,
+        }
+      });
+      toast.success("Reunião reagendada com sucesso");
+      queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao reagendar");
+    } finally {
+      setPendingReschedule(null);
+    }
   };
 
   return (
