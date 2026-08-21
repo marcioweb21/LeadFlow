@@ -115,28 +115,31 @@ function EditableField({
   }
 
   return (
-    <button
-      type="button"
-      className="flex items-start gap-3 min-w-0 text-left hover:opacity-80 transition-opacity w-full group"
-      onClick={() => {
-        setDraft(value ?? "");
-        setEditing(true);
-      }}
-      title="Editar"
-    >
-      {Icon && (
-        <Icon className={cn(
-          "mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60",
-          field === 'whatsapp' && value && "text-emerald-500"
-        )} />
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">{label}</p>
-        <p className="mt-0.5 truncate text-[13px] text-foreground/80 group-hover:text-primary transition-colors">
-          {value || "—"}
-        </p>
-      </div>
-    </button>
+    <div className="flex items-center gap-2 w-full group">
+      <button
+        type="button"
+        className="flex items-start gap-3 min-w-0 text-left hover:opacity-80 transition-opacity flex-1"
+        onClick={() => {
+          setDraft(value ?? "");
+          setEditing(true);
+        }}
+        title="Editar"
+      >
+        {Icon && (
+          <Icon className={cn(
+            "mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60",
+            field === 'whatsapp' && value && "text-emerald-500"
+          )} />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">{label}</p>
+          <p className="mt-0.5 truncate text-[13px] text-foreground/80 group-hover:text-primary transition-colors">
+            {value || "—"}
+          </p>
+        </div>
+      </button>
+      {whatsappButton}
+    </div>
   );
 }
 
