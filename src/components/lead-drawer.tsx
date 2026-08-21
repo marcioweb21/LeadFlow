@@ -349,20 +349,25 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                       <section className="space-y-4">
                         <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Contato</p>
                         <div className="space-y-3">
-                          <EditableField label="Nome" value={lead.name} leadId={lead.id} field="name" />
-                          <EditableField label="WhatsApp" value={lead.whatsapp} leadId={lead.id} field="whatsapp" />
-                          <EditableField label="E-mail" value={lead.email} leadId={lead.id} field="email" />
-                          <EditableField label="Empresa" value={lead.company} leadId={lead.id} field="company" />
-                          <EditableField label="Instagram" value={lead.instagram} leadId={lead.id} field="instagram" />
+                          <EditableField label="Nome" value={lead.name} leadId={lead.id} field="name" icon={User} />
+                          <EditableField label="WhatsApp" value={lead.whatsapp} leadId={lead.id} field="whatsapp" icon={MessageCircle} />
+                          <EditableField label="E-mail" value={lead.email} leadId={lead.id} field="email" icon={Mail} />
+                          <EditableField label="Empresa" value={lead.company} leadId={lead.id} field="company" icon={Globe} />
+                          <EditableField label="Instagram" value={lead.instagram} leadId={lead.id} field="instagram" icon={Instagram} />
                         </div>
                       </section>
 
                       <section className="space-y-4">
                         <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Marketing</p>
                         <div className="space-y-3">
-                          <Field label="Origem" value={lead.utm_source ?? lead.source} />
-                          <Field label="Campanha" value={lead.utm_campaign} />
-                          <Field label="Criado em" value={formatDateTime(lead.created_at)} />
+                          <Field label="Origem" value={lead.utm_source ?? lead.source} icon={Globe} />
+                          <Field label="Campanha" value={lead.utm_campaign} icon={Target} />
+                          <Field label="UTM Source" value={lead.utm_source} icon={LinkIcon} />
+                          <Field label="UTM Medium" value={lead.utm_medium} icon={Tag} />
+                          <Field label="UTM Campaign" value={lead.utm_campaign} icon={Tag} />
+                          <Field label="UTM Content" value={lead.utm_content} icon={Tag} />
+                          <Field label="UTM Term" value={lead.utm_term} icon={Tag} />
+                          <Field label="Criado em" value={formatDateTime(lead.created_at)} icon={Calendar} />
                         </div>
                       </section>
                     </div>
