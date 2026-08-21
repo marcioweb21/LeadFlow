@@ -269,11 +269,10 @@ function PipelinePage() {
   );
 
   const renderCard = (lead: Lead) => {
+    const owner = lead.owner_id ? memberById.get(lead.owner_id) : null;
     const priority = getPriority(lead.next_action_at);
     const meta = PRIORITY_META[priority];
     const meeting = formatMeeting(lead.meeting_at ?? lead.scheduled_at);
-    const stage = stages.find((s) => s.id === lead.stage_id);
-    const phone = (lead.whatsapp ?? "").replace(/\D/g, "");
 
     return (
       <div
@@ -286,15 +285,12 @@ function PipelinePage() {
         }}
         draggable
         onDragStart={(e) => e.dataTransfer.setData("text/lead", lead.id)}
-        className={cn(
-          "cursor-grab rounded-[10px] border border-border/80 border-l-[3px] bg-card p-3 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-shadow hover:shadow-[0_2px_8px_rgba(16,24,40,0.08)] active:cursor-grabbing",
-          stageBorder(stage?.key),
-        )}
+        className="cursor-grab rounded-[10px] border border-border/80 bg-card p-3 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-shadow hover:shadow-[0_2px_8px_rgba(16,24,40,0.08)] active:cursor-grabbing"
       >
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-semibold leading-tight">{lead.name}</p>
-            <p className="truncate text-[11px] text-muted-foreground">{lead.source ?? lead.company ?? "—"}</p>
+            <p className="truncate text-[11px] text-muted-foreground">{lead.company ?? lead.source ?? "—"}</p>
           </div>
           <span onClick={(e) => e.stopPropagation()}>
             <DropdownMenu>
@@ -307,9 +303,8 @@ function PipelinePage() {
                   <MoreVertical className="h-4 w-4" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onSelect={() => setOpenLead(lead.id)}>Visualizar lead</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setOpenLead(lead.id)}>Editar lead</DropdownMenuItem>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem onSelect={() => setOpenLead(lead.id)}>Abrir lead</DropdownMenuItem>
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>Alterar responsável</DropdownMenuSubTrigger>
                   <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
@@ -326,30 +321,27 @@ function PipelinePage() {
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>Alterar etapa</DropdownMenuSubTrigger>
+                  <DropdownMenuSubTrigger>Mover etapa</DropdownMenuSubTrigger>
                   <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
                     {stages.map((s) => (
                       <DropdownMenuItem key={s.id} onSelect={() => moveMutation.mutate({ leadId: lead.id, stageId: s.id })}>
-                        <span className={cn("mr-2 h-2 w-2 rounded-full", stageDot(s.key, s.color))} />
+                        <span className={cn("mr-2 h-2 w-2 rounded-full", STAGE_DOT[s.color] ?? "bg-slate-400")} />
                         {s.name}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
-                <DropdownMenuItem onSelect={() => setOpenLead(lead.id)}>Agendar reunião</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setOpenLead(lead.id)}>Definir valor</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setOpenLead(lead.id)}>Criar tarefa</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setOpenLead(lead.id)}>Agendar reunião</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => setOpenLead(lead.id)}>Conversar no WhatsApp</DropdownMenuItem>
-                {phone && (
-                  <DropdownMenuItem
-                    onSelect={() => window.open(`https://wa.me/${phone}?call=1`, "_blank", "noopener")}
-                  >
-                    Ligar pelo WhatsApp
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => setOpenLead(lead.id)}>Ver respostas do quiz</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setOpenLead(lead.id)}>Ver timeline</DropdownMenuItem>
+                {stages
+                  .filter((s) => s.key === "ganho" || s.key === "perdido")
+                  .map((s) => (
+                    <DropdownMenuItem key={s.id} onSelect={() => moveMutation.mutate({ leadId: lead.id, stageId: s.id })}>
+                      Marcar como {s.name.toLowerCase()}
+                    </DropdownMenuItem>
+                  ))}
               </DropdownMenuContent>
             </DropdownMenu>
           </span>
@@ -369,18 +361,23 @@ function PipelinePage() {
 
         <div className="mt-3">
           <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Responsável</p>
-          <div className="flex items-center gap-1">
-            <div className="min-w-0 flex-1">
-              <OwnerPicker
-                members={members}
-                ownerId={lead.owner_id}
-                onSelect={(ownerId) => assignMutation.mutate({ leadId: lead.id, ownerId })}
-              />
+          {owner ? (
+            <div className="mt-1 flex items-center gap-2">
+              <PersonAvatar id={owner.id} name={owner.full_name ?? owner.email} />
+              <span className="truncate text-[12px] font-medium">{owner.full_name ?? owner.email}</span>
             </div>
-            <span onClick={(e) => e.stopPropagation()}>
-              <WhatsappButton leadId={lead.id} size="icon" variant="ghost" iconOnly className="h-7 w-7 text-muted-foreground" />
-            </span>
-          </div>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (meId) assignMutation.mutate({ leadId: lead.id, ownerId: meId });
+              }}
+              className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-dashed border-border px-2 py-1 text-[11px] font-medium text-muted-foreground hover:border-primary hover:text-primary"
+            >
+              <UserPlus className="h-3.5 w-3.5" /> Assumir lead
+            </button>
+          )}
         </div>
 
         {meeting && (
@@ -395,22 +392,21 @@ function PipelinePage() {
         {lead.next_action && (
           <div className="mt-3">
             <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Próxima ação</p>
-            <div className="mt-1 flex items-center gap-2">
-              <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px]">
-                <CalendarDays className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span className="truncate">{lead.next_action}</span>
-              </p>
-              <span className={cn("inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium", meta.text)}>
-                <span className={cn("h-1.5 w-1.5 rounded-full", meta.dot)} />
-                {meta.label}
-              </span>
-            </div>
+            <p className="mt-1 truncate text-[12px]">{lead.next_action}</p>
+            <span className={cn("mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium", meta.text)}>
+              <span className={cn("h-1.5 w-1.5 rounded-full", meta.dot)} />
+              {meta.label}
+            </span>
           </div>
         )}
+
+        <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-2" onClick={(e) => e.stopPropagation()}>
+          <WhatsappButton leadId={lead.id} size="icon" variant="ghost" iconOnly className="h-7 w-7" />
+          <DeleteLeadButton leadId={lead.id} leadName={lead.name} className="p-1" />
+        </div>
       </div>
     );
   };
-
 
   return (
     <AppShell title="Pipeline Inteligente" subtitle="Acompanhe seus leads e mova pelas etapas do funil" actions={headerActions} fullBleed>
