@@ -217,77 +217,75 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
         ) : (
           <>
             {/* Header */}
-            <div className="border-b border-border p-5">
-              <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+            <div className="flex shrink-0 items-center justify-between border-b border-border p-4">
+              <div className="flex items-center gap-3 overflow-hidden">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
                   {initials(lead.name)}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-base font-semibold">{lead.name}</h2>
+                <div className="min-w-0">
+                  <h2 className="truncate font-semibold">{lead.name}</h2>
                   <p className="truncate text-xs text-muted-foreground">{lead.company || "Sem empresa"}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <span>{lead.source || "Origem —"}</span>
-                    <span>•</span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className={cn("h-1.5 w-1.5 rounded-full", classDot)} />
-                      Score {lead.score ?? 0}
-                      {submission?.maxScore ? ` / ${submission.maxScore}` : ""} · {lead.classification || "sem classificação"}
-                    </span>
-                  </div>
                 </div>
-                <button onClick={onClose} className="rounded-md p-2 hover:bg-muted" aria-label="Fechar">
+              </div>
+              <div className="flex items-center gap-1">
+                <Button size="icon" variant="ghost" onClick={() => toast.info("Expandir — Em breve")}>
+                  <Maximize2 className="h-4 w-4" />
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="icon" variant="ghost"><MoreVertical className="h-4 w-4" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem>Editar lead</DropdownMenuItem>
+                    <DropdownMenuItem onClick={onClose}>Fechar</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button size="icon" variant="ghost" onClick={onClose}>
                   <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {/* Etapa */}
-              <div className="mt-3">
-                <button
-                  type="button"
-                  onClick={() => setStageOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted"
-                >
-                  <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"] ?? "bg-slate-400")} />
-                  {currentStage?.name ?? "Sem etapa"}
-                  <span className="text-muted-foreground">▾</span>
-                </button>
-                {stageOpen && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {stages.map((s) => (
-                      <button
-                        key={s.id}
-                        onClick={() => moveMutation.mutate({ stageId: s.id })}
-                        className={cn(
-                          "rounded-full border px-2.5 py-1 text-xs transition-colors",
-                          s.id === currentStage?.id ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
-                        )}
-                      >
-                        {s.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {currentStage?.key === "perdido" && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {reasons.data?.map((r) => (
-                      <button
-                        key={r.id}
-                        className="rounded-full border border-border px-2.5 py-1 text-xs hover:bg-muted"
-                        onClick={() => moveMutation.mutate({ stageId: currentStage.id, lossReasonId: r.id })}
-                      >
-                        {r.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Ações rápidas */}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <WhatsappButton leadId={lead.id} />
-                <DeleteLeadButton leadId={lead.id} leadName={lead.name} onDeleted={onClose} variant="button" />
+                </Button>
               </div>
             </div>
+
+            {/* Sub-header (Etapa) */}
+            <div className="flex shrink-0 items-center justify-between border-b border-border bg-muted/20 px-4 py-2">
+              <button
+                type="button"
+                onClick={() => setStageOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium"
+              >
+                <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[currentStage?.color ?? "slate"] ?? "bg-slate-400")} />
+                {currentStage?.name ?? "Sem etapa"}
+              </button>
+              {stageOpen && (
+                <div className="absolute right-4 top-24 z-10 w-48 rounded-md border border-border bg-popover p-1 shadow-md">
+                  {stages.map((s) => (
+                    <button
+                      key={s.id}
+                      onClick={() => moveMutation.mutate({ stageId: s.id })}
+                      className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-muted"
+                    >
+                      <span className={cn("h-1.5 w-1.5 rounded-full", STAGE_DOT[s.color ?? "slate"])} />
+                      {s.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Conteúdo */}
+            <Tabs defaultValue="resumo" className="flex min-h-0 flex-1 flex-col">
+              <TabsList className="mx-4 mt-3 flex w-auto flex-wrap justify-start gap-1">
+                <TabsTrigger value="resumo">Resumo</TabsTrigger>
+                <TabsTrigger value="quiz">Quiz</TabsTrigger>
+                <TabsTrigger value="atividades">Atividades</TabsTrigger>
+                <TabsTrigger value="timeline">Timeline</TabsTrigger>
+                <TabsTrigger value="marketing">Marketing</TabsTrigger>
+                <TabsTrigger value="reuniao">Reunião</TabsTrigger>
+              </TabsList>
+
+              <div className="min-h-0 flex-1 overflow-y-auto p-5">
+                {/* ... (tabs content stays same as before) */}
+
 
             {/* Conteúdo */}
             <Tabs defaultValue="resumo" className="flex min-h-0 flex-1 flex-col">
