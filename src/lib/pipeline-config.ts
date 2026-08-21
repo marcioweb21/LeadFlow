@@ -49,6 +49,44 @@ export const STAGE_DOT: Record<string, string> = {
   rose: "bg-rose-500",
 };
 
+/** Cor visual de cada etapa conforme a referência do Kanban. */
+export const STAGE_KEY_DOT: Record<string, string> = {
+  entrada: "bg-blue-500",
+  em_contato: "bg-sky-500",
+  qualificado: "bg-blue-600",
+  agendado: "bg-emerald-500",
+  confirmado: "bg-emerald-500",
+  reuniao_realizada: "bg-emerald-500",
+  proposta: "bg-amber-500",
+  negociacao: "bg-orange-500",
+  ganho: "bg-green-500",
+  perdido: "bg-red-500",
+  no_show: "bg-red-500",
+};
+
+export const STAGE_KEY_BORDER: Record<string, string> = {
+  entrada: "border-l-blue-500",
+  em_contato: "border-l-sky-500",
+  qualificado: "border-l-blue-600",
+  agendado: "border-l-emerald-500",
+  confirmado: "border-l-emerald-500",
+  reuniao_realizada: "border-l-emerald-500",
+  proposta: "border-l-amber-500",
+  negociacao: "border-l-orange-500",
+  ganho: "border-l-green-500",
+  perdido: "border-l-red-500",
+  no_show: "border-l-red-500",
+};
+
+export function stageDot(key: string | null | undefined, color?: string | null) {
+  return STAGE_KEY_DOT[key ?? ""] ?? STAGE_DOT[color ?? "slate"] ?? "bg-slate-400";
+}
+
+export function stageBorder(key: string | null | undefined) {
+  return STAGE_KEY_BORDER[key ?? ""] ?? "border-l-slate-300";
+}
+
+
 export type Priority = "overdue" | "now" | "today" | "upcoming" | "none";
 
 export const PRIORITY_META: Record<Priority, { label: string; dot: string; text: string; rank: number }> = {
