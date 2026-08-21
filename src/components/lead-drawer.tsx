@@ -425,7 +425,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                           <div className="mt-3 space-y-2">
                             <div className="flex items-start justify-between gap-2">
                               <p className="text-[13px] font-medium text-foreground/80 leading-snug">{lead.next_action}</p>
-                              {lead.next_action_at && <PriorityBadge dueAt={lead.next_action_at} className="mt-0.5 shrink-0" />}
+                              {lead.next_action_at && <PriorityBadge dueAt={lead.next_action_at} />}
                             </div>
                             <div className="flex flex-col gap-0.5">
                               {lead.next_action_at && (
