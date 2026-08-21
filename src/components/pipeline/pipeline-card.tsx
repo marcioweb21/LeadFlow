@@ -50,7 +50,7 @@ export function PipelineCard({
 }) {
   const queryClient = useQueryClient();
   const updateLeadFn = useServerFn(updateLead);
-  const workspace = workspaceQuery();
+  const workspace = useQuery(workspaceQuery);
 
   const updateMutation = useMutation({
     mutationFn: (patch: any) => updateLeadFn({ data: { id: lead.id, patch } }),
