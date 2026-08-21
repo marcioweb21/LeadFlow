@@ -12,7 +12,8 @@ import {
   MoreVertical,
   Clock,
   CheckCircle2,
-  Settings
+  Settings,
+  Users
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 export const Route = createFileRoute("/_authenticated/automacoes")({
   component: AutomationsPage,
 });
+
 
 function AutomationsPage() {
   const [search, setSearch] = useState("");
