@@ -361,7 +361,7 @@ export async function rescheduleAppointment(params: {
 }) {
   const { data: appointment } = await supabaseAdmin
     .from("appointments")
-    .select("id, organization_id, calendar_id, lead_id, starts_at, status, reschedule_count")
+    .select("id, organization_id, calendar_id, lead_id, owner_id, starts_at, status, reschedule_count")
     .eq("id", params.appointmentId)
     .maybeSingle();
   if (!appointment) throw new Error("Reunião não encontrada");
