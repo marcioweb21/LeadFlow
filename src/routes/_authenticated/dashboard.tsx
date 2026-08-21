@@ -230,7 +230,7 @@ function DashboardPage() {
               <div className="flex items-center justify-between mb-4">
                 <CardTitle
                   title="Agenda de hoje"
-                  subtitle={agendaStats?.total > 0 ? `${agendaStats.total} reunião(ões) hoje` : "Compromissos do dia"}
+                  subtitle={agendaStats && agendaStats.total > 0 ? `${agendaStats.total} reunião(ões) hoje` : "Compromissos do dia"}
                 />
                 <Link to="/agenda">
                   <Button variant="ghost" size="sm" className="h-7 text-[10px] uppercase font-bold text-primary">
