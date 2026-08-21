@@ -522,30 +522,6 @@ function DraggableMeetingCard({ appointment, onClick }: { appointment: any; onCl
   );
 }
 
-import { useDroppable, useDraggable } from "@dnd-kit/core";
-
-function TimeSlot({ id, appointments, onMeetingClick }: { id: string; appointments: any[]; onMeetingClick: (id: string) => void }) {
-  const { isOver, setNodeRef } = useDroppable({ id });
-
-  return (
-    <div 
-      ref={setNodeRef}
-      className={cn(
-        "border-l border-border p-1 relative min-h-[100px] transition-colors",
-        isOver && "bg-primary/5 ring-2 ring-primary ring-inset"
-      )}
-    >
-      {appointments.map((apt) => (
-        <AgendaMeetingCard 
-          key={apt.id} 
-          appointment={apt} 
-          onClick={() => onMeetingClick(apt.id)}
-        />
-      ))}
-    </div>
-  );
-}
-
 function MeetingDrawer({ 
   appointmentId, 
   onClose,
