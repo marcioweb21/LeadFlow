@@ -328,6 +328,7 @@ export type Database = {
         Row: {
           allow_reentry: boolean
           business_hours: Json
+          category: string | null
           config: Json
           created_at: string
           created_by: string | null
@@ -343,6 +344,7 @@ export type Database = {
           rules: Json
           scope: string
           stage_id: string | null
+          status: string | null
           stop_on_reply: boolean
           trigger_config: Json
           trigger_type: string
@@ -351,6 +353,7 @@ export type Database = {
         Insert: {
           allow_reentry?: boolean
           business_hours?: Json
+          category?: string | null
           config?: Json
           created_at?: string
           created_by?: string | null
@@ -366,6 +369,7 @@ export type Database = {
           rules?: Json
           scope?: string
           stage_id?: string | null
+          status?: string | null
           stop_on_reply?: boolean
           trigger_config?: Json
           trigger_type?: string
@@ -374,6 +378,7 @@ export type Database = {
         Update: {
           allow_reentry?: boolean
           business_hours?: Json
+          category?: string | null
           config?: Json
           created_at?: string
           created_by?: string | null
@@ -389,6 +394,7 @@ export type Database = {
           rules?: Json
           scope?: string
           stage_id?: string | null
+          status?: string | null
           stop_on_reply?: boolean
           trigger_config?: Json
           trigger_type?: string
