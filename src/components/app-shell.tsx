@@ -389,7 +389,7 @@ export function AppShell({
           </div>
           <div className="ml-auto flex items-center gap-2">{actions}</div>
         </header>
-        <main className="flex-1 px-4 py-6 lg:px-8">{children}</main>
+        <main className={cn("flex-1", fullBleed ? "min-h-0 overflow-hidden" : "px-4 py-6 lg:px-8")}>{children}</main>
       </div>
     </div>
   );
