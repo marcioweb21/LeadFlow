@@ -22,7 +22,7 @@ export function AddStepMenu({ onAdd, pending, className }: AddStepMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className={cn("gap-2 border-dashed", className)} disabled={pending}>
+        <Button variant="outline" className={cn("gap-2 border-dashed", className)} disabled={!!pending}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Adicionar etapa
         </Button>
@@ -38,7 +38,7 @@ export function AddStepMenu({ onAdd, pending, className }: AddStepMenuProps) {
               <DropdownMenuItem
                 key={def.type}
                 className="items-start gap-3 py-2"
-                disabled={pending}
+                disabled={!!pending}
                 onSelect={() => onAdd(def.type)}
               >
                 <span className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md", def.tone)}>
