@@ -34,7 +34,7 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {'ao clicar em ver todas as atividade, deve mostrar toda a atividade'} (on element 'body' at '/src/routes/index.tsx:1')
+        {'adicionar funcionalidade de aadicionar responsavel ou remover'} (on element 'body' at '/src/routes/index.tsx:1')
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
