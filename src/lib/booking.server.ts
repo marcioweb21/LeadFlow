@@ -372,8 +372,9 @@ export async function rescheduleAppointment(params: {
   if (!calendar || !calendar.is_active) throw new Error("Agenda indisponível");
 
   await assertSlotBookable(calendar, params.startsAt, appointment.id);
+  const duration = params.durationMinutes ?? calendar.duration_minutes;
   const start = new Date(params.startsAt).toISOString();
-  const ends = new Date(new Date(start).getTime() + calendar.duration_minutes * 60000).toISOString();
+  const ends = new Date(new Date(start).getTime() + duration * 60000).toISOString();
   const previous = appointment.starts_at;
 
   const { error } = await supabaseAdmin
