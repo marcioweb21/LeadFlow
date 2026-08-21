@@ -10,7 +10,6 @@ import {
   MoreHorizontal,
   MoreVertical,
   Users,
-  Settings,
   CalendarDays,
   UserPlus,
   Wallet,

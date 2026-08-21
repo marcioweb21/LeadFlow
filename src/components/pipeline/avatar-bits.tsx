@@ -14,14 +14,16 @@ export function personColor(id: string | null | undefined) {
   if (!id) return "bg-muted text-muted-foreground";
   let hash = 0;
   for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) % 997;
-  return PALETTE[hash % PALETTE.length];
+  return PALETTE[hash % PALETTE.length] ?? PALETTE[0];
 }
 
 export function initials(name: string | null | undefined) {
   const parts = (name ?? "?").trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  const first = parts[0] ?? "?";
+  const last = parts[parts.length - 1] ?? first;
+  if (parts.length === 1) return first.slice(0, 2).toUpperCase();
+  return ((first[0] ?? "") + (last[0] ?? "")).toUpperCase();
 }
 
 export function PersonAvatar({
