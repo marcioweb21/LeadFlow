@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { 
   ChevronLeft, ChevronRight, Search, Building2, Video, Tag, 
-  MoreHorizontal, Clock, AlertCircle, UserPlus, Zap
+  MoreHorizontal, Clock, AlertCircle, UserPlus, Zap, CheckCircle2,
+  CalendarCheck2, XCircle, User, Filter, ArrowRight
 } from "lucide-react";
 import { format, addDays, startOfWeek, addWeeks, subWeeks, isSameDay, parseISO, eachDayOfInterval, startOfDay, set } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -27,6 +28,7 @@ import { workspaceQuery } from "@/components/app-shell";
 import { LeadDrawer } from "@/components/lead-drawer";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
+import { WhatsappButton } from "@/components/whatsapp-button";
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   scheduled: { label: "Agendada", color: "bg-blue-100 text-blue-700 border-blue-200" },
@@ -41,39 +43,95 @@ export function AgendaView() {
   const [leadDrawerId, setLeadDrawerId] = useState<string | null>(null);
   const [filters, setFilters] = useState({ ownerId: "all", search: "" });
 
+  const queryClient = useQueryClient();
+  const { data: workspace } = useQuery(workspaceQuery);
+
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 0 });
   const weekEnd = addDays(weekStart, 6);
   const queryRange = useMemo(() => ({ startDate: startOfDay(weekStart).toISOString(), endDate: addDays(startOfDay(weekEnd), 1).toISOString() }), [weekStart, weekEnd]);
 
-  const { data: appointments } = useQuery({ queryKey: ["agenda-appointments", queryRange, filters], queryFn: () => listAgendaAppointments({ data: { ...queryRange, ...filters } }) });
-  const { data: todayActions, isLoading: isLoadingActions } = useQuery({ queryKey: ["today-actions"], queryFn: () => listTodayActions(), refetchInterval: 60000 });
+  const { data: appointments } = useQuery({ 
+    queryKey: ["agenda-appointments", queryRange, filters], 
+    queryFn: () => listAgendaAppointments({ data: { ...queryRange, ...filters } }) 
+  });
+  const { data: todayActions, isLoading: isLoadingActions } = useQuery({ 
+    queryKey: ["today-actions"], 
+    queryFn: () => listTodayActions(), 
+    refetchInterval: 60000 
+  });
+
+  const weekDays = eachDayOfInterval({ start: weekStart, end: weekEnd });
+  const hours = Array.from({ length: 15 }, (_, i) => i + 7);
+
+  const getAppointmentsForSlot = (day: Date, hour: number) => {
+    return (appointments as any[] || []).filter(a => {
+      const start = parseISO(a.starts_at);
+      return isSameDay(start, day) && start.getHours() === hour;
+    });
+  };
 
   return (
     <div className="flex flex-col lg:flex-row gap-6">
       <div className="flex-1 space-y-6">
         <div className="flex items-center justify-between">
-           <h2 className="text-xl font-bold">{format(weekStart, "MMMM yyyy", { locale: ptBR })}</h2>
-           <div className="flex gap-2">
-             <Button variant="ghost" onClick={() => setCurrentDate(d => subWeeks(d, 1))}><ChevronLeft /></Button>
-             <Button variant="ghost" onClick={() => setCurrentDate(d => addWeeks(d, 1))}><ChevronRight /></Button>
+           <div className="flex items-center gap-4">
+             <div className="flex items-center rounded-lg border border-border bg-card p-1">
+                <Button variant="ghost" size="sm" onClick={() => setCurrentDate(new Date())}>Hoje</Button>
+                <div className="w-px h-4 bg-border mx-1" />
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCurrentDate(d => subWeeks(d, 1))}><ChevronLeft className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCurrentDate(d => addWeeks(d, 1))}><ChevronRight className="h-4 w-4" /></Button>
+             </div>
+             <h2 className="text-lg font-bold capitalize">{format(weekStart, "MMMM yyyy", { locale: ptBR })}</h2>
            </div>
         </div>
-        <div className="grid grid-cols-7 gap-px border bg-border rounded-lg overflow-hidden">
-           {eachDayOfInterval({ start: weekStart, end: weekEnd }).map((day) => (
-              <div key={day.toString()} className="bg-card p-4 text-center">
-                 <p className="text-xs uppercase font-bold">{format(day, "EEE", { locale: ptBR })}</p>
-                 <p className="text-lg font-bold">{format(day, "dd")}</p>
-              </div>
-           ))}
+
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
+           <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border bg-muted/30">
+              <div className="p-3" />
+              {weekDays.map((day) => (
+                <div key={day.toString()} className={cn("p-3 text-center border-l border-border", isSameDay(day, new Date()) && "bg-primary/5")}>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{format(day, "EEE", { locale: ptBR })}</p>
+                  <p className={cn("mt-1 text-lg font-semibold", isSameDay(day, new Date()) && "text-primary")}>{format(day, "dd")}</p>
+                </div>
+              ))}
+           </div>
+           <div className="divide-y divide-border h-[600px] overflow-y-auto">
+              {hours.map((hour) => (
+                <div key={hour} className="grid grid-cols-[80px_repeat(7,1fr)] min-h-[100px]">
+                  <div className="p-2 text-right">
+                    <span className="text-xs font-medium text-muted-foreground">{hour}:00</span>
+                  </div>
+                  {weekDays.map((day) => {
+                    const slotApts = getAppointmentsForSlot(day, hour);
+                    return (
+                      <div key={day.toString()} className="border-l border-border p-1">
+                        {slotApts.map((apt: any) => (
+                          <div 
+                            key={apt.id} 
+                            onClick={() => setSelectedMeetingId(apt.id)}
+                            className="p-2 mb-1 bg-background border border-border rounded shadow-sm cursor-pointer hover:border-primary transition-all"
+                          >
+                            <p className="text-[10px] font-bold">{format(parseISO(apt.starts_at), "HH:mm")}</p>
+                            <p className="text-xs font-bold truncate">{apt.leads?.name}</p>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+           </div>
         </div>
       </div>
 
       <aside className="w-full lg:w-80 shrink-0 space-y-4">
         <div className="rounded-xl border border-border bg-card p-4">
-          <h3 className="flex items-center gap-2 text-sm font-bold mb-4"><Zap className="h-4 w-4 text-primary" /> Ações de hoje</h3>
+          <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider mb-4"><Zap className="h-4 w-4 text-primary" /> Ações de hoje</h3>
           <div className="space-y-3">
-             {(todayActions || []).map((task: any) => (
-                <div key={task.id} className="p-3 bg-muted/30 rounded-lg border flex items-start gap-2">
+             {isLoadingActions ? (
+               <p className="text-xs text-muted-foreground">Carregando...</p>
+             ) : (todayActions || []).map((task: any) => (
+                <div key={task.id} className="p-3 bg-muted/30 rounded-lg border flex items-start gap-2 group hover:border-primary/50 transition-colors">
                    <div className="mt-1.5 h-2 w-2 rounded-full bg-amber-500" />
                    <div className="flex-1 min-w-0">
                      <p className="text-xs font-bold">{task.title}</p>
@@ -96,41 +154,125 @@ function MeetingDrawer({ appointmentId, onClose, onOpenLead }: { appointmentId: 
   const queryClient = useQueryClient();
   const markNoShow = useServerFn(markMeetingNoShow);
   const saveResult = useServerFn(saveMeetingResult);
+  const updateAssignee = useServerFn(updateMeetingAssignee);
+  
   const [resultMode, setResultMode] = useState(false);
   const [result, setResult] = useState({ status: "completed", notes: "", value: 0 });
 
   const { data: appointments } = useQuery({ queryKey: ["agenda-appointments"], enabled: !!appointmentId });
+  const { data: workspace } = useQuery(workspaceQuery);
+
   const appointment = useMemo(() => (appointments as any[])?.find((a: any) => a.id === appointmentId), [appointments, appointmentId]);
 
   if (!appointment) return null;
 
+  const lead = appointment.leads;
+  const statusInfo = STATUS_MAP[appointment.status] || { label: appointment.status, color: "bg-slate-100" };
+
   return (
     <Sheet open={!!appointmentId} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="sm:max-w-[500px]">
-         <div className="py-6 space-y-4">
-            <h3 className="font-bold">Ações da Reunião</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" onClick={() => markNoShow({ data: { appointmentId } }).then(() => queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] }))}>
-                <AlertCircle className="mr-2 h-4 w-4 text-rose-500" /> No-show
-              </Button>
-              <Button variant="outline" onClick={() => setResultMode(true)}>
-                <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-500" /> Realizada
-              </Button>
-            </div>
-            {resultMode && (
-              <div className="p-4 bg-muted rounded-lg space-y-3">
-                 <Select onValueChange={(v) => setResult({ ...result, status: v })}>
-                   <SelectTrigger><SelectValue placeholder="Status final" /></SelectTrigger>
-                   <SelectContent>
-                     <SelectItem value="completed">Concluída</SelectItem>
-                     <SelectItem value="won">Venda Realizada</SelectItem>
-                   </SelectContent>
-                 </Select>
-                 <Textarea placeholder="Notas..." onChange={(e) => setResult({ ...result, notes: e.target.value })} />
-                 <Input type="number" placeholder="Valor oportunidade" onChange={(e) => setResult({ ...result, value: Number(e.target.value) })} />
-                 <Button className="w-full" onClick={() => saveResult({ data: { appointmentId, resultStatus: result.status, notes: result.notes, opportunityValue: result.value } }).then(() => { setResultMode(false); queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] }); })}>Salvar</Button>
+      <SheetContent className="sm:max-w-[500px] overflow-y-auto">
+         <SheetHeader className="border-b pb-6">
+            <Badge className={cn("w-fit", statusInfo.color)}>{statusInfo.label}</Badge>
+            <SheetTitle className="text-xl mt-4">{lead?.name}</SheetTitle>
+            <SheetDescription className="flex items-center gap-2">
+              <Building2 className="h-4 w-4" /> {lead?.company || "Sem empresa"}
+            </SheetDescription>
+         </SheetHeader>
+
+         <div className="py-6 space-y-8">
+            <section>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">Ações da Reunião</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" className="justify-start text-xs h-9" onClick={() => {
+                  markNoShow({ data: { appointmentId } }).then(() => {
+                    toast.success("No-show registrado");
+                    queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+                  });
+                }}>
+                  <AlertCircle className="mr-2 h-4 w-4 text-rose-500" /> No-show
+                </Button>
+                <Button variant="outline" className="justify-start text-xs h-9" onClick={() => setResultMode(true)}>
+                  <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-500" /> Realizada
+                </Button>
+                <WhatsappButton leadId={lead?.id} className="w-full justify-start text-xs h-9" />
+                <Button variant="outline" className="justify-start text-xs h-9" onClick={() => onOpenLead(lead?.id)}>
+                  <UserPlus className="mr-2 h-4 w-4" /> Abrir Lead
+                </Button>
               </div>
+            </section>
+
+            {resultMode && (
+              <section className="p-4 bg-muted rounded-xl space-y-4 border border-primary/20">
+                 <h4 className="text-sm font-bold">Resultado da Reunião</h4>
+                 <div className="space-y-3">
+                   <div>
+                     <Label className="text-[10px] uppercase font-bold text-muted-foreground">Status Final</Label>
+                     <Select onValueChange={(v) => setResult({ ...result, status: v })} defaultValue={result.status}>
+                       <SelectTrigger className="h-8 text-xs">
+                         <SelectValue />
+                       </SelectTrigger>
+                       <SelectContent>
+                         <SelectItem value="completed">Venda Ganha</SelectItem>
+                         <SelectItem value="lost">Venda Perdida</SelectItem>
+                         <SelectItem value="follow_up">Agendar Follow-up</SelectItem>
+                       </SelectContent>
+                     </Select>
+                   </div>
+                   <div>
+                     <Label className="text-[10px] uppercase font-bold text-muted-foreground">Valor Estimado</Label>
+                     <Input 
+                       type="number" 
+                       className="h-8 text-xs"
+                       placeholder="R$ 0,00" 
+                       onChange={(e) => setResult({ ...result, value: Number(e.target.value) })} 
+                     />
+                   </div>
+                   <div>
+                     <Label className="text-[10px] uppercase font-bold text-muted-foreground">Notas</Label>
+                     <Textarea 
+                       className="text-xs min-h-[80px]"
+                       placeholder="Como foi a reunião? Quais as próximas etapas?" 
+                       onChange={(e) => setResult({ ...result, notes: e.target.value })} 
+                     />
+                   </div>
+                   <div className="flex gap-2">
+                     <Button variant="ghost" className="flex-1 h-8 text-xs" onClick={() => setResultMode(false)}>Cancelar</Button>
+                     <Button className="flex-1 h-8 text-xs" onClick={() => {
+                        saveResult({ data: { 
+                          appointmentId, 
+                          resultStatus: result.status, 
+                          notes: result.notes, 
+                          opportunityValue: result.value 
+                        } }).then(() => {
+                          toast.success("Resultado salvo");
+                          setResultMode(false);
+                          queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+                        });
+                     }}>Salvar Resultado</Button>
+                   </div>
+                 </div>
+              </section>
             )}
+
+            <section>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">Trocar Responsável</h3>
+              <div className="flex gap-2">
+                <Select onValueChange={(v) => updateAssignee({ data: { appointmentId, newAssigneeId: v } }).then(() => {
+                  toast.success("Responsável atualizado");
+                  queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+                })}>
+                  <SelectTrigger className="flex-1 h-9 text-xs">
+                    <SelectValue placeholder="Selecionar SDR/Vendedor" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {workspace?.members?.map((m: any) => (
+                      <SelectItem key={m.id} value={m.id}>{m.full_name || m.email}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </section>
          </div>
       </SheetContent>
     </Sheet>
