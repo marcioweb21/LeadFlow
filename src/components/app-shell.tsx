@@ -175,19 +175,7 @@ function OnboardingCard({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function AppShell({
-  title,
-  subtitle,
-  actions,
-  children,
-  fullBleed = false,
-}: {
-  title: string;
-  subtitle?: string;
-  actions?: React.ReactNode;
-  children: React.ReactNode;
-  fullBleed?: boolean;
-}) {
+export function AppShell({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
@@ -369,7 +357,7 @@ export function AppShell({
   );
 
   return (
-    <div className={cn("flex bg-background", fullBleed ? "h-screen overflow-hidden" : "min-h-screen")}>
+    <div className="flex min-h-screen bg-background">
       <div className="hidden lg:block">{sidebar}</div>
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
@@ -389,7 +377,7 @@ export function AppShell({
           </div>
           <div className="ml-auto flex items-center gap-2">{actions}</div>
         </header>
-        <main className={cn("flex-1", fullBleed ? "min-h-0 overflow-hidden" : "px-4 py-6 lg:px-8")}>{children}</main>
+        <main className="flex-1 px-4 py-6 lg:px-8">{children}</main>
       </div>
     </div>
   );
