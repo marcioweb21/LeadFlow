@@ -132,7 +132,7 @@ export function PipelineCard({
               <div className="mt-1 flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
                   <Timer className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  <span className="truncate">{lead.next_action}</span>
+                  <span className="truncate">{cleanAction(lead.next_action)}</span>
                 </span>
                 {priority !== "none" && (
                   <span className={cn("flex shrink-0 items-center gap-1 text-[11px] font-medium", priorityMeta.text)}>
