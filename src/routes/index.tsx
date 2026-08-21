@@ -34,205 +34,239 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-{`Quero implementar o primeiro módulo do novo Financeiro da agência.
+{`Agora continue a implementação do módulo Financeiro.
 
 IMPORTANTE:
 
-Não altere nenhuma funcionalidade que já esteja funcionando fora do módulo Financeiro.
+Não altere funcionalidades existentes fora do Financeiro.
 
-Não modifique o CRM, funis, leads, formulários ou outras áreas existentes.
+Não refaça o Overview ou Lançamentos que já foram implementados.
 
-Preserve o design system atual da aplicação.
+Apenas integre as novas funcionalidades às existentes.
 
-Utilize a imagem de referência anexada anteriormente como referência para o menu lateral.
+Todos os dados devem ser persistidos no banco.
 
-Não utilize dados mockados como solução final.
+A RECEBER
 
-As informações precisam ser persistidas no banco de dados.
+Criar a página completa de contas a receber.
 
-Antes de criar novas tabelas, verifique a estrutura atual do banco e reutilize entidades existentes quando fizer sentido.
+INDICADORES
 
-MENU FINANCEIRO
+Mostrar:
 
-Manter esta estrutura:
+Total a receber
 
-FINANCEIRO
+Todas as cobranças pendentes.
 
-Overview
+Vence hoje
 
-Aprovações
+Cobranças que vencem no dia atual.
 
-Lançamentos
+Próximos 7 dias
 
-A Receber
+Cobranças que vencerão nos próximos 7 dias.
 
-Inadimplência
+Próximos 30 dias
 
-Fluxo de Caixa
+Cobranças que vencerão nos próximos 30 dias.
 
-Despesas
+Vencido
 
-Clientes
+Cobranças que passaram da data de vencimento e ainda não foram pagas.
 
-Churn
+COBRANÇAS
 
-Timeline
+Criar tabela com:
 
-Nesta primeira etapa, implemente apenas:
+cliente
 
-Overview
+serviço
 
-Lançamentos
+valor
 
-Não implemente ainda as outras páginas.
+vencimento
 
-OVERVIEW
+status
 
-Transforme o Overview em um dashboard financeiro real da agência.
+forma de pagamento
+
+ações
+
+Status:
+
+Agendado
+
+Pendente
+
+Recebido
+
+Vencido
+
+Cancelado
+
+AÇÕES
+
+Permitir:
+
+marcar como recebido
+
+editar cobrança
+
+cancelar cobrança
+
+ver cliente
+
+ver contrato
+
+ver histórico
+
+registrar pagamento
+
+Quando uma cobrança for marcada como recebida:
+
+atualizar cobrança
+
+criar/atualizar lançamento financeiro
+
+atualizar cliente
+
+atualizar receita
+
+atualizar saldo da conta
+
+atualizar Overview
+
+atualizar Fluxo de Caixa
+
+registrar evento na Timeline
+
+Evitar duplicação de lançamentos.
+
+COBRANÇAS RECORRENTES
+
+Permitir criar cobrança recorrente.
+
+Campos:
+
+cliente
+
+serviço
+
+valor
+
+frequência
+
+dia de vencimento
+
+data inicial
+
+data final opcional
+
+conta
+
+forma de pagamento
+
+Frequências:
+
+mensal
+
+trimestral
+
+semestral
+
+anual
+
+personalizada
+
+Gerar automaticamente as próximas cobranças.
+
+INADIMPLÊNCIA
+
+Criar página específica para inadimplência.
 
 CARDS
 
-Criar os seguintes cards:
-
-Faturamento do mês
-
 Mostrar:
 
-receita contratada
+total inadimplente
 
-receita recebida
+clientes inadimplentes
 
-comparação com mês anterior
+atraso médio
 
-percentual de crescimento
+maior dívida
 
-MRR
+FAIXAS DE ATRASO
 
-Mostrar a receita recorrente mensal dos clientes ativos.
+Classificar automaticamente:
 
-A Receber
+1–7 dias
 
-Mostrar:
+Atraso recente
 
-total pendente
+8–15 dias
 
-total vencido
+Atenção
 
-próximos vencimentos
+16–30 dias
 
-Despesas
+Crítico
 
-Mostrar:
+30+ dias
 
-despesas do mês
+Recuperação
 
-despesas fixas
-
-despesas variáveis
-
-Lucro Líquido
-
-Calcular:
-
-Receita recebida - despesas pagas
-
-Mostrar também a margem líquida.
-
-Saldo Atual
-
-Mostrar o saldo consolidado das contas financeiras cadastradas.
-
-GRÁFICO RECEITA X DESPESAS
-
-Criar gráfico com:
-
-receitas
-
-despesas
-
-lucro
-
-Permitir períodos:
-
-7 dias
-
-30 dias
-
-6 meses
-
-12 meses
-
-FLUXO DE CAIXA NO OVERVIEW
-
-Criar uma visualização resumida mostrando:
-
-Saldo atual
-
-Entradas previstas
-
-Saídas previstas
-
-=
-
-Saldo projetado
-
-RECEITA POR CLIENTE
-
-Criar ranking dos clientes que mais geram receita.
+CLIENTE INADIMPLENTE
 
 Mostrar:
 
 cliente
 
-receita
+valor em aberto
 
-percentual da receita total
+dias de atraso
 
-RECEITA POR SERVIÇO
+última cobrança
 
-Mostrar quanto cada serviço representa da receita.
+último pagamento
 
-Exemplo:
+responsável
 
-Gestão de Tráfego
+contrato
 
-Social Media
+serviços ativos
 
-Landing Pages
+Permitir abrir o histórico financeiro completo.
 
-Consultoria
+Botão:
 
-Outros
+Registrar pagamento.
 
-LANÇAMENTOS
+DESPESAS
 
-Criar página completa de lançamentos financeiros.
+Criar página completa de despesas.
 
-Adicionar botão:
+Botão:
 
-Novo lançamento
+Nova despesa
 
-Abrir modal ao clicar.
-
-CAMPOS
-
-tipo: entrada ou saída
+Campos:
 
 descrição
 
 valor
 
-data de competência
-
-data de vencimento
-
-data de pagamento
-
 categoria
 
-cliente
+fornecedor
 
-conta financeira
+data de competência
+
+vencimento
+
+pagamento
+
+conta
 
 forma de pagamento
 
@@ -242,93 +276,101 @@ recorrência
 
 anexo
 
-observações
+observação
 
-COMPETÊNCIA X CAIXA
+CATEGORIAS
 
-É obrigatório separar:
+Criar categorias padrão:
 
-DATA DE COMPETÊNCIA
+Pessoas
 
-de
+salários
 
-DATA DE PAGAMENTO.
+freelancers
 
-A competência representa quando a receita/despesa pertence ao período.
+comissões
 
-O pagamento representa quando o dinheiro efetivamente entrou ou saiu.
+benefícios
 
-Isso deve ser considerado nos cálculos financeiros.
+Ferramentas
 
-TABELA
+CRM
 
-Criar tabela com:
+hospedagem
 
-data
+SaaS
 
-descrição
+IA
 
-tipo
+softwares
 
-categoria
+Operacional
 
-cliente
+contador
 
-valor
+internet
 
-status
+telefone
 
-conta
+escritório
 
-ações
+Marketing
 
-Criar filtros:
+anúncios
 
-período
+criativos
 
-entrada
+eventos
 
-saída
+Impostos
 
-categoria
+Outros
 
-cliente
+Permitir criar, editar e desativar categorias.
 
-conta
+DESPESAS RECORRENTES
 
-status
+Permitir cadastrar despesas recorrentes.
 
-forma de pagamento
+Exemplo:
 
-REGRAS
+Google Workspace
 
-Quando um lançamento for criado:
+R$ 350
 
-atualizar Overview
+Mensal
 
-atualizar totais
+Dia 10
 
-atualizar gráficos
+O sistema deve gerar automaticamente os próximos lançamentos.
 
-atualizar fluxo de caixa quando aplicável
+INTEGRAÇÃO
 
-Quando um lançamento for editado ou excluído:
+Quando uma despesa for registrada:
 
-recalcular todos os indicadores relacionados.
+Atualizar:
 
-Criar estados:
+Lançamentos
 
-carregando
+Overview
 
-vazio
+Fluxo de Caixa
 
-erro
+Timeline
 
-sucesso
+Quando uma cobrança ficar vencida:
 
-Adicionar confirmação antes de excluir.
+Atualizar:
 
-Finalize esta etapa somente quando Overview e Lançamentos estiverem funcionais e conectados ao banco de dados.`}
+A Receber
+
+Inadimplência
+
+Overview
+
+Timeline
+
+Finalize esta etapa somente quando A Receber, Inadimplência e Despesas estiverem funcionais.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
