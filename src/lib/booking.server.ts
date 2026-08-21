@@ -81,7 +81,7 @@ async function loadContext(calendar: BookingCalendar, fromIso: string, toIso: st
       .gt("ends_at", fromIso),
     supabaseAdmin
       .from("appointments")
-      .select("starts_at, ends_at, status")
+      .select("id, starts_at, ends_at, status")
       .eq("calendar_id", calendar.id)
       .in("status", ["scheduled", "confirmed", "rescheduled"])
       .lt("starts_at", toIso)
@@ -107,8 +107,9 @@ function computeDay(
   y: number,
   m: number,
   d: number,
-  ctx: { availability: { weekday: number; start_time: string; end_time: string }[]; blocks: Interval[]; busy: Interval[] },
+  ctx: { availability: { weekday: number; start_time: string; end_time: string }[]; blocks: Interval[]; busy: (Interval & { id?: string })[] },
   bounds: { todayKey: string; lastAllowedKey: string; earliest: number },
+  excludeAppointmentId?: string,
 ): DayComputation {
   const key = dateKey(y, m, d);
   if (key < bounds.todayKey) return { status: "PAST", slots: [] };
@@ -131,7 +132,7 @@ function computeDay(
     for (let minutes = from; minutes + calendar.duration_minutes <= to; minutes += step) {
       const start = zonedToUtc(y, m, d, Math.floor(minutes / 60), minutes % 60, calendar.timezone);
       const end = new Date(start.getTime() + calendar.duration_minutes * 60000);
-      const overlapsBusy = ctx.busy.some((b) => start.getTime() < b.e && end.getTime() > b.s);
+      const overlapsBusy = ctx.busy.some((b) => b.id !== excludeAppointmentId && start.getTime() < b.e && end.getTime() > b.s);
       const overlapsBlock = ctx.blocks.some((b) => start.getTime() < b.e && end.getTime() > b.s);
       if (overlapsBlock) blockedByAdmin++;
       const tooSoon = start.getTime() < bounds.earliest;
@@ -205,7 +206,7 @@ function boundsFor(calendar: BookingCalendar, windowDays: number) {
 }
 
 /** Estado de cada dia de um mês (o lead vê o mês inteiro, com os dias bloqueados visíveis). */
-export async function getMonthAvailability(calendar: BookingCalendar, year: number, month: number) {
+export async function getMonthAvailability(calendar: BookingCalendar, year: number, month: number, excludeAppointmentId?: string) {
   const windowDays = await effectiveWindowDays(calendar);
   const bounds = boundsFor(calendar, windowDays);
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -216,7 +217,7 @@ export async function getMonthAvailability(calendar: BookingCalendar, year: numb
 
   const days: DayInfo[] = [];
   for (let d = 1; d <= daysInMonth; d++) {
-    const computed = computeDay(calendar, year, month, d, ctx, bounds);
+    const computed = computeDay(calendar, year, month, d, ctx, bounds, excludeAppointmentId);
     days.push({
       date: dateKey(year, month, d),
       status: computed.status,
@@ -227,21 +228,21 @@ export async function getMonthAvailability(calendar: BookingCalendar, year: numb
 }
 
 /** Horários de um dia específico (inclui os indisponíveis para exibição bloqueada). */
-export async function getDaySlots(calendar: BookingCalendar, date: string): Promise<{ status: DayStatus; slots: SlotInfo[] }> {
+export async function getDaySlots(calendar: BookingCalendar, date: string, excludeAppointmentId?: string): Promise<{ status: DayStatus; slots: SlotInfo[] }> {
   const [y, m, d] = date.split("-").map(Number);
   const windowDays = await effectiveWindowDays(calendar);
   const bounds = boundsFor(calendar, windowDays);
   const from = zonedToUtc(y!, m!, d!, 0, 0, calendar.timezone).toISOString();
   const to = new Date(zonedToUtc(y!, m!, d!, 23, 59, calendar.timezone).getTime() + 60000).toISOString();
   const ctx = await loadContext(calendar, from, to);
-  const computed = computeDay(calendar, y!, m!, d!, ctx, bounds);
+  const computed = computeDay(calendar, y!, m!, d!, ctx, bounds, excludeAppointmentId);
   return { status: computed.status, slots: computed.slots };
 }
 
 /** Revalidação final: o slot precisa existir e estar livre neste instante. */
-export async function assertSlotBookable(calendar: BookingCalendar, startsAt: string) {
+export async function assertSlotBookable(calendar: BookingCalendar, startsAt: string, excludeAppointmentId?: string) {
   const p = zonedParts(new Date(startsAt), calendar.timezone);
-  const { slots } = await getDaySlots(calendar, dateKey(p.year, p.month, p.day));
+  const { slots } = await getDaySlots(calendar, dateKey(p.year, p.month, p.day), excludeAppointmentId);
   const slot = slots.find((s) => s.start === new Date(startsAt).toISOString());
   if (!slot) throw new Error("Horário inválido para esta agenda. Escolha outro horário.");
   if (!slot.available) throw new Error("Esse horário acabou de ser reservado. Escolha outro horário.");
@@ -352,13 +353,15 @@ export async function createAppointment(params: {
 export async function rescheduleAppointment(params: {
   appointmentId: string;
   startsAt: string;
-  reason?: string | null;
+  durationMinutes?: number | undefined;
+  ownerId?: string | null | undefined;
+  reason?: string | null | undefined;
   changedBy?: string | null;
   changedByLead?: boolean;
 }) {
   const { data: appointment } = await supabaseAdmin
     .from("appointments")
-    .select("id, organization_id, calendar_id, lead_id, starts_at, status, reschedule_count")
+    .select("id, organization_id, calendar_id, lead_id, owner_id, starts_at, status, reschedule_count")
     .eq("id", params.appointmentId)
     .maybeSingle();
   if (!appointment) throw new Error("Reunião não encontrada");
@@ -368,9 +371,10 @@ export async function rescheduleAppointment(params: {
   const calendar = await loadCalendarById(appointment.calendar_id);
   if (!calendar || !calendar.is_active) throw new Error("Agenda indisponível");
 
-  await assertSlotBookable(calendar, params.startsAt);
+  await assertSlotBookable(calendar, params.startsAt, appointment.id);
+  const duration = params.durationMinutes ?? calendar.duration_minutes;
   const start = new Date(params.startsAt).toISOString();
-  const ends = new Date(new Date(start).getTime() + calendar.duration_minutes * 60000).toISOString();
+  const ends = new Date(new Date(start).getTime() + duration * 60000).toISOString();
   const previous = appointment.starts_at;
 
   const { error } = await supabaseAdmin
@@ -378,6 +382,7 @@ export async function rescheduleAppointment(params: {
     .update({
       starts_at: start,
       ends_at: ends,
+      owner_id: params.ownerId ?? appointment.owner_id,
       status: "rescheduled",
       rescheduled_from: previous,
       reschedule_count: (appointment.reschedule_count ?? 0) + 1,

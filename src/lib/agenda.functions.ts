@@ -90,3 +90,38 @@ export const listAgendaAppointments = createServerFn({ method: "GET" })
       owner_name: a.owner_id ? ownerNames.get(a.owner_id) : null,
     }));
   });
+
+export const getAvailableSlots = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        calendarId: z.string().uuid(),
+        date: z.string(), // YYYY-MM-DD
+        excludeAppointmentId: z.string().uuid().optional(),
+      })
+      .parse(input)
+  )
+  .handler(async ({ data }) => {
+    const { loadCalendarById, getDaySlots } = await import("@/lib/booking.server");
+    const calendar = await loadCalendarById(data.calendarId);
+    if (!calendar) throw new Error("Agenda não encontrada");
+
+    return await getDaySlots(calendar, data.date, data.excludeAppointmentId);
+  });
+
+export const getCalendarSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: profile } = await supabase.from("profiles").select("organization_id").eq("id", userId).single();
+    if (!profile?.organization_id) throw new Error("Organização não encontrada");
+
+    const { data: calendar } = await supabase
+      .from("calendars")
+      .select("*")
+      .eq("organization_id", profile.organization_id)
+      .single();
+
+    return calendar;
+  });

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { 
@@ -23,7 +23,8 @@ import {
   CalendarCheck2,
   XCircle,
   AlertCircle,
-  UserPlus
+  UserPlus,
+  ArrowRight
 } from "lucide-react";
 import { 
   format, 
@@ -38,7 +39,8 @@ import {
   setHours,
   setMinutes,
   isSameHour,
-  addHours
+  addHours,
+  set
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
@@ -54,7 +56,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { listAgendaAppointments } from "@/lib/agenda.functions";
+import { listAgendaAppointments, getAvailableSlots, getCalendarSettings } from "@/lib/agenda.functions";
 import { rescheduleMeeting, setAppointmentStatus } from "@/lib/scheduling.functions";
 import { workspaceQuery } from "@/components/app-shell";
 import { LeadDrawer } from "@/components/lead-drawer";
@@ -75,6 +77,23 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import {
+  DndContext,
+  DragOverlay,
+  useSensor,
+  useSensors,
+  PointerSensor,
+  DragEndEvent,
+  DragStartEvent
+} from "@dnd-kit/core";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   scheduled: { label: "Agendada", color: "bg-blue-100 text-blue-700 border-blue-200" },
@@ -108,8 +127,25 @@ export function AgendaView() {
   });
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
   const [leadDrawerId, setLeadDrawerId] = useState<string | null>(null);
+  const [activeDragId, setActiveDragId] = useState<string | null>(null);
+  const [pendingReschedule, setPendingReschedule] = useState<{
+    appointmentId: string;
+    newStartsAt: string;
+    oldStartsAt: string;
+  } | null>(null);
 
+  const queryClient = useQueryClient();
+  const rescheduleFn = useServerFn(rescheduleMeeting);
   const { data: workspace } = useQuery(workspaceQuery);
+  
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    })
+  );
+
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 0 });
   const weekEnd = addDays(weekStart, 6);
   
@@ -135,7 +171,7 @@ export function AgendaView() {
     if (!appointments) return [];
     if (!filters.search) return appointments;
     const s = filters.search.toLowerCase();
-    return appointments.filter(a => 
+    return (appointments as any[]).filter(a => 
       a.leads?.name?.toLowerCase().includes(s) || 
       a.leads?.company?.toLowerCase().includes(s) ||
       a.notes?.toLowerCase().includes(s)
@@ -143,10 +179,63 @@ export function AgendaView() {
   }, [appointments, filters.search]);
 
   const getAppointmentsForSlot = (day: Date, hour: number) => {
-    return filteredAppointments.filter(a => {
+    return (filteredAppointments as any[]).filter(a => {
       const start = parseISO(a.starts_at);
       return isSameDay(start, day) && start.getHours() === hour;
     });
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveDragId(null);
+
+    if (!over || active.id === over.id) return;
+
+    const appointment = (appointments as any[])?.find(a => a.id === active.id);
+    if (!appointment) return;
+
+    // over.id format: slot-YYYY-MM-DD-HH
+    const overId = over.id as string;
+    if (!overId.startsWith("slot-")) return;
+
+    const parts = overId.split("-");
+    const dateStr = parts.slice(1, 4).join("-");
+    const hourStr = parts[4] || "0";
+    
+    const newDate = parseISO(dateStr);
+    const newStartsAt = set(newDate, { 
+      hours: parseInt(hourStr), 
+      minutes: 0, 
+      seconds: 0, 
+      milliseconds: 0 
+    });
+
+    if (newStartsAt.toISOString() === appointment.starts_at) return;
+
+    setPendingReschedule({
+      appointmentId: appointment.id,
+      newStartsAt: newStartsAt.toISOString(),
+      oldStartsAt: appointment.starts_at,
+    });
+  };
+
+  const confirmReschedule = async () => {
+    if (!pendingReschedule) return;
+    
+    try {
+      await rescheduleFn({
+        data: {
+          appointmentId: pendingReschedule.appointmentId,
+          startsAt: pendingReschedule.newStartsAt,
+        }
+      });
+      toast.success("Reunião reagendada com sucesso");
+      queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao reagendar");
+    } finally {
+      setPendingReschedule(null);
+    }
   };
 
   return (
@@ -282,59 +371,104 @@ export function AgendaView() {
       </div>
 
       {/* Agenda Grid */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <div className="min-w-[800px]">
-            {/* Header Days */}
-            <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border bg-muted/30">
-              <div className="p-3" />
-              {weekDays.map((day) => {
-                const isToday = isSameDay(day, new Date());
-                return (
-                  <div key={day.toString()} className={cn("p-3 text-center border-l border-border", isToday && "bg-primary/5")}>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                      {format(day, "EEE", { locale: ptBR })}
-                    </p>
-                    <p className={cn(
-                      "mt-1 text-lg font-semibold",
-                      isToday && "text-primary"
-                    )}>
-                      {format(day, "dd")}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
+      <DndContext 
+        sensors={sensors}
+        onDragStart={(e) => setActiveDragId(e.active.id as string)}
+        onDragEnd={handleDragEnd}
+      >
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <div className="overflow-x-auto">
+            <div className="min-w-[800px]">
+              {/* Header Days */}
+              <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border bg-muted/30">
+                <div className="p-3" />
+                {weekDays.map((day) => {
+                  const isToday = isSameDay(day, new Date());
+                  return (
+                    <div key={day.toString()} className={cn("p-3 text-center border-l border-border", isToday && "bg-primary/5")}>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                        {format(day, "EEE", { locale: ptBR })}
+                      </p>
+                      <p className={cn(
+                        "mt-1 text-lg font-semibold",
+                        isToday && "text-primary"
+                      )}>
+                        {format(day, "dd")}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
 
-            {/* Time Slots */}
-            <div className="divide-y divide-border">
-              {hours.map((hour) => (
-                <div key={hour} className="grid grid-cols-[80px_repeat(7,1fr)] min-h-[100px]">
-                  <div className="p-2 text-right">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {hour}:00
-                    </span>
+              {/* Time Slots */}
+              <div className="divide-y divide-border">
+                {hours.map((hour) => (
+                  <div key={hour} className="grid grid-cols-[80px_repeat(7,1fr)] min-h-[100px]">
+                    <div className="p-2 text-right">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {hour}:00
+                      </span>
+                    </div>
+                    {weekDays.map((day) => {
+                      const slotAppointments = getAppointmentsForSlot(day, hour);
+                      const slotId = `slot-${format(day, "yyyy-MM-dd")}-${hour}`;
+                      return (
+                        <TimeSlot 
+                          key={slotId} 
+                          id={slotId} 
+                          appointments={slotAppointments}
+                          onMeetingClick={setSelectedMeetingId}
+                        />
+                      );
+                    })}
                   </div>
-                  {weekDays.map((day) => {
-                    const slotAppointments = getAppointmentsForSlot(day, hour);
-                    return (
-                      <div key={day.toString()} className="border-l border-border p-1 relative">
-                        {slotAppointments.map((apt) => (
-                          <AgendaMeetingCard 
-                            key={apt.id} 
-                            appointment={apt} 
-                            onClick={() => setSelectedMeetingId(apt.id)}
-                          />
-                        ))}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+
+        <DragOverlay>
+          {activeDragId ? (
+            <div className="w-[180px] opacity-80 rotate-3 pointer-events-none">
+              <AgendaMeetingCard 
+                appointment={(appointments as any[])?.find(a => a.id === activeDragId)} 
+                onClick={() => {}}
+              />
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+
+      <Dialog open={!!pendingReschedule} onOpenChange={(open) => !open && setPendingReschedule(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmar reagendamento?</DialogTitle>
+            <DialogDescription>
+              A reunião será movida para um novo horário.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {pendingReschedule && (
+            <div className="flex items-center justify-center gap-6 py-8">
+              <div className="text-center">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Anterior</p>
+                <p className="text-sm font-semibold">{format(parseISO(pendingReschedule.oldStartsAt), "dd/MM 'às' HH:mm", { locale: ptBR })}</p>
+              </div>
+              <ArrowRight className="h-5 w-5 text-primary" />
+              <div className="text-center">
+                <p className="text-[10px] font-bold uppercase text-primary mb-1">Novo</p>
+                <p className="text-sm font-semibold text-primary">{format(parseISO(pendingReschedule.newStartsAt), "dd/MM 'às' HH:mm", { locale: ptBR })}</p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingReschedule(null)}>Cancelar</Button>
+            <Button onClick={confirmReschedule}>Confirmar reagendamento</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <MeetingDrawer 
         appointmentId={selectedMeetingId} 
@@ -348,6 +482,50 @@ export function AgendaView() {
           onClose={() => setLeadDrawerId(null)} 
         />
       )}
+    </div>
+  );
+}
+
+import { useDroppable, useDraggable } from "@dnd-kit/core";
+
+function TimeSlot({ id, appointments, onMeetingClick }: { id: string; appointments: any[]; onMeetingClick: (id: string) => void }) {
+  const { isOver, setNodeRef } = useDroppable({ id });
+
+  return (
+    <div 
+      ref={setNodeRef}
+      className={cn(
+        "border-l border-border p-1 relative min-h-[100px] transition-colors",
+        isOver && "bg-primary/5 ring-2 ring-primary ring-inset"
+      )}
+    >
+      {appointments.map((apt) => (
+        <DraggableMeetingCard 
+          key={apt.id} 
+          appointment={apt} 
+          onClick={() => onMeetingClick(apt.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function DraggableMeetingCard({ appointment, onClick }: { appointment: any; onClick: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: appointment.id,
+  });
+
+  const style = transform ? {
+    transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
+  } : undefined;
+
+  if (isDragging) {
+    return <div ref={setNodeRef} className="opacity-0 mb-1 h-24" style={style} />;
+  }
+
+  return (
+    <div ref={setNodeRef} style={style} {...listeners} {...attributes}>
+      <AgendaMeetingCard appointment={appointment} onClick={onClick} />
     </div>
   );
 }
@@ -375,11 +553,19 @@ function MeetingDrawer({
   }, [appointments, appointmentId]);
 
   const rescheduleMutation = useMutation({
-    mutationFn: (startsAt: string) =>
-      rescheduleMeeting({ data: { appointmentId: appointmentId!, startsAt } }),
+    mutationFn: (params: { startsAt: string; durationMinutes?: number; ownerId?: string }) =>
+      rescheduleMeeting({ 
+        data: { 
+          appointmentId: appointmentId!, 
+          startsAt: params.startsAt,
+          durationMinutes: params.durationMinutes,
+          ownerId: params.ownerId
+        } 
+      }),
     onSuccess: () => {
-      toast.success("Reunião remarcada");
+      toast.success("Reunião reagendada com sucesso");
       queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+      onClose();
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -437,31 +623,11 @@ function MeetingDrawer({
                 Confirmar
               </Button>
               <WhatsappButton leadId={lead?.id} className="w-full justify-start" />
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button 
-                    variant="outline" 
-                    className="justify-start gap-2 h-9 text-xs"
-                    disabled={rescheduleMutation.isPending}
-                  >
-                    <CalendarIcon className="h-4 w-4 text-amber-500" />
-                    Reagendar
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    onSelect={(date) => {
-                      if (date) {
-                        const newDate = new Date(start);
-                        newDate.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
-                        rescheduleMutation.mutate(newDate.toISOString());
-                      }
-                    }}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+              <ReschedulePopover 
+                appointment={appointment}
+                onReschedule={(data) => rescheduleMutation.mutate(data)}
+                isPending={rescheduleMutation.isPending}
+              />
               <Button 
                 variant="outline" 
                 className="justify-start gap-2 h-9 text-xs"
@@ -664,5 +830,149 @@ function AgendaMeetingCard({
         </div>
       </div>
     </div>
+  );
+}
+
+function ReschedulePopover({ 
+  appointment, 
+  onReschedule,
+  isPending 
+}: { 
+  appointment: any; 
+  onReschedule: (data: { startsAt: string; durationMinutes?: number; ownerId?: string }) => void;
+  isPending: boolean;
+}) {
+  const [date, setDate] = useState<Date | undefined>(new Date(appointment.starts_at));
+  const [duration, setDuration] = useState<string>(
+    Math.round((parseISO(appointment.ends_at).getTime() - parseISO(appointment.starts_at).getTime()) / 60000).toString()
+  );
+  const [ownerId, setOwnerId] = useState<string>(appointment.owner_id || "all");
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+
+  const { data: workspace } = useQuery(workspaceQuery);
+  const getSlots = useServerFn(getAvailableSlots);
+
+  const { data: slotsData, isLoading: isLoadingSlots } = useQuery({
+    queryKey: ["available-slots", appointment.calendar_id, date, appointment.id],
+    queryFn: async () => {
+      if (!date) return { status: "unavailable", slots: [] };
+      return getSlots({
+        data: {
+          calendarId: appointment.calendar_id,
+          date: format(date, "yyyy-MM-dd"),
+          excludeAppointmentId: appointment.id
+        }
+      });
+    },
+    enabled: !!date && !!appointment.calendar_id
+  });
+
+  const handleConfirm = () => {
+    if (!date || !selectedSlot) return;
+
+    const [hours, minutes] = selectedSlot.split(":").map(Number);
+    const newStartsAt = set(date, { 
+      hours: hours || 0, 
+      minutes: minutes || 0, 
+      seconds: 0, 
+      milliseconds: 0 
+    });
+
+    onReschedule({
+      startsAt: newStartsAt.toISOString(),
+      durationMinutes: parseInt(duration),
+      ownerId: ownerId === "all" ? undefined : (ownerId as string)
+    } as any);
+  };
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button 
+          variant="outline" 
+          className="justify-start gap-2 h-9 text-xs"
+          disabled={isPending}
+        >
+          <CalendarIcon className="h-4 w-4 text-amber-500" />
+          Reagendar
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-4" align="start">
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label className="text-[10px] font-bold uppercase">Data</Label>
+            <Calendar
+              mode="single"
+              selected={date}
+              onSelect={setDate}
+              className="rounded-md border border-border"
+              locale={ptBR}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase">Duração</Label>
+              <Select value={duration} onValueChange={setDuration}>
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="15">15 min</SelectItem>
+                  <SelectItem value="30">30 min</SelectItem>
+                  <SelectItem value="45">45 min</SelectItem>
+                  <SelectItem value="60">60 min</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase">Responsável</Label>
+              <Select value={ownerId} onValueChange={setOwnerId}>
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Manter atual</SelectItem>
+                  {workspace?.members?.map((m: any) => (
+                    <SelectItem key={m.id} value={m.id}>{m.full_name || m.email}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-[10px] font-bold uppercase">Horários Disponíveis</Label>
+            <div className="grid grid-cols-3 gap-1 max-h-32 overflow-y-auto pr-1">
+              {isLoadingSlots ? (
+                <div className="col-span-3 text-[10px] text-center py-4 text-muted-foreground italic">Carregando...</div>
+              ) : (slotsData?.slots || []).length === 0 ? (
+                <div className="col-span-3 text-[10px] text-center py-4 text-muted-foreground italic">Nenhum horário</div>
+              ) : (
+                (slotsData?.slots || []).map((slotInfo: any) => (
+                  <Button
+                    key={slotInfo.time}
+                    variant={selectedSlot === slotInfo.time ? "default" : "outline"}
+                    size="sm"
+                    className="h-7 text-[10px] px-0"
+                    onClick={() => setSelectedSlot(slotInfo.time)}
+                  >
+                    {slotInfo.time}
+                  </Button>
+                ))
+              )}
+            </div>
+          </div>
+
+          <Button 
+            className="w-full h-9 text-xs" 
+            disabled={!selectedSlot || isPending}
+            onClick={handleConfirm}
+          >
+            Confirmar Reagendamento
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

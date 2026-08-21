@@ -263,32 +263,23 @@ export const scheduleMeeting = createServerFn({ method: "POST" })
 
 export const rescheduleMeeting = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ appointmentId: z.string().uuid(), startsAt: z.string() }).parse(input))
+  .inputValidator((input) => z.object({ 
+    appointmentId: z.string().uuid(), 
+    startsAt: z.string(),
+    durationMinutes: z.number().optional(),
+    ownerId: z.string().optional()
+  }).parse(input))
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const orgId = await orgIdOf(supabase, userId);
-    const { data: appointment } = await supabase
-      .from("appointments")
-      .select("id, lead_id, calendar_id, starts_at, ends_at")
-      .eq("id", data.appointmentId)
-      .maybeSingle();
-    if (!appointment?.lead_id) throw new Error("Reunião não encontrada");
-    const duration = new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime();
-    const ends = new Date(new Date(data.startsAt).getTime() + duration).toISOString();
-
-    await supabase.from("appointments").update({ starts_at: data.startsAt, ends_at: ends, status: "scheduled" }).eq("id", data.appointmentId);
-    const { moveLeadToStageKey, rebuildMeetingTasks } = await import("@/lib/scheduling.server");
-    await moveLeadToStageKey(orgId, appointment.lead_id, "agendado", { meeting_at: data.startsAt });
-    await rebuildMeetingTasks(orgId, appointment.lead_id, appointment.calendar_id, data.startsAt);
-    await supabase.from("activities").insert({
-      organization_id: orgId,
-      lead_id: appointment.lead_id,
-      actor_id: userId,
-      type: "appointment_rescheduled",
-      title: "Reunião remarcada",
-      description: new Date(data.startsAt).toISOString(),
+    const { userId } = context;
+    const { rescheduleAppointment } = await import("@/lib/booking.server");
+    
+    return await rescheduleAppointment({
+      appointmentId: data.appointmentId,
+      startsAt: data.startsAt,
+      durationMinutes: data.durationMinutes,
+      ownerId: data.ownerId,
+      changedBy: userId
     });
-    return { ok: true };
   });
 
 export const setAppointmentStatus = createServerFn({ method: "POST" })
