@@ -21,9 +21,12 @@ import {
   listTodayActions,
   markMeetingNoShow,
   saveMeetingResult,
-  updateMeetingAssignee
+  updateMeetingAssignee,
+  getAgendaStats,
+  getUpcomingMeetingsSummary
 } from "@/lib/agenda.functions";
 import { rescheduleMeeting, setAppointmentStatus } from "@/lib/scheduling.functions";
+
 import { workspaceQuery } from "@/components/app-shell";
 import { LeadDrawer } from "@/components/lead-drawer";
 import { toast } from "sonner";
@@ -60,7 +63,20 @@ export function AgendaView() {
     refetchInterval: 60000 
   });
 
+  const { data: stats } = useQuery({
+    queryKey: ["agenda-stats"],
+    queryFn: () => getAgendaStats(),
+    refetchInterval: 30000
+  });
+
+  const { data: upcomingSummary } = useQuery({
+    queryKey: ["upcoming-meetings-summary"],
+    queryFn: () => getUpcomingMeetingsSummary(),
+    refetchInterval: 60000
+  });
+
   const weekDays = eachDayOfInterval({ start: weekStart, end: weekEnd });
+
   const hours = Array.from({ length: 15 }, (_, i) => i + 7);
 
   const getAppointmentsForSlot = (day: Date, hour: number) => {
@@ -71,7 +87,40 @@ export function AgendaView() {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6">
+    <div className="flex flex-col gap-6">
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Hoje</p>
+          <p className="text-2xl font-bold">{stats?.total || 0}</p>
+          <p className="text-[10px] text-muted-foreground">Reuniões no total</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-emerald-500 mb-1">Confirmadas</p>
+          <p className="text-2xl font-bold">{stats?.confirmed || 0}</p>
+          <p className="text-[10px] text-muted-foreground">Prontas para acontecer</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-amber-500 mb-1">Pendentes</p>
+          <p className="text-2xl font-bold">{stats?.pending || 0}</p>
+          <p className="text-[10px] text-muted-foreground">Aguardando confirmação</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-rose-500 mb-1">No-shows</p>
+          <p className="text-2xl font-bold">{stats?.noShow || 0}</p>
+          <p className="text-[10px] text-muted-foreground">Faltas registradas</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm bg-primary/5 border-primary/20">
+          <p className="text-[10px] font-bold uppercase text-primary mb-1">Próxima</p>
+          <p className="text-2xl font-bold">
+            {stats?.nextMeeting ? format(parseISO(stats.nextMeeting), "HH:mm") : "--:--"}
+          </p>
+          <p className="text-[10px] text-muted-foreground">Horário previsto</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col lg:flex-row gap-6">
+
       <div className="flex-1 space-y-6">
         <div className="flex items-center justify-between">
            <div className="flex items-center gap-4">
@@ -142,7 +191,25 @@ export function AgendaView() {
              ))}
           </div>
         </div>
+
+        <div className="rounded-xl border border-border bg-card p-4">
+          <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider mb-4">Próximas reuniões</h3>
+          <div className="space-y-4">
+            {(upcomingSummary || []).map((day: any) => (
+              <div key={day.date} className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-bold capitalize">{day.label}</p>
+                  <p className="text-[10px] text-muted-foreground">{format(parseISO(day.date), "dd/MM")}</p>
+                </div>
+                <Badge variant="outline" className="font-bold">
+                  {day.count} {day.count === 1 ? 'reunião' : 'reuniões'}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </div>
       </aside>
+
       
       <MeetingDrawer appointmentId={selectedMeetingId} onClose={() => setSelectedMeetingId(null)} onOpenLead={(id: string) => setLeadDrawerId(id)} />
       {leadDrawerId && <LeadDrawer id={leadDrawerId} onClose={() => setLeadDrawerId(null)} />}
