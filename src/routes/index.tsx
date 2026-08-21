@@ -34,158 +34,152 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        'IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 4
+        'IMPLEMENTAÇÃO DA AGENDA COMERCIAL — PARTE 5
 
-Operação SDR, tarefas e resultados das reuniões
+Dashboard, funil e indicadores comerciais
 
-Continue a implementação existente.
+Continue a implementação existente da Agenda.
 
-Não alterar funcionalidades existentes de CRM, tarefas ou automações. Integrar com elas.
+Não recriar o Dashboard nem o CRM. Apenas integrar a Agenda aos componentes existentes.
 
-1. AÇÕES DE HOJE
+1. AGENDA DE HOJE
 
-Criar dentro da Agenda uma seção:
+Manter o card existente:
 
-Ações de hoje
+Agenda de hoje
 
-Exemplos:
-
-🔴 Confirmar reunião
-João Silva
-14:00
-Prazo: agora
-
-🟡 Enviar lembrete
-Maria Oliveira
-16:00
-Prazo: 2 horas antes
-
-🔵 Entrar em contato
-Carlos Souza
-Reunião amanhã
-Prazo: hoje
-
-Cada item deve possuir:
-
-Abrir lead →
-
-Abrir o drawer completo do lead.
-
-2. LEMBRETES
-
-Quando uma reunião for criada, gerar automaticamente as tarefas relacionadas utilizando a estrutura de tarefas existente.
+Ele deve mostrar somente as reuniões do dia.
 
 Exemplo:
 
-Ao agendar
+2 reuniões hoje
 
-"Confirmar reunião"
+13:00
+Reunião comercial
+Ricardo Iorggio
+Agendada
 
-Antes da reunião
-
-"Enviar lembrete"
-
-Próximo da reunião
-
-"Confirmar presença"
-
-Depois da reunião
-
-"Registrar resultado"
-
-As tarefas devem respeitar o horário real da reunião.
-
-Se a reunião for reagendada, recalcular automaticamente todas as tarefas futuras.
-
-Não criar tarefas duplicadas.
-
-3. NO-SHOW
-
-Adicionar ação:
-
-Marcar como no-show
-
-Ao executar:
-
-Atualizar status da reunião.
-
-Registrar no lead.
-
-Registrar na timeline.
-
-Criar próxima ação.
-
-Permitir reagendar.
-
-Mostrar o lead como pendência na operação comercial.
+14:00
+Reunião comercial
+Yasmin
+Agendada
 
 Adicionar:
 
-Reagendar reunião
+Ver agenda →
 
-4. REUNIÃO REALIZADA
+Ao clicar, abrir a Agenda posicionada no dia atual.
 
-Ao clicar:
+2. PRÓXIMAS REUNIÕES
 
-Marcar como realizada
+Abaixo do card, adicionar uma visão resumida:
 
-Abrir formulário:
+Próximas reuniões
 
-Resultado da reunião
+Hoje
+2 reuniões
 
-Cliente avançou
+Amanhã
+4 reuniões
 
-Proposta enviada
+Quinta
+3 reuniões
 
-Follow-up necessário
+Sexta
+5 reuniões
 
-Sem interesse
+Utilizar dados reais.
 
-Sem fit
+3. INDICADORES DA AGENDA
 
-Fechou
+No topo da Agenda mostrar:
 
-Outro
+Reuniões hoje
+12
 
-Campo:
+Confirmadas
+8
 
-Observações
+Pendentes de confirmação
+3
 
-Campo opcional:
+No-shows
+1
 
-Valor da oportunidade
+Próxima reunião
+14:00
 
-5. AO SALVAR
+Os números devem ser calculados em tempo real a partir dos dados existentes.
 
-marcar reunião como realizada
+4. INTEGRAÇÃO COM FUNIL
 
-registrar na timeline
+A Agenda deve refletir o funil em tempo real.
 
-atualizar etapa do funil somente quando existir regra configurada
+Exemplo:
 
-criar próxima tarefa quando necessário
+Novo lead
+↓
+Qualificado
+↓
+Agendado
+↓
+Reunião confirmada
+↓
+Reunião realizada
+↓
+Proposta
+↓
+Cliente
 
-Não alterar automaticamente etapas do funil sem uma regra existente.
+Quando o status da reunião mudar, permitir atualização da etapa somente quando existir uma automação/regra configurada.
 
-6. RESPONSÁVEL
+Nunca alterar etapas automaticamente sem configuração.
 
-Permitir alterar o responsável diretamente pela Agenda.
+5. PERFORMANCE COMERCIAL
 
-Ao alterar:
+A Agenda deve alimentar os indicadores já existentes no Dashboard.
 
-atualizar responsável da reunião
+Considerar:
 
-atualizar responsável do lead quando configurado
+quantidade de agendamentos
 
-registrar alteração na timeline
+reuniões realizadas
 
-atualizar calendário
+taxa de comparecimento
 
-atualizar tarefas
+no-shows
 
-Permitir redistribuir reuniões entre SDRs e vendedores.
+taxa de fechamento
 
-Tudo deve permanecer sincronizado com CRM e tarefas.'
+receita
+
+ticket médio
+
+Não criar métricas duplicadas.
+
+Utilizar a mesma fonte de dados do sistema existente.
+
+6. SINCRONIZAÇÃO
+
+Quando qualquer informação de uma reunião mudar:
+
+Agenda
+
+Dashboard
+
+CRM
+
+Lead
+
+Funil
+
+Tarefas
+
+Timeline
+
+devem refletir a alteração conforme as regras existentes.
+
+Não criar bancos paralelos ou dados duplicados.'
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
