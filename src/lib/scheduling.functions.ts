@@ -263,7 +263,12 @@ export const scheduleMeeting = createServerFn({ method: "POST" })
 
 export const rescheduleMeeting = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ appointmentId: z.string().uuid(), startsAt: z.string() }).parse(input))
+  .inputValidator((input) => z.object({ 
+    appointmentId: z.string().uuid(), 
+    startsAt: z.string(),
+    durationMinutes: z.number().optional(),
+    ownerId: z.string().optional()
+  }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const orgId = await orgIdOf(supabase, userId);
