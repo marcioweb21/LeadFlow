@@ -34,155 +34,121 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-        {`ETAPA 6 — PREPARAÇÃO PARA ENVIO PELA API WHATSAPP
-
-Agora conecte conceitualmente as ações WhatsApp ao serviço de WhatsApp já existente no CRM.
+        {`Agora prepare a estrutura de mensagens que será utilizada pelas automações.
 
 IMPORTANTE:
 
-NÃO recriar a integração.
+Antes de criar uma tabela nova, verifique se o CRM já possui uma estrutura adequada de templates de mensagens.
 
-NÃO substituir a API.
+Se já existir, reutilize-a.
 
-NÃO alterar o envio manual.
+O objetivo é NÃO duplicar o sistema de mensagens que já existe no CRM.
 
-NÃO alterar conversas.
+Precisamos separar:
 
-O objetivo é criar uma camada reutilizável para que o futuro motor de automação consiga chamar a mesma infraestrutura.
+AUTOMAÇÃO
+↓
+ETAPA
+↓
+TEMPLATE DE MENSAGEM
+↓
+ENVIO
 
-Criar uma abstração de envio equivalente a:
+Uma mensagem não deve ficar obrigatoriamente escrita diretamente dentro da automação.
 
-sendAutomationWhatsAppMessage()
+Queremos permitir que um mesmo template seja reutilizado por várias automações.
 
-Essa função deverá receber futuramente informações como:
+Exemplo:
 
-- automation_id;
+Template:
 
-- enrollment_id;
+"Olá {{nome}}, tudo bem?"
 
-- execution_id;
+Pode ser utilizado em:
 
-- lead_id;
+Follow-up 1;
 
-- phone_number;
+Follow-up 2;
 
-- whatsapp_connection_id;
+recuperação de leads;
 
-- message_type;
+outras automações.
 
-- content;
+A estrutura de templates deverá suportar, quando aplicável:
 
-- media;
+id
 
-- variables.
+organization_id / workspace_id
 
-A função deverá:
+name
 
-1. Validar os dados.
+channel
 
-2. Resolver o número.
+message_type
 
-3. Resolver variáveis.
+content
 
-4. Montar o payload.
+media_url
 
-5. Chamar a integração WhatsApp existente.
+variables
 
-6. Retornar resultado estruturado.
+created_by
 
-7. Registrar sucesso ou erro.
+created_at
+
+updated_at
+
+is_active
+
+O channel deverá permitir futuramente:
+
+whatsapp
+
+O message_type deverá permitir:
+
+text
+
+audio
+
+image
+
+video
+
+file
+
+link
+
+Não é necessário implementar todos os tipos agora, mas a estrutura precisa ser extensível.
+
+Prepare suporte para variáveis dinâmicas, como:
+
+{{nome}}
+{{telefone}}
+{{empresa}}
+{{responsavel}}
+{{data_reuniao}}
+{{hora_reuniao}}
+{{link_reuniao}}
 
 IMPORTANTE:
 
-Nesta etapa NÃO executar automaticamente essa função.
+Não hardcode essas variáveis na interface.
 
-Ela deve ficar disponível para ser chamada posteriormente pelo motor.
+A estrutura deverá permitir que o sistema tenha um catálogo de variáveis disponíveis posteriormente.
 
-================================
+Também mantenha compatibilidade com a API de WhatsApp que já está conectada ao CRM.
 
-IDEMPOTÊNCIA
+NÃO altere a integração atual do WhatsApp.
 
-================================
+NÃO envie nenhuma mensagem nesta etapa.
 
-Preparar suporte para:
+NÃO implemente ainda o editor de templates.
 
-execution_id
+Estamos apenas preparando a arquitetura de dados para que a etapa de WhatsApp das automações possa reutilizar mensagens de forma segura.
 
-ou outro identificador único.
+Garanta isolamento por organização/workspace.
 
-Uma mesma execução não deve enviar a mesma mensagem duas vezes caso o sistema receba uma repetição.
-
-A estrutura deverá permitir:
-
-idempotency_key
-
-por exemplo:
-
-automation_execution_id + step_id
-
-ou identificador equivalente.
-
-Não inventar uma solução incompatível com o sistema atual.
-
-================================
-
-RESULTADO
-
-A função deverá ser capaz de retornar futuramente algo equivalente a:
-
-success
-
-message_id
-
-provider_message_id
-
-error_code
-
-error_message
-
-================================
-
-LOG
-
-Preparar integração com automation_executions.
-
-Quando o executor futuro chamar a ação:
-
-deverá ser possível registrar:
-
-- horário;
-
-- número usado;
-
-- tipo;
-
-- resultado;
-
-- ID da mensagem;
-
-- erro.
-
-NÃO criar logs falsos agora.
-
-================================
-
-SEGURANÇA
-
-Não expor tokens da API no frontend.
-
-Toda comunicação sensível deverá permanecer no backend/ambiente seguro já utilizado pelo CRM.
-
-Nunca colocar credenciais WhatsApp em:
-
-- configuration da automation_step;
-
-- código frontend;
-
-- HTML;
-
-- logs públicos.
-
-Ao finalizar, confirme que a camada está pronta para ser utilizada pelo futuro executor.`}
+Uma empresa não pode utilizar templates pertencentes a outra empresa.`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
