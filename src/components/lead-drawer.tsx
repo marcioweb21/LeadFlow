@@ -164,6 +164,17 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
 
   const invalidate = () => queryClient.invalidateQueries();
 
+  const updateLeadFn = useServerFn(updateLead);
+
+  const updateMutation = useMutation({
+    mutationFn: (patch: any) => updateLeadFn({ data: { id, patch } }),
+    onSuccess: () => {
+      toast.success("Lead atualizado");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const moveMutation = useMutation({
     mutationFn: (vars: { stageId: string; lossReasonId?: string }) =>
       move({ data: { leadId: id, stageId: vars.stageId, lossReasonId: vars.lossReasonId ?? null } }),
@@ -362,11 +373,42 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                       <div className="grid grid-cols-2 gap-4">
                         <div className="card-soft p-4">
                           <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Responsável</p>
-                          <div className="mt-3 flex items-center gap-2">
-                            <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
-                              {initials(data.owner?.full_name ?? data.owner?.email)}
-                            </div>
-                            <p className="text-sm font-medium">{data.owner?.full_name ?? data.owner?.email ?? "Não atribuído"}</p>
+                          <div className="mt-3">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <button
+                                  type="button"
+                                  className="flex w-full items-center gap-2 rounded-md border border-border bg-background px-2 py-1.5 text-left text-sm hover:bg-muted group transition-colors"
+                                >
+                                  <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold shrink-0">
+                                    {initials(data.owner?.full_name ?? data.owner?.email)}
+                                  </div>
+                                  <p className="flex-1 truncate text-xs font-medium">
+                                    {data.owner?.full_name ?? data.owner?.email ?? "Não atribuído"}
+                                  </p>
+                                  <Edit2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                                </button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="start" className="w-[200px]">
+                                <DropdownMenuItem 
+                                  onClick={() => updateMutation.mutate({ owner_id: null })}
+                                  className="text-xs text-destructive focus:text-destructive"
+                                >
+                                  <Ban className="mr-2 h-3.5 w-3.5" />
+                                  Remover responsável
+                                </DropdownMenuItem>
+                                {workspace.data?.members?.map((member: any) => (
+                                  <DropdownMenuItem
+                                    key={member.id}
+                                    onClick={() => updateMutation.mutate({ owner_id: member.id })}
+                                    className="text-xs"
+                                  >
+                                    <User className="mr-2 h-3.5 w-3.5" />
+                                    {member.full_name || member.email}
+                                  </DropdownMenuItem>
+                                ))}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         </div>
                         <div className="card-soft p-4">
