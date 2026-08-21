@@ -563,6 +563,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
             )}
 
 
+
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setLossOpen(false)}>Cancelar</Button>
