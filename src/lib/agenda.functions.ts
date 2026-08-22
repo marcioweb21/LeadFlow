@@ -330,8 +330,9 @@ export const getAgendaStats = createServerFn({ method: "GET" })
       confirmed: (appointments || []).filter((a: any) => a.status === "confirmed").length,
       pending: (appointments || []).filter((a: any) => a.status === "scheduled").length,
       noShow: (appointments || []).filter((a: any) => a.status === "no_show").length,
+      cancelled: (appointments || []).filter((a: any) => a.status === "cancelled").length,
       nextMeeting: (appointments || [])
-        .filter((a: any) => new Date(a.starts_at) > new Date() && a.status === "scheduled")
+        .filter((a: any) => new Date(a.starts_at) > new Date() && (a.status === "scheduled" || a.status === "confirmed"))
         .sort((a: any, b: any) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0]?.starts_at || null,
     };
 
