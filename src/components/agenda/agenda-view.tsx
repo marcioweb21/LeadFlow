@@ -394,9 +394,35 @@ function MeetingDrawer({ appointmentId, onClose, onOpenLead }: { appointmentId: 
                   </SelectContent>
                 </Select>
               </div>
-            </section>
-         </div>
-      </SheetContent>
-    </Sheet>
-  );
+             </section>
+
+             {cancelOpen && (
+               <section className="p-4 bg-destructive/5 rounded-xl border border-destructive/20 space-y-4">
+                 <div className="flex items-center gap-2">
+                   <Ban className="h-4 w-4 text-destructive" />
+                   <h4 className="text-sm font-bold text-destructive">Confirmar Cancelamento</h4>
+                 </div>
+                 <p className="text-xs text-muted-foreground">
+                   A reunião será marcada como cancelada. As tarefas de lembrete associadas serão desativadas.
+                   Você poderá reativar a reunião depois se mudar de ideia.
+                 </p>
+                 <div className="flex gap-2">
+                   <Button variant="ghost" className="flex-1 h-8 text-xs" onClick={() => setCancelOpen(false)}>Voltar</Button>
+                   <Button variant="destructive" className="flex-1 h-8 text-xs" onClick={() => {
+                     setStatus({ data: { appointmentId, status: "cancelled" } }).then(() => {
+                       toast.success("Reunião cancelada");
+                       setCancelOpen(false);
+                       queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+                       queryClient.invalidateQueries({ queryKey: ["agenda-stats"] });
+                     });
+                   }}>
+                     <Ban className="mr-2 h-3.5 w-3.5" /> Confirmar cancelamento
+                   </Button>
+                 </div>
+               </section>
+             )}
+          </div>
+       </SheetContent>
+     </Sheet>
+   );
 }
