@@ -45,6 +45,7 @@ export function AgendaView() {
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
   const [leadDrawerId, setLeadDrawerId] = useState<string | null>(null);
   const [filters, setFilters] = useState({ ownerId: "all", search: "" });
+  const [showCancelled, setShowCancelled] = useState(false);
 
   const queryClient = useQueryClient();
   const { data: workspace } = useQuery(workspaceQuery);
