@@ -92,8 +92,7 @@ export function AgendaView() {
   return (
     <div className="flex flex-col gap-6">
       {/* Stats Cards */}
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 flex-1">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Hoje</p>
           <p className="text-2xl font-bold">{stats?.total || 0}</p>
@@ -114,11 +113,6 @@ export function AgendaView() {
           <p className="text-2xl font-bold">{stats?.noShow || 0}</p>
           <p className="text-[10px] text-muted-foreground">Faltas registradas</p>
         </div>
-        <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase text-zinc-500 mb-1">Canceladas</p>
-          <p className="text-2xl font-bold">{cancelledCount}</p>
-          <p className="text-[10px] text-muted-foreground">Reuniões canceladas</p>
-        </div>
         <button
           onClick={() => setShowCancelled(v => !v)}
           className={cn(
@@ -128,9 +122,10 @@ export function AgendaView() {
         >
           <div className="flex items-center gap-2">
             {showCancelled ? <Ban className="h-3.5 w-3.5 text-primary" /> : <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />}
-            <p className="text-[10px] font-bold uppercase text-muted-foreground">{showCancelled ? "Ocultando canceladas" : "Mostrar canceladas"}</p>
+            <p className="text-[10px] font-bold uppercase text-muted-foreground">{showCancelled ? "Ocultar canceladas" : "Mostrar canceladas"}</p>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Clique para {showCancelled ? "esconder" : "ver"} reuniões canceladas na agenda</p>
+          <p className="mt-2 text-2xl font-bold">{cancelledCount}</p>
+          <p className="text-[10px] text-muted-foreground">{showCancelled ? "Exibindo na agenda" : "Ocultas na agenda"}</p>
         </button>
       </div>
 
