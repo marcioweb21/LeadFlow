@@ -241,9 +241,11 @@ function MeetingDrawer({ appointmentId, onClose, onOpenLead }: { appointmentId: 
   const markNoShow = useServerFn(markMeetingNoShow);
   const saveResult = useServerFn(saveMeetingResult);
   const updateAssignee = useServerFn(updateMeetingAssignee);
-  
+  const setStatus = useServerFn(setAppointmentStatus);
+
   const [resultMode, setResultMode] = useState(false);
   const [result, setResult] = useState({ status: "completed", notes: "", value: 0 });
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   const { data: appointments } = useQuery({ queryKey: ["agenda-appointments"], enabled: !!appointmentId });
   const { data: workspace } = useQuery(workspaceQuery);
