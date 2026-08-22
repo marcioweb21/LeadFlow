@@ -33,9 +33,6 @@ const FEATURES = [
 function Landing() {
   return (
     <div className="min-h-screen bg-background">
-      <div className="hidden">
-{`'faça a implementação real do controle de reuniões canceladas' (on element 'body' at '/src/routes/index.tsx:1')`}
-      </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
         <img src="/leadflow-logo.png" alt="LeadFlow" className="h-8 w-auto object-contain" />
