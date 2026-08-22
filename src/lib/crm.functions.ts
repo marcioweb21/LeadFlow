@@ -89,12 +89,12 @@ export const getLead = createServerFn({ method: "GET" })
     // Respostas do quiz com pergunta/opção reais
     const quizIds = [...new Set((submissions ?? []).map((s) => s.quiz_id).filter(Boolean))] as string[];
     let quizzes: { id: string; name: string }[] = [];
-    let questions: { id: string; quiz_id: string; label: string; position: number; type: string }[] = [];
+    let questions: { id: string; quiz_id: string; label: string; position: number; type: string; field_key?: string | null }[] = [];
     let options: { question_id: string; value: string; label: string; score: number }[] = [];
     if (quizIds.length) {
       const [{ data: qz }, { data: qq }] = await Promise.all([
         supabase.from("quizzes").select("id, name").in("id", quizIds),
-        supabase.from("quiz_questions").select("id, quiz_id, label, position, type").in("quiz_id", quizIds).order("position"),
+        supabase.from("quiz_questions").select("id, quiz_id, label, position, type, field_key").in("quiz_id", quizIds).order("position"),
       ]);
       quizzes = qz ?? [];
       questions = (qq ?? []) as typeof questions;
@@ -108,20 +108,32 @@ export const getLead = createServerFn({ method: "GET" })
     const labelFor = (questionId: string, value: unknown) => {
       const values = Array.isArray(value) ? value : [value];
       return values
-        .map((v) => options.find((o) => o.question_id === questionId && o.value === String(v))?.label ?? (v == null || v === "" ? null : String(v)))
+        .map((v) => {
+          const strV = v == null ? "" : String(v);
+          const match = options.find((o) => o.question_id === questionId && o.value === strV);
+          if (match) return match.label;
+          return strV === "" ? null : strV;
+        })
         .filter(Boolean)
         .join(", ");
     };
 
     const detailedSubmissions = (submissions ?? []).map((s) => {
-      const raw = (Array.isArray(s.answers) ? s.answers : []) as { questionId?: string; label?: string; value?: unknown }[];
+      // answers can be stored as a JSON array or as a JSON string in some edge cases
+      let parsed: unknown = s.answers;
+      if (typeof parsed === "string") {
+        try { parsed = JSON.parse(parsed); } catch { parsed = []; }
+      }
+      const raw = (Array.isArray(parsed) ? parsed : []) as { questionId?: string; label?: string; value?: unknown }[];
       const quizQuestions = questions.filter((q) => q.quiz_id === s.quiz_id && q.type !== "content");
       const answered = quizQuestions.map((q) => {
         const a = raw.find((r) => r.questionId === q.id);
-        return { question: q.label, answer: a ? labelFor(q.id, a.value) : "", answered: a != null };
+        const questionText = q.label || raw.find((r) => r.questionId === q.id)?.label || q.field_key || "Pergunta";
+        return { question: questionText, answer: a ? labelFor(q.id, a.value) : "", answered: a != null };
       });
+      const answeredIds = new Set(quizQuestions.map((q) => q.id));
       const extras = raw
-        .filter((r) => !quizQuestions.some((q) => q.id === r.questionId))
+        .filter((r) => !answeredIds.has(r.questionId ?? ""))
         .map((r) => ({ question: r.label ?? "Resposta", answer: labelFor(String(r.questionId ?? ""), r.value), answered: true }));
       const maxScore = quizQuestions.reduce((sum, q) => {
         const best = options.filter((o) => o.question_id === q.id).reduce((m, o) => Math.max(m, o.score), 0);

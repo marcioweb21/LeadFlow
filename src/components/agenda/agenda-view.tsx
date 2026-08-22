@@ -37,6 +37,7 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
   confirmed: { label: "Confirmada", color: "bg-emerald-100 text-emerald-700 border-emerald-200" },
   completed: { label: "Realizada", color: "bg-slate-100 text-slate-700 border-slate-200" },
   no_show: { label: "No-show", color: "bg-rose-100 text-rose-700 border-rose-200" },
+  cancelled: { label: "Cancelada", color: "bg-zinc-100 text-zinc-500 border-zinc-300 line-through" },
 };
 
 export function AgendaView() {
