@@ -227,7 +227,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
   });
 
   const statusMutation = useMutation({
-    mutationFn: (vars: { appointmentId: string; status: "confirmed" | "completed" | "no_show" | "cancelled" }) =>
+    mutationFn: (vars: { appointmentId: string; status: "scheduled" | "confirmed" | "completed" | "no_show" | "cancelled" }) =>
       setStatus({ data: vars }),
     onSuccess: () => {
       toast.success("Reunião atualizada");
