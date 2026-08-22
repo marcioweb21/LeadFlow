@@ -34,7 +34,7 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-{`'Atualizar o sistema para que a seção de reuniões canceladas puxe as informações do sistema e mantenha o controle correto.' (on element 'body' at '/src/routes/index.tsx:1')`}
+{`'faça a implementação real do controle de reuniões canceladas' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
