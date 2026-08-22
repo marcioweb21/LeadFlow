@@ -40,6 +40,14 @@ const CLASSIFICATION_DOT: Record<string, string> = {
   desqualificado: "bg-rose-500",
 };
 
+const STATUS_LABELS: Record<string, string> = {
+  scheduled: "Agendada",
+  confirmed: "Confirmada",
+  completed: "Realizada",
+  no_show: "No-show",
+  cancelled: "Cancelada",
+};
+
 function initials(name?: string | null) {
   if (!name) return "?";
   return name
