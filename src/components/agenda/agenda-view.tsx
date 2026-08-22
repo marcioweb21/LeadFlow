@@ -164,13 +164,23 @@ export function AgendaView() {
                     return (
                       <div key={day.toString()} className="border-l border-border p-1">
                         {slotApts.map((apt: any) => (
-                          <div 
-                            key={apt.id} 
+                          <div
+                            key={apt.id}
                             onClick={() => setSelectedMeetingId(apt.id)}
-                            className="p-2 mb-1 bg-background border border-border rounded shadow-sm cursor-pointer hover:border-primary transition-all"
+                            className={cn(
+                              "p-2 mb-1 border rounded shadow-sm cursor-pointer hover:border-primary transition-all",
+                              apt.status === "cancelled"
+                                ? "bg-zinc-50 border-zinc-300 opacity-60"
+                                : "bg-background border-border"
+                            )}
                           >
                             <p className="text-[10px] font-bold">{format(parseISO(apt.starts_at), "HH:mm")}</p>
-                            <p className="text-xs font-bold truncate">{apt.leads?.name}</p>
+                            <p className={cn("text-xs font-bold truncate", apt.status === "cancelled" && "line-through text-muted-foreground")}>
+                              {apt.leads?.name}
+                            </p>
+                            {apt.status === "cancelled" && (
+                              <span className="inline-block mt-0.5 text-[8px] font-bold uppercase text-zinc-500">Cancelada</span>
+                            )}
                           </div>
                         ))}
                       </div>
