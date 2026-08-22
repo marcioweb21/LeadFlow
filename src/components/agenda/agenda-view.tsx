@@ -1,10 +1,10 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { 
-  ChevronLeft, ChevronRight, Search, Building2, Video, Tag, 
+import {
+  ChevronLeft, ChevronRight, Search, Building2, Video, Tag,
   MoreHorizontal, Clock, AlertCircle, UserPlus, Zap, CheckCircle2,
-  CalendarCheck2, XCircle, User, Filter, ArrowRight
+  CalendarCheck2, XCircle, User, Filter, ArrowRight, Ban, RotateCcw
 } from "lucide-react";
 import { format, addDays, startOfWeek, addWeeks, subWeeks, isSameDay, parseISO, eachDayOfInterval, startOfDay, set } from "date-fns";
 import { ptBR } from "date-fns/locale";
