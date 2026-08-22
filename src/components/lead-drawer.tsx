@@ -40,6 +40,14 @@ const CLASSIFICATION_DOT: Record<string, string> = {
   desqualificado: "bg-rose-500",
 };
 
+const STATUS_LABELS: Record<string, string> = {
+  scheduled: "Agendada",
+  confirmed: "Confirmada",
+  completed: "Realizada",
+  no_show: "No-show",
+  cancelled: "Cancelada",
+};
+
 function initials(name?: string | null) {
   if (!name) return "?";
   return name
@@ -219,7 +227,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
   });
 
   const statusMutation = useMutation({
-    mutationFn: (vars: { appointmentId: string; status: "confirmed" | "completed" | "no_show" | "cancelled" }) =>
+    mutationFn: (vars: { appointmentId: string; status: "scheduled" | "confirmed" | "completed" | "no_show" | "cancelled" }) =>
       setStatus({ data: vars }),
     onSuccess: () => {
       toast.success("Reunião atualizada");
@@ -451,11 +459,34 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                       </div>
 
                       {appointment && (
-                        <div className="card-soft p-4 border-l-4 border-l-primary">
+                        <div className={cn("card-soft p-4 border-l-4", appointment.status === "cancelled" ? "border-l-zinc-400 opacity-70" : "border-l-primary")}>
                           <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Reunião agendada</p>
-                          <p className="mt-2 text-sm font-semibold">{formatDateTime(appointment.starts_at)}</p>
-                          <p className="text-xs text-muted-foreground">{appointment.status} · {Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} min</p>
-                          <Button variant="link" size="sm" className="h-auto p-0 mt-2 text-xs" onClick={() => navigate({ to: '/agenda' })}>Ver no calendário</Button>
+                          <p className={cn("mt-2 text-sm font-semibold", appointment.status === "cancelled" && "line-through")}>{formatDateTime(appointment.starts_at)}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {STATUS_LABELS[appointment.status] ?? appointment.status} · {Math.round((new Date(appointment.ends_at).getTime() - new Date(appointment.starts_at).getTime()) / 60000)} min
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => navigate({ to: '/agenda' })}>Ver no calendário</Button>
+                            {appointment.status !== "cancelled" ? (
+                              <Button
+                                variant="link"
+                                size="sm"
+                                className="h-auto p-0 text-xs text-destructive"
+                                onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "cancelled" })}
+                              >
+                                Cancelar reunião
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="link"
+                                size="sm"
+                                className="h-auto p-0 text-xs text-primary"
+                                onClick={() => statusMutation.mutate({ appointmentId: appointment.id, status: "scheduled" })}
+                              >
+                                Reativar reunião
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       )}
 

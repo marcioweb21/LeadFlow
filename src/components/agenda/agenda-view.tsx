@@ -1,10 +1,10 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { 
-  ChevronLeft, ChevronRight, Search, Building2, Video, Tag, 
+import {
+  ChevronLeft, ChevronRight, Search, Building2, Video, Tag,
   MoreHorizontal, Clock, AlertCircle, UserPlus, Zap, CheckCircle2,
-  CalendarCheck2, XCircle, User, Filter, ArrowRight
+  CalendarCheck2, XCircle, User, Filter, ArrowRight, Ban, RotateCcw
 } from "lucide-react";
 import { format, addDays, startOfWeek, addWeeks, subWeeks, isSameDay, parseISO, eachDayOfInterval, startOfDay, set } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -37,6 +37,7 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
   confirmed: { label: "Confirmada", color: "bg-emerald-100 text-emerald-700 border-emerald-200" },
   completed: { label: "Realizada", color: "bg-slate-100 text-slate-700 border-slate-200" },
   no_show: { label: "No-show", color: "bg-rose-100 text-rose-700 border-rose-200" },
+  cancelled: { label: "Cancelada", color: "bg-zinc-100 text-zinc-500 border-zinc-300 line-through" },
 };
 
 export function AgendaView() {
@@ -44,6 +45,7 @@ export function AgendaView() {
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
   const [leadDrawerId, setLeadDrawerId] = useState<string | null>(null);
   const [filters, setFilters] = useState({ ownerId: "all", search: "" });
+  const [showCancelled, setShowCancelled] = useState(false);
 
   const queryClient = useQueryClient();
   const { data: workspace } = useQuery(workspaceQuery);
@@ -79,10 +81,13 @@ export function AgendaView() {
 
   const getAppointmentsForSlot = (day: Date, hour: number) => {
     return (appointments as any[] || []).filter(a => {
+      if (!showCancelled && a.status === "cancelled") return false;
       const start = parseISO(a.starts_at);
       return isSameDay(start, day) && start.getHours() === hour;
     });
   };
+
+  const cancelledCount = (appointments as any[] || []).filter(a => a.status === "cancelled").length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -108,13 +113,20 @@ export function AgendaView() {
           <p className="text-2xl font-bold">{stats?.noShow || 0}</p>
           <p className="text-[10px] text-muted-foreground">Faltas registradas</p>
         </div>
-        <div className="bg-card border border-border rounded-xl p-4 shadow-sm bg-primary/5 border-primary/20">
-          <p className="text-[10px] font-bold uppercase text-primary mb-1">Próxima</p>
-          <p className="text-2xl font-bold">
-            {stats?.nextMeeting ? format(parseISO(stats.nextMeeting), "HH:mm") : "--:--"}
-          </p>
-          <p className="text-[10px] text-muted-foreground">Horário previsto</p>
-        </div>
+        <button
+          onClick={() => setShowCancelled(v => !v)}
+          className={cn(
+            "bg-card border rounded-xl p-4 shadow-sm text-left transition-colors",
+            showCancelled ? "border-primary/40 bg-primary/5" : "border-border"
+          )}
+        >
+          <div className="flex items-center gap-2">
+            {showCancelled ? <Ban className="h-3.5 w-3.5 text-primary" /> : <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />}
+            <p className="text-[10px] font-bold uppercase text-muted-foreground">{showCancelled ? "Ocultar canceladas" : "Mostrar canceladas"}</p>
+          </div>
+          <p className="mt-2 text-2xl font-bold">{cancelledCount}</p>
+          <p className="text-[10px] text-muted-foreground">{showCancelled ? "Exibindo na agenda" : "Ocultas na agenda"}</p>
+        </button>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
@@ -152,13 +164,23 @@ export function AgendaView() {
                     return (
                       <div key={day.toString()} className="border-l border-border p-1">
                         {slotApts.map((apt: any) => (
-                          <div 
-                            key={apt.id} 
+                          <div
+                            key={apt.id}
                             onClick={() => setSelectedMeetingId(apt.id)}
-                            className="p-2 mb-1 bg-background border border-border rounded shadow-sm cursor-pointer hover:border-primary transition-all"
+                            className={cn(
+                              "p-2 mb-1 border rounded shadow-sm cursor-pointer hover:border-primary transition-all",
+                              apt.status === "cancelled"
+                                ? "bg-zinc-50 border-zinc-300 opacity-60"
+                                : "bg-background border-border"
+                            )}
                           >
                             <p className="text-[10px] font-bold">{format(parseISO(apt.starts_at), "HH:mm")}</p>
-                            <p className="text-xs font-bold truncate">{apt.leads?.name}</p>
+                            <p className={cn("text-xs font-bold truncate", apt.status === "cancelled" && "line-through text-muted-foreground")}>
+                              {apt.leads?.name}
+                            </p>
+                            {apt.status === "cancelled" && (
+                              <span className="inline-block mt-0.5 text-[8px] font-bold uppercase text-zinc-500">Cancelada</span>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -219,9 +241,11 @@ function MeetingDrawer({ appointmentId, onClose, onOpenLead }: { appointmentId: 
   const markNoShow = useServerFn(markMeetingNoShow);
   const saveResult = useServerFn(saveMeetingResult);
   const updateAssignee = useServerFn(updateMeetingAssignee);
-  
+  const setStatus = useServerFn(setAppointmentStatus);
+
   const [resultMode, setResultMode] = useState(false);
   const [result, setResult] = useState({ status: "completed", notes: "", value: 0 });
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   const { data: appointments } = useQuery({ queryKey: ["agenda-appointments"], enabled: !!appointmentId });
   const { data: workspace } = useQuery(workspaceQuery);
@@ -246,26 +270,58 @@ function MeetingDrawer({ appointmentId, onClose, onOpenLead }: { appointmentId: 
 
          <div className="py-6 space-y-8">
             <section>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">Ações da Reunião</h3>
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="justify-start text-xs h-9" onClick={() => {
-                  markNoShow({ data: { appointmentId } }).then(() => {
-                    toast.success("No-show registrado");
-                    queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
-                    queryClient.invalidateQueries({ queryKey: ["agenda-stats"] });
-                  });
-                }}>
-                  <AlertCircle className="mr-2 h-4 w-4 text-rose-500" /> No-show
-                </Button>
-                <Button variant="outline" className="justify-start text-xs h-9" onClick={() => setResultMode(true)}>
-                  <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-500" /> Realizada
-                </Button>
-                <WhatsappButton leadId={lead?.id} className="w-full justify-start text-xs h-9" />
-                <Button variant="outline" className="justify-start text-xs h-9" onClick={() => onOpenLead(lead?.id)}>
-                  <UserPlus className="mr-2 h-4 w-4" /> Abrir Lead
-                </Button>
-              </div>
-            </section>
+               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">Ações da Reunião</h3>
+               <div className="grid grid-cols-2 gap-2">
+                 {appointment.status === "cancelled" ? (
+                   <Button variant="outline" className="justify-start text-xs h-9 col-span-2" onClick={() => {
+                     setStatus({ data: { appointmentId, status: "scheduled" } }).then(() => {
+                       toast.success("Reunião reativada");
+                       queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+                       queryClient.invalidateQueries({ queryKey: ["agenda-stats"] });
+                     });
+                   }}>
+                     <RotateCcw className="mr-2 h-4 w-4 text-primary" /> Reativar reunião
+                   </Button>
+                 ) : (
+                   <>
+                     <Button variant="outline" className="justify-start text-xs h-9" onClick={() => {
+                       markNoShow({ data: { appointmentId } }).then(() => {
+                         toast.success("No-show registrado");
+                         queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+                         queryClient.invalidateQueries({ queryKey: ["agenda-stats"] });
+                       });
+                     }}>
+                       <AlertCircle className="mr-2 h-4 w-4 text-rose-500" /> No-show
+                     </Button>
+                     <Button variant="outline" className="justify-start text-xs h-9" onClick={() => setResultMode(true)}>
+                       <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-500" /> Realizada
+                     </Button>
+                   </>
+                 )}
+                 <WhatsappButton leadId={lead?.id} className="w-full justify-start text-xs h-9" />
+                 <Button variant="outline" className="justify-start text-xs h-9" onClick={() => onOpenLead(lead?.id)}>
+                   <UserPlus className="mr-2 h-4 w-4" /> Abrir Lead
+                 </Button>
+                 {appointment.status !== "cancelled" && (
+                   <Button variant="outline" className="justify-start text-xs h-9 col-span-2 text-destructive hover:bg-destructive/10" onClick={() => setCancelOpen(true)}>
+                     <Ban className="mr-2 h-4 w-4" /> Cancelar reunião
+                   </Button>
+                 )}
+               </div>
+             </section>
+
+             {appointment.status === "cancelled" && (
+               <section className="p-4 bg-zinc-50 rounded-xl border border-zinc-200 space-y-2">
+                 <div className="flex items-center gap-2">
+                   <Ban className="h-4 w-4 text-zinc-500" />
+                   <p className="text-sm font-bold text-zinc-600">Reunião Cancelada</p>
+                 </div>
+                 <p className="text-xs text-muted-foreground">
+                   Esta reunião foi cancelada. Tarefas de lembrete associadas foram desativadas.
+                   Você pode reativá-la acima ou remarcar abrindo o lead.
+                 </p>
+               </section>
+             )}
 
             {resultMode && (
               <section className="p-4 bg-muted rounded-xl space-y-4 border border-primary/20">
@@ -338,9 +394,35 @@ function MeetingDrawer({ appointmentId, onClose, onOpenLead }: { appointmentId: 
                   </SelectContent>
                 </Select>
               </div>
-            </section>
-         </div>
-      </SheetContent>
-    </Sheet>
-  );
+             </section>
+
+             {cancelOpen && (
+               <section className="p-4 bg-destructive/5 rounded-xl border border-destructive/20 space-y-4">
+                 <div className="flex items-center gap-2">
+                   <Ban className="h-4 w-4 text-destructive" />
+                   <h4 className="text-sm font-bold text-destructive">Confirmar Cancelamento</h4>
+                 </div>
+                 <p className="text-xs text-muted-foreground">
+                   A reunião será marcada como cancelada. As tarefas de lembrete associadas serão desativadas.
+                   Você poderá reativar a reunião depois se mudar de ideia.
+                 </p>
+                 <div className="flex gap-2">
+                   <Button variant="ghost" className="flex-1 h-8 text-xs" onClick={() => setCancelOpen(false)}>Voltar</Button>
+                   <Button variant="destructive" className="flex-1 h-8 text-xs" onClick={() => {
+                     setStatus({ data: { appointmentId, status: "cancelled" } }).then(() => {
+                       toast.success("Reunião cancelada");
+                       setCancelOpen(false);
+                       queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+                       queryClient.invalidateQueries({ queryKey: ["agenda-stats"] });
+                     });
+                   }}>
+                     <Ban className="mr-2 h-3.5 w-3.5" /> Confirmar cancelamento
+                   </Button>
+                 </div>
+               </section>
+             )}
+          </div>
+       </SheetContent>
+     </Sheet>
+   );
 }
