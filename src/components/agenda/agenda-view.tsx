@@ -113,13 +113,24 @@ export function AgendaView() {
           <p className="text-2xl font-bold">{stats?.noShow || 0}</p>
           <p className="text-[10px] text-muted-foreground">Faltas registradas</p>
         </div>
-        <div className="bg-card border border-border rounded-xl p-4 shadow-sm bg-primary/5 border-primary/20">
-          <p className="text-[10px] font-bold uppercase text-primary mb-1">Próxima</p>
-          <p className="text-2xl font-bold">
-            {stats?.nextMeeting ? format(parseISO(stats.nextMeeting), "HH:mm") : "--:--"}
-          </p>
-          <p className="text-[10px] text-muted-foreground">Horário previsto</p>
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-zinc-500 mb-1">Canceladas</p>
+          <p className="text-2xl font-bold">{cancelledCount}</p>
+          <p className="text-[10px] text-muted-foreground">Reuniões canceladas</p>
         </div>
+        <button
+          onClick={() => setShowCancelled(v => !v)}
+          className={cn(
+            "bg-card border rounded-xl p-4 shadow-sm text-left transition-colors",
+            showCancelled ? "border-primary/40 bg-primary/5" : "border-border"
+          )}
+        >
+          <div className="flex items-center gap-2">
+            {showCancelled ? <Ban className="h-3.5 w-3.5 text-primary" /> : <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />}
+            <p className="text-[10px] font-bold uppercase text-muted-foreground">{showCancelled ? "Ocultando canceladas" : "Mostrar canceladas"}</p>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">Clique para {showCancelled ? "esconder" : "ver"} reuniões canceladas na agenda</p>
+        </button>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
