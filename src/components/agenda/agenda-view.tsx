@@ -270,26 +270,58 @@ function MeetingDrawer({ appointmentId, onClose, onOpenLead }: { appointmentId: 
 
          <div className="py-6 space-y-8">
             <section>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">Ações da Reunião</h3>
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="justify-start text-xs h-9" onClick={() => {
-                  markNoShow({ data: { appointmentId } }).then(() => {
-                    toast.success("No-show registrado");
-                    queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
-                    queryClient.invalidateQueries({ queryKey: ["agenda-stats"] });
-                  });
-                }}>
-                  <AlertCircle className="mr-2 h-4 w-4 text-rose-500" /> No-show
-                </Button>
-                <Button variant="outline" className="justify-start text-xs h-9" onClick={() => setResultMode(true)}>
-                  <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-500" /> Realizada
-                </Button>
-                <WhatsappButton leadId={lead?.id} className="w-full justify-start text-xs h-9" />
-                <Button variant="outline" className="justify-start text-xs h-9" onClick={() => onOpenLead(lead?.id)}>
-                  <UserPlus className="mr-2 h-4 w-4" /> Abrir Lead
-                </Button>
-              </div>
-            </section>
+               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">Ações da Reunião</h3>
+               <div className="grid grid-cols-2 gap-2">
+                 {appointment.status === "cancelled" ? (
+                   <Button variant="outline" className="justify-start text-xs h-9 col-span-2" onClick={() => {
+                     setStatus({ data: { appointmentId, status: "scheduled" } }).then(() => {
+                       toast.success("Reunião reativada");
+                       queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+                       queryClient.invalidateQueries({ queryKey: ["agenda-stats"] });
+                     });
+                   }}>
+                     <RotateCcw className="mr-2 h-4 w-4 text-primary" /> Reativar reunião
+                   </Button>
+                 ) : (
+                   <>
+                     <Button variant="outline" className="justify-start text-xs h-9" onClick={() => {
+                       markNoShow({ data: { appointmentId } }).then(() => {
+                         toast.success("No-show registrado");
+                         queryClient.invalidateQueries({ queryKey: ["agenda-appointments"] });
+                         queryClient.invalidateQueries({ queryKey: ["agenda-stats"] });
+                       });
+                     }}>
+                       <AlertCircle className="mr-2 h-4 w-4 text-rose-500" /> No-show
+                     </Button>
+                     <Button variant="outline" className="justify-start text-xs h-9" onClick={() => setResultMode(true)}>
+                       <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-500" /> Realizada
+                     </Button>
+                   </>
+                 )}
+                 <WhatsappButton leadId={lead?.id} className="w-full justify-start text-xs h-9" />
+                 <Button variant="outline" className="justify-start text-xs h-9" onClick={() => onOpenLead(lead?.id)}>
+                   <UserPlus className="mr-2 h-4 w-4" /> Abrir Lead
+                 </Button>
+                 {appointment.status !== "cancelled" && (
+                   <Button variant="outline" className="justify-start text-xs h-9 col-span-2 text-destructive hover:bg-destructive/10" onClick={() => setCancelOpen(true)}>
+                     <Ban className="mr-2 h-4 w-4" /> Cancelar reunião
+                   </Button>
+                 )}
+               </div>
+             </section>
+
+             {appointment.status === "cancelled" && (
+               <section className="p-4 bg-zinc-50 rounded-xl border border-zinc-200 space-y-2">
+                 <div className="flex items-center gap-2">
+                   <Ban className="h-4 w-4 text-zinc-500" />
+                   <p className="text-sm font-bold text-zinc-600">Reunião Cancelada</p>
+                 </div>
+                 <p className="text-xs text-muted-foreground">
+                   Esta reunião foi cancelada. Tarefas de lembrete associadas foram desativadas.
+                   Você pode reativá-la acima ou remarcar abrindo o lead.
+                 </p>
+               </section>
+             )}
 
             {resultMode && (
               <section className="p-4 bg-muted rounded-xl space-y-4 border border-primary/20">
