@@ -92,7 +92,8 @@ export function AgendaView() {
   return (
     <div className="flex flex-col gap-6">
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 flex-1">
         <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Hoje</p>
           <p className="text-2xl font-bold">{stats?.total || 0}</p>
