@@ -34,7 +34,13 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-{`'no popup, arrume a configuração para que a opção "repostas do quiz" mostre realmente as respostas do quiz' (on element 'body' at '/src/routes/index.tsx:1')`}
+{`'Nenhuma reunião
+
+Compartilhe o link público da agenda para receber agendamentos.
+
+aqui deveria puxar informações da pipeline para ver as confirmadas
+
+em "cancelada" também deveria puxar informações do sistema para termos o controle diss' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
