@@ -34,11 +34,7 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <div className="hidden">
-{`Implementar a central de aprovações para despesas, reembolsos, descontos e demais tipos, com fluxo de aprovar/recusar e ver detalhes.
-
-Criar a página de análise de churn com cards, tabela de cancelamentos, motivos configuráveis e métricas de MRR perdido e tempo até cancelamento.
-
-Criar a timeline financeira global que registra automaticamente eventos como nova cobrança, pagamento, despesa, lançamento, aprovação, inadimplência e cancelamento, com filtros por tipo.`}
+{`'no popup, arrume a configuração para que a opção "repostas do quiz" mostre realmente as respostas do quiz' (on element 'body' at '/src/routes/index.tsx:1')`}
       </div>
       
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-6">
