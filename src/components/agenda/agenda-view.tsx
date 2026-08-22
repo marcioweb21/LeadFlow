@@ -81,10 +81,13 @@ export function AgendaView() {
 
   const getAppointmentsForSlot = (day: Date, hour: number) => {
     return (appointments as any[] || []).filter(a => {
+      if (!showCancelled && a.status === "cancelled") return false;
       const start = parseISO(a.starts_at);
       return isSameDay(start, day) && start.getHours() === hour;
     });
   };
+
+  const cancelledCount = (appointments as any[] || []).filter(a => a.status === "cancelled").length;
 
   return (
     <div className="flex flex-col gap-6">
