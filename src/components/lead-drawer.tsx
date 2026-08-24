@@ -162,7 +162,9 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
   const { data, isLoading } = useQuery({ queryKey: ["lead", id], queryFn: () => fetchLead({ data: { id } }) });
   const reasons = useQuery({ queryKey: ["loss-reasons"], queryFn: () => fetchReasons() });
 
+  const [tab, setTab] = useState("resumo");
   const [noteText, setNoteText] = useState("");
+
   const [newSlot, setNewSlot] = useState("");
   const [stageOpen, setStageOpen] = useState(false);
   const [taskOpen, setTaskOpen] = useState(false);
@@ -338,7 +340,7 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
             </div>
 
             {/* Conteúdo Scrollável */}
-            <Tabs defaultValue="resumo" className="flex min-h-0 flex-1 flex-col">
+            <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
               <TabsList className="mx-4 mt-3 flex w-auto flex-wrap justify-start gap-1">
                 <TabsTrigger value="resumo">Resumo</TabsTrigger>
                 <TabsTrigger value="quiz">Respostas do Quiz</TabsTrigger>
@@ -565,11 +567,15 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                           </li>
                         ))}
                       </ol>
-                      <TabsTrigger value="atividades" asChild>
-                        <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground">
-                          Ver todas atividades
-                        </Button>
-                      </TabsTrigger>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full text-[10px] h-7 text-muted-foreground"
+                        onClick={() => setTab("atividades")}
+                      >
+                        Ver todas atividades
+                      </Button>
+
                     </div>
                   </div>
                 </TabsContent>
