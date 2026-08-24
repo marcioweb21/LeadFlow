@@ -565,11 +565,15 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
                           </li>
                         ))}
                       </ol>
-                      <TabsTrigger value="atividades" asChild>
-                        <Button variant="ghost" size="sm" className="w-full text-[10px] h-7 text-muted-foreground">
-                          Ver todas atividades
-                        </Button>
-                      </TabsTrigger>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full text-[10px] h-7 text-muted-foreground"
+                        onClick={() => setTab("atividades")}
+                      >
+                        Ver todas atividades
+                      </Button>
+
                     </div>
                   </div>
                 </TabsContent>
