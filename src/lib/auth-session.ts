@@ -10,6 +10,8 @@ export type StoredAuthSession = {
   };
 };
 
+let refreshPromise: Promise<string | null> | null = null;
+
 function getStorageKey(): string {
   const projectId = import.meta.env["VITE_SUPABASE_PROJECT_ID"];
   return `sb-${projectId}-auth-token`;
@@ -48,35 +50,43 @@ export async function ensureValidAccessToken(): Promise<string | null> {
   const hasSafeLifetime = !session.expires_at || session.expires_at > now + 60;
   if (hasSafeLifetime) return session.access_token;
 
-  try {
-    const { supabase } = await import("@/integrations/supabase/client");
-    const { data, error } = await supabase.auth.setSession({
-      access_token: session.access_token,
-      refresh_token: session.refresh_token,
-    });
+  if (refreshPromise) return refreshPromise;
 
-    if (error || !data.session || !data.user) {
-      clearStoredSession();
+  refreshPromise = (async () => {
+    try {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data, error } = await supabase.auth.setSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+      });
+
+      if (error || !data.session || !data.user) {
+        clearStoredSession();
+        return null;
+      }
+
+      const renewed: StoredAuthSession = {
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+        expires_at: data.session.expires_at,
+        expires_in: data.session.expires_in,
+        token_type: data.session.token_type,
+        user: {
+          id: data.user.id,
+          email: data.user.email,
+        },
+      };
+      storeSession(renewed);
+      return renewed.access_token;
+    } catch {
+      // A transient network failure must not destroy a refreshable session.
       return null;
+    } finally {
+      refreshPromise = null;
     }
+  })();
 
-    const renewed: StoredAuthSession = {
-      access_token: data.session.access_token,
-      refresh_token: data.session.refresh_token,
-      expires_at: data.session.expires_at,
-      expires_in: data.session.expires_in,
-      token_type: data.session.token_type,
-      user: {
-        id: data.user.id,
-        email: data.user.email,
-      },
-    };
-    storeSession(renewed);
-    return renewed.access_token;
-  } catch {
-    // A transient network failure must not destroy a refreshable session.
-    return null;
-  }
+  return refreshPromise;
 }
 
 export function storeSession(session: StoredAuthSession): void {
