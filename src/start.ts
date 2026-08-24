@@ -3,8 +3,8 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 import { renderErrorPage } from "./lib/error-page";
 
 const attachStoredAuth = createMiddleware({ type: "function" }).client(async ({ next }) => {
-  const { readValidAccessToken } = await import("@/lib/auth-session");
-  const token = readValidAccessToken();
+  const { ensureValidAccessToken } = await import("@/lib/auth-session");
+  const token = await ensureValidAccessToken();
   return next({
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
@@ -33,8 +33,7 @@ const csrfMiddleware = createCsrfMiddleware({
 });
 
 export const startInstance = createStart(() => ({
-  // Read the locally stored token without initializing the browser auth client.
-  // This prevents an expired refresh token from starting a retry loop before login.
+  // Reuse or renew the locally stored session before protected server calls.
   functionMiddleware: [attachStoredAuth],
   requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));
