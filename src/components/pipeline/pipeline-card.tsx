@@ -1,4 +1,5 @@
-import { CalendarDays, CheckCircle2, MoreHorizontal, Timer, User, Ban } from "lucide-react";
+import { useState } from "react";
+import { CalendarDays, CheckCircle2, MoreHorizontal, Timer, Trash2, User, Ban } from "lucide-react";
 import { getPriority, PRIORITY_META } from "@/lib/pipeline-config";
 import { formatDateTime } from "@/components/ui-bits";
 import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
@@ -48,6 +49,7 @@ export function PipelineCard({
   stageKey: string;
   onOpen: () => void;
 }) {
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const queryClient = useQueryClient();
   const updateLeadFn = useServerFn(updateLead);
   const workspace = useQuery(workspaceQuery);
@@ -192,6 +194,16 @@ export function PipelineCard({
           )
         )}
       </div>
+
+      <span onClick={(e) => e.stopPropagation()}>
+        <DeleteLeadButton
+          leadId={lead.id}
+          leadName={lead.name}
+          variant="none"
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+        />
+      </span>
     </div>
   );
 }
