@@ -1,4 +1,5 @@
-import { CalendarDays, CheckCircle2, MoreHorizontal, Timer, User, Ban } from "lucide-react";
+import { useState } from "react";
+import { CalendarDays, CheckCircle2, MoreHorizontal, Timer, Trash2, User, Ban } from "lucide-react";
 import { getPriority, PRIORITY_META } from "@/lib/pipeline-config";
 import { formatDateTime } from "@/components/ui-bits";
 import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
@@ -48,6 +49,7 @@ export function PipelineCard({
   stageKey: string;
   onOpen: () => void;
 }) {
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const queryClient = useQueryClient();
   const updateLeadFn = useServerFn(updateLead);
   const workspace = useQuery(workspaceQuery);
@@ -96,19 +98,18 @@ export function PipelineCard({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel className="text-xs">Ações rápidas</DropdownMenuLabel>
-                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-0 focus:bg-transparent">
-                  <WhatsappButton leadId={lead.id} variant="ghost" size="sm" className="w-full justify-start" />
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="focus:bg-transparent">
-                  <DealValueField leadId={lead.id} value={lead.deal_value} className="text-sm" />
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="p-0 focus:bg-transparent">
-                  <DeleteLeadButton leadId={lead.id} leadName={lead.name} variant="button" className="w-full justify-start" />
+                <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-destructive focus:text-destructive">
+                  <Trash2 className="mr-2 h-3.5 w-3.5" />
+                  Excluir lead
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </span>
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]" onClick={(e) => e.stopPropagation()}>
+          <WhatsappButton leadId={lead.id} variant="ghost" size="sm" className="h-7 px-2" />
+          <DealValueField leadId={lead.id} value={lead.deal_value} className="text-xs" />
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
@@ -118,6 +119,7 @@ export function PipelineCard({
           </span>
           <span className="text-muted-foreground">• Score {lead.score ?? 0}</span>
         </div>
+
 
         <div className="mt-3 border-t border-border/70 pt-2">
           {showMeeting ? (
@@ -192,6 +194,16 @@ export function PipelineCard({
           )
         )}
       </div>
+
+      <span onClick={(e) => e.stopPropagation()}>
+        <DeleteLeadButton
+          leadId={lead.id}
+          leadName={lead.name}
+          variant="none"
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+        />
+      </span>
     </div>
   );
 }
