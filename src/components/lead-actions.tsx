@@ -32,17 +32,28 @@ export function DeleteLeadButton({
   onDeleted,
   variant = "icon",
   className,
+  open: openProp,
+  onOpenChange,
 }: {
   leadId: string;
   leadName?: string | null;
   onDeleted?: () => void;
-  variant?: "icon" | "button";
+  /** "none" renderiza apenas o diálogo — útil quando o gatilho vive em um menu (Radix) */
+  variant?: "icon" | "button" | "none";
   className?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const isAdmin = useIsAdmin();
   const queryClient = useQueryClient();
   const remove = useServerFn(deleteLead);
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const isControlled = openProp !== undefined;
+  const open = isControlled ? !!openProp : openState;
+  const setOpen = (value: boolean) => {
+    if (!isControlled) setOpenState(value);
+    onOpenChange?.(value);
+  };
 
   const mutation = useMutation({
     mutationFn: () => remove({ data: { id: leadId } }),
@@ -56,6 +67,7 @@ export function DeleteLeadButton({
   });
 
   if (!isAdmin) return null;
+
 
   return (
     <>
