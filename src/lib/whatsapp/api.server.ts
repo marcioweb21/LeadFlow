@@ -593,7 +593,9 @@ export async function deleteConversation(orgId: string, conversationId: string) 
     .eq("organization_id", orgId)
     .eq("id", conversationId)
     .maybeSingle();
-  if (!conversation) throw new Error("Conversa não encontrada");
+  // Exclusão idempotente: se a conversa já não existe (duplo clique, lista
+  // desatualizada), consideramos concluído em vez de lançar erro.
+  if (!conversation) return { ok: true, alreadyDeleted: true };
 
   await supabaseAdmin.from("whatsapp_messages").delete().eq("conversation_id", conversationId).eq("organization_id", orgId);
   await supabaseAdmin.from("whatsapp_events").delete().eq("conversation_id", conversationId).eq("organization_id", orgId);
