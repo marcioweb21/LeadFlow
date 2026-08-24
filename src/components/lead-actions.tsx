@@ -71,7 +71,7 @@ export function DeleteLeadButton({
 
   return (
     <>
-      {variant === "icon" ? (
+      {variant === "none" ? null : variant === "icon" ? (
         <button
           type="button"
           aria-label="Excluir lead"
@@ -85,6 +85,7 @@ export function DeleteLeadButton({
           <Trash2 className="h-4 w-4" />
         </button>
       ) : (
+
         <Button
           size="sm"
           variant="ghost"
