@@ -162,7 +162,9 @@ export function LeadDrawer({ id, onClose }: { id: string; onClose: () => void })
   const { data, isLoading } = useQuery({ queryKey: ["lead", id], queryFn: () => fetchLead({ data: { id } }) });
   const reasons = useQuery({ queryKey: ["loss-reasons"], queryFn: () => fetchReasons() });
 
+  const [tab, setTab] = useState("resumo");
   const [noteText, setNoteText] = useState("");
+
   const [newSlot, setNewSlot] = useState("");
   const [stageOpen, setStageOpen] = useState(false);
   const [taskOpen, setTaskOpen] = useState(false);
