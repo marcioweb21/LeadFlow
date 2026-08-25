@@ -45,6 +45,7 @@ function AutomationsPage() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todas");
   const [selectedAutomation, setSelectedAutomation] = useState<any>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const navigate = useNavigate();
 
   const { data: automations, isLoading, error } = useQuery({
