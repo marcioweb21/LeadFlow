@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, Settings2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { FlowCanvas, type FlowStep } from "@/components/automations/flow-canvas";
 import { AddStepMenu } from "@/components/automations/add-step-menu";
 import { definitionOf, fallbackDefinition, type StepType } from "@/components/automations/step-catalog";
@@ -41,7 +50,7 @@ function FlowBuilderPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("automation_flows")
-        .select("id, name, description, status, trigger_type, category")
+        .select("id, name, description, status, trigger_type, category, stop_on_reply, allow_reentry")
         .eq("id", flowId)
         .single();
       if (error) throw error;
@@ -153,6 +162,18 @@ function FlowBuilderPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const updateFlow = useMutation({
+    mutationFn: async (patch: { stop_on_reply?: boolean; allow_reentry?: boolean }) => {
+      const { error } = await supabase.from("automation_flows").update(patch).eq("id", flowId);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["automation-flow", flowId] });
+      toast.success("Regras de saída atualizadas");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const flow = flowQuery.data;
 
   return (
@@ -172,6 +193,51 @@ function FlowBuilderPage() {
           {STATUS_LABEL[flow?.status ?? "draft"] ?? "Rascunho"}
         </Badge>
         <div className="ml-auto flex items-center gap-2">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1.5">
+                <Settings2 className="h-4 w-4" /> Regras de saída
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Regras de saída</DialogTitle>
+                <DialogDescription>
+                  Defina quando o lead deve sair da automação e se pode entrar novamente.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <Label htmlFor="stop-on-reply">Encerrar quando o lead responder</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Ao receber uma resposta do lead, os próximos follow-ups são cancelados.
+                    </p>
+                  </div>
+                  <Switch
+                    id="stop-on-reply"
+                    checked={flow?.stop_on_reply ?? true}
+                    disabled={updateFlow.isPending || !flow}
+                    onCheckedChange={(v) => updateFlow.mutate({ stop_on_reply: v })}
+                  />
+                </div>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <Label htmlFor="allow-reentry">Permitir reentrada</Label>
+                    <p className="text-xs text-muted-foreground">
+                      O mesmo lead pode ser inscrito novamente se o gatilho ocorrer de novo.
+                    </p>
+                  </div>
+                  <Switch
+                    id="allow-reentry"
+                    checked={flow?.allow_reentry ?? false}
+                    disabled={updateFlow.isPending || !flow}
+                    onCheckedChange={(v) => updateFlow.mutate({ allow_reentry: v })}
+                  />
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
           <AddStepMenu onAdd={(type) => addStep.mutate(type)} pending={addStep.isPending} />
         </div>
       </header>
