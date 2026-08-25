@@ -292,8 +292,143 @@ function AutomationsPage() {
             </div>
           </SheetContent>
         </Sheet>
+
+        <CreateAutomationDialog open={createOpen} onOpenChange={setCreateOpen} />
       </div>
     </AppShell>
+  );
+}
+
+const TRIGGERS: { value: string; label: string }[] = [
+  { value: "manual", label: "Manual" },
+  { value: "lead_created", label: "Lead criado" },
+  { value: "stage_changed", label: "Etapa alterada" },
+  { value: "appointment_created", label: "Agendamento criado" },
+  { value: "no_show", label: "No-show" },
+  { value: "whatsapp_message_received", label: "Mensagem recebida no WhatsApp" },
+];
+
+const CATEGORY_OPTIONS = ["follow-up", "agendamento", "lembretes", "comercial", "other"];
+
+function CreateAutomationDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [triggerType, setTriggerType] = useState("manual");
+  const [category, setCategory] = useState("follow-up");
+
+  const create = useMutation({
+    mutationFn: async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      const userId = auth.user?.id;
+      if (!userId) throw new Error("Sessão expirada. Entre novamente.");
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("organization_id")
+        .eq("id", userId)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile?.organization_id) throw new Error("Organização não encontrada para este usuário.");
+
+      const { data, error } = await supabase
+        .from("automation_flows")
+        .insert({
+          organization_id: profile.organization_id,
+          name: name.trim(),
+          description: description.trim() || null,
+          trigger_type: triggerType,
+          category,
+          status: "draft",
+          created_by: userId,
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async (flow) => {
+      await queryClient.invalidateQueries({ queryKey: ["automation-flows"] });
+      onOpenChange(false);
+      setName("");
+      setDescription("");
+      toast.success("Automação criada");
+      navigate({ to: "/automacoes/$flowId", params: { flowId: flow.id } });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Nova automação</DialogTitle>
+          <DialogDescription>
+            Defina o nome e o gatilho. Você monta as etapas no construtor de fluxo.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="flow-name">Nome</Label>
+            <Input
+              id="flow-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Follow-up de leads novos"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="flow-desc">Descrição</Label>
+            <Textarea
+              id="flow-desc"
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Opcional"
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>Gatilho</Label>
+              <Select value={triggerType} onValueChange={setTriggerType}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {TRIGGERS.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Categoria</Label>
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {CATEGORY_OPTIONS.map((c) => (
+                    <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button disabled={name.trim().length < 2 || create.isPending} onClick={() => create.mutate()}>
+            {create.isPending ? "Criando…" : "Criar e abrir construtor"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
