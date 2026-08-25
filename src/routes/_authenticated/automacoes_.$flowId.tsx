@@ -193,6 +193,51 @@ function FlowBuilderPage() {
           {STATUS_LABEL[flow?.status ?? "draft"] ?? "Rascunho"}
         </Badge>
         <div className="ml-auto flex items-center gap-2">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1.5">
+                <Settings2 className="h-4 w-4" /> Regras de saída
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Regras de saída</DialogTitle>
+                <DialogDescription>
+                  Defina quando o lead deve sair da automação e se pode entrar novamente.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <Label htmlFor="stop-on-reply">Encerrar quando o lead responder</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Ao receber uma resposta do lead, os próximos follow-ups são cancelados.
+                    </p>
+                  </div>
+                  <Switch
+                    id="stop-on-reply"
+                    checked={flow?.stop_on_reply ?? true}
+                    disabled={updateFlow.isPending || !flow}
+                    onCheckedChange={(v) => updateFlow.mutate({ stop_on_reply: v })}
+                  />
+                </div>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <Label htmlFor="allow-reentry">Permitir reentrada</Label>
+                    <p className="text-xs text-muted-foreground">
+                      O mesmo lead pode ser inscrito novamente se o gatilho ocorrer de novo.
+                    </p>
+                  </div>
+                  <Switch
+                    id="allow-reentry"
+                    checked={flow?.allow_reentry ?? false}
+                    disabled={updateFlow.isPending || !flow}
+                    onCheckedChange={(v) => updateFlow.mutate({ allow_reentry: v })}
+                  />
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
           <AddStepMenu onAdd={(type) => addStep.mutate(type)} pending={addStep.isPending} />
         </div>
       </header>
