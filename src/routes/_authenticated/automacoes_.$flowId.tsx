@@ -162,6 +162,18 @@ function FlowBuilderPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const updateFlow = useMutation({
+    mutationFn: async (patch: { stop_on_reply?: boolean; allow_reentry?: boolean }) => {
+      const { error } = await supabase.from("automation_flows").update(patch).eq("id", flowId);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["automation-flow", flowId] });
+      toast.success("Regras de saída atualizadas");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const flow = flowQuery.data;
 
   return (
