@@ -85,7 +85,7 @@ function AutomationsPage() {
       title="Automações" 
       subtitle="Crie e gerencie automações de mensagens, follow-ups e lembretes."
       actions={
-        <Button className="gap-2">
+        <Button className="gap-2" onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" /> Criar automação
         </Button>
       }
