@@ -153,9 +153,14 @@ function AutomationsPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               Você ainda não criou automações para esta categoria ou termo de busca.
             </p>
-            <Button variant="outline" className="mt-6" onClick={() => { setSearch(""); setSelectedCategory("Todas"); }}>
-              Limpar filtros
-            </Button>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+              <Button className="gap-2" onClick={() => setCreateOpen(true)}>
+                <Plus className="h-4 w-4" /> Criar automação
+              </Button>
+              <Button variant="outline" onClick={() => { setSearch(""); setSelectedCategory("Todas"); }}>
+                Limpar filtros
+              </Button>
+            </div>
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
