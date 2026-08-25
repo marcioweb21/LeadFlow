@@ -50,7 +50,7 @@ function FlowBuilderPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("automation_flows")
-        .select("id, name, description, status, trigger_type, category")
+        .select("id, name, description, status, trigger_type, category, stop_on_reply, allow_reentry")
         .eq("id", flowId)
         .single();
       if (error) throw error;
