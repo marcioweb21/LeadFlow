@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { lovable } from "@/integrations/lovable/index";
+import { supabase } from "@/integrations/supabase/client";
 import { signInWithPassword } from "@/lib/auth.functions";
 import { clearStoredSession, storeSession } from "@/lib/auth-session";
 import { toast } from "sonner";
@@ -57,14 +57,57 @@ function AuthPage() {
     }
   };
 
+  // Retorno do OAuth: o supabase-js resolve o code/hash da URL e nós copiamos a
+  // sessão para o armazenamento próprio do app (fonte única lida pelos guards
+  // de rota e pelo middleware das server functions).
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const isOAuthReturn = url.searchParams.has("code") || window.location.hash.includes("access_token");
+    if (!isOAuthReturn) return;
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (cancelled) return;
+        if (error || !data.session?.user) {
+          toast.error("Não foi possível concluir o login com Google.");
+          return;
+        }
+        const session = data.session;
+        storeSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+          expires_at: session.expires_at,
+          expires_in: session.expires_in,
+          token_type: session.token_type,
+          user: { id: session.user.id, email: session.user.email },
+        });
+        window.history.replaceState({}, "", url.pathname);
+        await navigate({ to: "/dashboard", replace: true });
+      } catch (err) {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : "Falha no login com Google");
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
+
   const google = async () => {
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-    if (result.error) {
-      toast.error("Falha no login com Google");
-      return;
+    // OAuth nativo do Supabase — sem intermediários externos.
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth` },
+    });
+    if (error) {
+      toast.error(
+        /provider is not enabled|Unsupported provider/i.test(error.message)
+          ? "Login com Google ainda não está habilitado no backend."
+          : error.message,
+      );
     }
-    if (result.redirected) return;
-    navigate({ to: "/dashboard" });
   };
 
   return (
