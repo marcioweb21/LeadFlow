@@ -57,7 +57,18 @@ const filtersSchema = z.object({
   pageSize: z.number().min(5).max(200).default(25),
 });
 
-type FilterInput = Partial<Record<string, string | number | boolean | undefined>>;
+type FilterInput = {
+  from?: string;
+  to?: string;
+  clientId?: string;
+  serviceId?: string;
+  categoryId?: string;
+  costCenterId?: string;
+  ownerId?: string;
+  status?: string;
+  type?: "income" | "expense";
+  search?: string;
+};
 
 function applyFilters(query: any, f: FilterInput, dateField = "competence_date") {
   let q = query;

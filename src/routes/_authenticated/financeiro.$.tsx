@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { createFileRoute, useParams } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
 import { FinanceOverview } from "@/components/finance/finance-overview";
@@ -10,7 +11,7 @@ import { FinanceApprovals } from "@/components/finance/finance-approvals";
 import { FinanceChurn } from "@/components/finance/finance-churn";
 import { FinanceTimeline } from "@/components/finance/finance-timeline";
 
-const SECTIONS: Record<string, { title: string; subtitle: string; render: () => JSX.Element }> = {
+const SECTIONS: Record<string, { title: string; subtitle: string; render: () => ReactElement }> = {
   overview: {
     title: "Overview Financeiro",
     subtitle: "Receita, despesas, caixa e resultado do período.",
