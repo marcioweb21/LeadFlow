@@ -272,13 +272,13 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
 
       {!collapsed && (
         <div className="px-3 pb-2">
-          <div className="flex w-full items-center gap-2 rounded-lg border border-sidebar-border bg-background/60 px-3 py-2 text-sm">
-            <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <span className="truncate font-medium">{data.organization.name}</span>
-            <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
-          </div>
+          <WorkspaceSwitcher
+            current={{ id: data.organization.id, name: data.organization.name }}
+            workspaces={data.workspaces ?? []}
+          />
         </div>
       )}
+
 
       <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-2">
         {visibleGroups.map((group) => {
