@@ -58,16 +58,16 @@ const filtersSchema = z.object({
 });
 
 type FilterInput = {
-  from?: string;
-  to?: string;
-  clientId?: string;
-  serviceId?: string;
-  categoryId?: string;
-  costCenterId?: string;
-  ownerId?: string;
-  status?: string;
-  type?: "income" | "expense";
-  search?: string;
+  from?: string | undefined;
+  to?: string | undefined;
+  clientId?: string | undefined;
+  serviceId?: string | undefined;
+  categoryId?: string | undefined;
+  costCenterId?: string | undefined;
+  ownerId?: string | undefined;
+  status?: string | undefined;
+  type?: "income" | "expense" | undefined;
+  search?: string | undefined;
 };
 
 function applyFilters(query: any, f: FilterInput, dateField = "competence_date") {
