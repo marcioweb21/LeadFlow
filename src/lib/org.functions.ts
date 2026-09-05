@@ -123,6 +123,9 @@ export const createWorkspace = createServerFn({ method: "POST" })
     const { createOrganizationForUser } = await import("@/lib/org.server");
     const { orgId } = await createOrganizationForUser(userId, data.name, undefined, { setActive: true });
     return { workspaceId: orgId };
+  });
+
+
 
 
 export const bootstrapOrganization = createServerFn({ method: "POST" })
