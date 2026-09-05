@@ -10,6 +10,71 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 type Supa = { from: (t: string) => any; rpc: (f: string, a?: unknown) => any };
 
+export type PersonRow = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: string | null;
+  department: string | null;
+  employment_type: string | null;
+  status: string | null;
+  admission_date: string | null;
+  termination_date: string | null;
+  manager_id: string | null;
+  birth_date: string | null;
+  monthlyCost: number | null;
+};
+
+export type SosAlert = {
+  id: string;
+  severity: string;
+  title: string;
+  description: string | null;
+  entity_type: string | null;
+  entity_id: string | null;
+  status: string;
+  recommended_action: string | null;
+  created_at: string;
+};
+
+export type ServiceRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  type: string;
+  default_price: number | null;
+  active: boolean;
+};
+
+export type CostCenterRow = { id: string; name: string; description: string | null; active: boolean };
+
+export type ContractRow = {
+  id: string;
+  client_id: string;
+  service_id: string | null;
+  contract_number: string | null;
+  status: string;
+  start_date: string;
+  end_date: string | null;
+  billing_type: string;
+  amount: number;
+  billing_day: number | null;
+  payment_method: string | null;
+  clientName: string;
+  serviceName: string;
+};
+
+export type AuditEvent = {
+  id: string;
+  entity_type: string;
+  entity_id: string | null;
+  event_type: string;
+  description: string | null;
+  created_at: string;
+  user_id: string | null;
+};
+
 async function orgIdOf(supabase: Supa, userId: string): Promise<string> {
   const { data } = await supabase.from("profiles").select("organization_id").eq("id", userId).maybeSingle();
   if (!data?.organization_id) throw new Error("Workspace não encontrado");
@@ -46,7 +111,7 @@ export const getMyPermissions = createServerFn({ method: "GET" })
       supabase.from("user_roles").select("role").eq("organization_id", orgId).eq("user_id", userId),
     ]);
     const workspaceRole = (membership?.role as string) ?? null;
-    const roleNames = (roles ?? []).map((r: { role: string }) => r.role);
+    const roleNames: string[] = (roles ?? []).map((r: { role: string }) => r.role);
     if (workspaceRole === "owner" || workspaceRole === "admin" || roleNames.length === 0) {
       return { workspaceRole, roles: roleNames, permissions: ["*"] };
     }
@@ -54,7 +119,7 @@ export const getMyPermissions = createServerFn({ method: "GET" })
     return {
       workspaceRole,
       roles: roleNames,
-      permissions: Array.from(new Set((perms ?? []).map((p: { permission: string }) => p.permission))),
+      permissions: Array.from(new Set((perms ?? []).map((p: { permission: string }) => p.permission))) as string[],
     };
   });
 
@@ -293,7 +358,7 @@ export const listSosAlerts = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false })
       .limit(200);
     if (error) throw new Error(error.message);
-    return data ?? [];
+    return (data ?? []) as SosAlert[];
   });
 
 /** Recalcula alertas a partir de dados reais (inadimplência e renovações). */
@@ -409,7 +474,10 @@ export const listPeople = createServerFn({ method: "GET" })
         Number(c.salary ?? 0) + Number(c.commission ?? 0) + Number(c.benefits ?? 0),
       );
     }
-    const rows = (people ?? []).map((p: any) => ({ ...p, monthlyCost: costByPerson.get(p.id) ?? null }));
+    const rows: PersonRow[] = (people ?? []).map((p: any) => ({
+      ...p,
+      monthlyCost: costByPerson.get(p.id) ?? null,
+    }));
     const byDepartment = new Map<string, { department: string; headcount: number; cost: number }>();
     for (const p of rows) {
       if (p.status !== "active") continue;
@@ -424,9 +492,9 @@ export const listPeople = createServerFn({ method: "GET" })
       canSeeSalary,
       byDepartment: Array.from(byDepartment.values()).sort((a, b) => b.headcount - a.headcount),
       totals: {
-        active: rows.filter((p: any) => p.status === "active").length,
-        inactive: rows.filter((p: any) => p.status !== "active").length,
-        monthlyCost: rows.reduce((a: number, p: any) => a + (p.monthlyCost ?? 0), 0),
+        active: rows.filter((p) => p.status === "active").length,
+        inactive: rows.filter((p) => p.status !== "active").length,
+        monthlyCost: rows.reduce((a, p) => a + (p.monthlyCost ?? 0), 0),
       },
     };
   });
@@ -507,7 +575,7 @@ export const listServices = createServerFn({ method: "GET" })
       .eq("organization_id", orgId)
       .order("name");
     if (error) throw new Error(error.message);
-    return data ?? [];
+    return (data ?? []) as ServiceRow[];
   });
 
 export const upsertService = createServerFn({ method: "POST" })
@@ -547,7 +615,7 @@ export const listCostCenters = createServerFn({ method: "GET" })
       .eq("organization_id", orgId)
       .order("name");
     if (error) throw new Error(error.message);
-    return data ?? [];
+    return (data ?? []) as CostCenterRow[];
   });
 
 export const upsertCostCenter = createServerFn({ method: "POST" })
@@ -590,9 +658,9 @@ export const listContracts = createServerFn({ method: "GET" })
         ...c,
         clientName: clientName.get(c.client_id) ?? "—",
         serviceName: c.service_id ? (serviceName.get(c.service_id) ?? "—") : "—",
-      })),
-      clients: clients ?? [],
-      services: services ?? [],
+      })) as ContractRow[],
+      clients: (clients ?? []) as { id: string; name: string }[],
+      services: (services ?? []) as { id: string; name: string }[],
     };
   });
 
@@ -647,5 +715,5 @@ export const listAuditEvents = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false })
       .limit(data.limit);
     if (error) throw new Error(error.message);
-    return events ?? [];
+    return (events ?? []) as AuditEvent[];
   });

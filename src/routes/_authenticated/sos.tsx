@@ -84,7 +84,7 @@ function SosPage() {
       ) : (
         <ul className="space-y-3">
           {open.map((a) => {
-            const meta = SEVERITY[a.severity] ?? SEVERITY.low!;
+            const meta = SEVERITY[a.severity] ?? SEVERITY['low']!;
             return (
               <li key={a.id} className="card-soft flex flex-wrap items-start gap-4 p-5">
                 <span className={cn("flex h-9 w-9 items-center justify-center rounded-lg", meta.className)}>
