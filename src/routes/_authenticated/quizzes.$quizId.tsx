@@ -114,6 +114,7 @@ function QuizEditor() {
     setSlug(data.quiz.slug);
     const settings = (data.quiz.settings ?? {}) as Record<string, any>;
     setThankYou(settings["thankYou"] ?? "Obrigado! Em breve entraremos em contato.");
+    setTheme(readQuizTheme(settings));
     const sch = settings["scheduling"] ?? {};
     setScheduling({
       enabled: Boolean(sch.enabled),
@@ -164,6 +165,7 @@ function QuizEditor() {
           slug,
           settings: {
             thankYou,
+            appearance: theme,
             scheduling: {
               enabled: scheduling.enabled && Boolean(scheduling.calendarId),
               calendarId: scheduling.calendarId || null,
@@ -231,7 +233,7 @@ function QuizEditor() {
       </Link>
 
       <div className="mb-5 flex gap-1 border-b border-border">
-        {([["editor", "Editor"], ["analytics", "Analytics"], ["leads", "Leads"]] as const).map(([key, label]) => (
+        {([["editor", "Editor"], ["aparencia", "Aparência"], ["analytics", "Analytics"], ["leads", "Leads"]] as const).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
@@ -247,6 +249,14 @@ function QuizEditor() {
 
       {tab === "analytics" && <FormAnalyticsPanel formId={quizId} />}
       {tab === "leads" && <FormLeadsPanel formId={quizId} />}
+      {tab === "aparencia" && (
+        <QuizAppearancePanel
+          theme={theme}
+          onChange={(patch) => setTheme((prev) => ({ ...prev, ...patch }))}
+          sampleQuestion={htmlToText((questions[0]?.config?.["labelHtml"] as string) ?? "") || questions[0]?.label}
+          sampleTotal={Math.max(1, questions.length)}
+        />
+      )}
 
       <div className={cn("grid gap-6 lg:grid-cols-3", tab !== "editor" && "hidden")}>
         <div className="space-y-4 lg:col-span-2">
