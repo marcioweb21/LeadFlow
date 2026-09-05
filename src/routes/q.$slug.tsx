@@ -315,7 +315,7 @@ function PublicQuizPage() {
             </div>
             <h1 className="text-3xl font-semibold leading-[1.15] tracking-tight sm:text-5xl">
               <RichTextView as="span" html={current.config?.["labelHtml"] as string} legacy={current.label} />
-              {current.required && current.type !== "content" && <span style={{ color: theme.accent }}> *</span>}
+              {current.required && current.type !== "content" && <QuizRequiredMark theme={theme} />}
             </h1>
           </div>
 
