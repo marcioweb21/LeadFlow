@@ -23,6 +23,10 @@ export type QuizTheme = {
   fieldStyle: "minimal" | "line" | "underline";
   /** Arredondamento de botões e elementos. */
   radius: "sm" | "md" | "lg";
+  /** Iluminação difusa no fundo (independente da cor principal). */
+  glow: boolean;
+  /** Cor base do efeito de iluminação (HEX). */
+  glowColor: string;
 };
 
 export const DEFAULT_QUIZ_THEME: QuizTheme = {
