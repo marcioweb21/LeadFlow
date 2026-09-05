@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireModule } from "@/lib/access-control";
 
 /**
  * ETAPA 2 — Financeiro operacional.
@@ -99,7 +99,7 @@ async function refreshOverdue(supabase: Supa, orgId: string) {
 // ---------------------------------------------------------------- Overview
 
 export const getFinanceOverview = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => filtersSchema.partial().parse(input ?? {}))
   .handler(async ({ data, context }) => {
     const { supabase, orgId } = await ctx(context);
@@ -235,7 +235,7 @@ export const getFinanceOverview = createServerFn({ method: "GET" })
 // ---------------------------------------------------------------- Lançamentos
 
 export const listEntries = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => filtersSchema.parse(input ?? {}))
   .handler(async ({ data, context }) => {
     const { supabase, orgId } = await ctx(context);
@@ -330,7 +330,7 @@ const entryInput = z.object({
 });
 
 export const upsertEntry = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => entryInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId, orgId } = await ctx(context);
@@ -361,7 +361,7 @@ export const upsertEntry = createServerFn({ method: "POST" })
   });
 
 export const duplicateEntry = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId, orgId } = await ctx(context);
@@ -391,7 +391,7 @@ export const duplicateEntry = createServerFn({ method: "POST" })
   });
 
 export const setEntryStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) =>
     z
       .object({
@@ -414,7 +414,7 @@ export const setEntryStatus = createServerFn({ method: "POST" })
   });
 
 export const deleteEntry = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, orgId } = await ctx(context);
@@ -425,7 +425,7 @@ export const deleteEntry = createServerFn({ method: "POST" })
 
 /** Registra um pagamento sem alterar silenciosamente o valor original da cobrança. */
 export const registerPayment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) =>
     z
       .object({
@@ -461,7 +461,7 @@ export const registerPayment = createServerFn({ method: "POST" })
   });
 
 export const listEntryPayments = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => z.object({ entryId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, orgId } = await ctx(context);
@@ -487,7 +487,7 @@ export const listEntryPayments = createServerFn({ method: "GET" })
 // ---------------------------------------------------------------- A receber
 
 export const listReceivables = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => filtersSchema.partial().parse(input ?? {}))
   .handler(async ({ data, context }) => {
     const { supabase, orgId } = await ctx(context);
@@ -547,7 +547,7 @@ export const listReceivables = createServerFn({ method: "GET" })
 // ---------------------------------------------------------------- Inadimplência
 
 export const listDelinquency = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .handler(async ({ context }) => {
     const { supabase, orgId } = await ctx(context);
     await refreshOverdue(supabase, orgId);
@@ -605,7 +605,7 @@ export const listDelinquency = createServerFn({ method: "GET" })
 // ---------------------------------------------------------------- Fluxo de caixa
 
 export const getCashFlow = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) =>
     z.object({ granularity: z.enum(["day", "week", "month"]).default("month"), months: z.number().default(6) }).parse(input ?? {}),
   )
@@ -690,7 +690,7 @@ export const getCashFlow = createServerFn({ method: "GET" })
 // ---------------------------------------------------------------- Clientes (visão financeira)
 
 export const listClientFinance = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .handler(async ({ context }) => {
     const { supabase, orgId } = await ctx(context);
     await refreshOverdue(supabase, orgId);
@@ -734,7 +734,7 @@ export const listClientFinance = createServerFn({ method: "GET" })
   });
 
 export const getClientFinance = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => z.object({ clientId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, orgId } = await ctx(context);
@@ -814,7 +814,7 @@ export const getClientFinance = createServerFn({ method: "GET" })
 // ---------------------------------------------------------------- Contratos → cobranças
 
 export const generateContractCharges = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) =>
     z.object({ contractId: z.string().uuid().optional(), months: z.number().min(1).max(12).default(3) }).parse(input ?? {}),
   )
@@ -877,7 +877,7 @@ export const generateContractCharges = createServerFn({ method: "POST" })
 // ---------------------------------------------------------------- Config: contas, métodos, categorias
 
 export const listFinanceConfig = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .handler(async ({ context }) => {
     const { supabase, orgId } = await ctx(context);
     const [{ data: accounts }, { data: methods }, { data: categories }] = await Promise.all([
@@ -894,7 +894,7 @@ export const listFinanceConfig = createServerFn({ method: "GET" })
   });
 
 export const upsertAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) =>
     z
       .object({
@@ -917,7 +917,7 @@ export const upsertAccount = createServerFn({ method: "POST" })
   });
 
 export const upsertPaymentMethod = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => z.object({ name: z.string().min(2) }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, orgId } = await ctx(context);
@@ -929,7 +929,7 @@ export const upsertPaymentMethod = createServerFn({ method: "POST" })
   });
 
 export const upsertFinanceCategory = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) =>
     z.object({ name: z.string().min(2), kind: z.enum(["income", "expense"]).default("expense") }).parse(input),
   )
@@ -943,7 +943,7 @@ export const upsertFinanceCategory = createServerFn({ method: "POST" })
 // ---------------------------------------------------------------- Aprovações e timeline
 
 export const listApprovals = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .handler(async ({ context }) => {
     const { supabase, orgId } = await ctx(context);
     const refs = await loadRefs(supabase, orgId);
@@ -972,7 +972,7 @@ export const listApprovals = createServerFn({ method: "GET" })
   });
 
 export const listFinanceTimeline = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => z.object({ limit: z.number().default(80) }).parse(input ?? {}))
   .handler(async ({ data, context }) => {
     const { supabase, orgId } = await ctx(context);
@@ -999,7 +999,7 @@ export const financeQuickRanges = { monthRange, addDays };
 // ---------------------------------------------------------------- Churn financeiro
 
 export const getChurnOverview = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .handler(async ({ context }) => {
     const { supabase, orgId } = await ctx(context);
     const [{ data: clients }, { data: contracts }, { data: entries }] = await Promise.all([

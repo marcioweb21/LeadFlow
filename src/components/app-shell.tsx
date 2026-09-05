@@ -58,6 +58,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { WorkspaceSwitcher } from "@/components/workspace-switcher";
+import { AccessGuard, myAccessQuery } from "@/components/access-guard";
+import type { ModuleKey } from "@/lib/access-control";
 import { cn } from "@/lib/utils";
 
 export const workspaceQuery = {
@@ -66,12 +68,32 @@ export const workspaceQuery = {
 };
 
 type Role = "admin" | "manager" | "sdr" | "viewer";
-type NavItem = { to: string; label: string; icon: typeof Home; roles?: Role[] };
+type NavItem = { to: string; label: string; icon: typeof Home; roles?: Role[]; module?: ModuleKey };
 type NavGroup = { id: string; label: string; items: NavItem[]; collapsible: boolean };
 
 const ALL: Role[] = ["admin", "manager", "sdr", "viewer"];
 const LEADERSHIP: Role[] = ["admin", "manager"];
 const COMMERCIAL: Role[] = ["admin", "manager", "sdr", "viewer"];
+
+/** Módulo exigido por prefixo de rota — usado no menu e no guard de conteúdo. */
+const MODULE_BY_PATH: { prefix: string; module: ModuleKey }[] = [
+  { prefix: "/financeiro", module: "finance" },
+  { prefix: "/gestao-pessoas", module: "people" },
+  { prefix: "/gestao", module: "management" },
+  { prefix: "/sos", module: "management" },
+  { prefix: "/receita-em-risco", module: "management" },
+  { prefix: "/contratos", module: "management" },
+  { prefix: "/analytics", module: "management" },
+  { prefix: "/clientes", module: "clients" },
+  { prefix: "/automacoes", module: "automations" },
+  { prefix: "/integracoes", module: "automations" },
+  { prefix: "/configuracoes", module: "settings" },
+];
+
+function moduleForPath(pathname: string): ModuleKey | null {
+  return MODULE_BY_PATH.find((m) => pathname === m.prefix || pathname.startsWith(m.prefix + "/"))?.module ?? null;
+}
+
 
 const GROUPS: NavGroup[] = [
   {
@@ -195,6 +217,7 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { data, isLoading, refetch } = useQuery(workspaceQuery);
+  const { data: access } = useQuery(myAccessQuery);
 
   if (isLoading) {
     return (
@@ -208,6 +231,8 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
 
   const role = (data.role ?? "viewer") as Role;
   const isActive = (to: string) => pathname === to || pathname.startsWith(to + "/");
+  const canAccess = (module: ModuleKey | null) =>
+    !module || !access ? true : Boolean(access.full || access.modules.includes(module));
 
   const signOut = async () => {
     await queryClient.cancelQueries();
@@ -218,8 +243,13 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
 
   const visibleGroups = GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((i) => !i.roles || i.roles.includes(role)),
+    items: g.items.filter(
+      (i) => (!i.roles || i.roles.includes(role)) && canAccess(i.module ?? moduleForPath(i.to)),
+    ),
   })).filter((g) => g.items.length > 0);
+
+  const currentModule = moduleForPath(pathname);
+
 
   const renderItem = (item: NavItem) => {
     const active = isActive(item.to);
@@ -389,7 +419,10 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
           </div>
           <div className="ml-auto flex items-center gap-2">{actions}</div>
         </header>
-        <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">{children}</main>
+        <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">
+          {currentModule ? <AccessGuard module={currentModule}>{children}</AccessGuard> : children}
+        </main>
+
       </div>
     </div>
   );

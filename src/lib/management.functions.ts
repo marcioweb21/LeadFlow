@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireModule } from "@/lib/access-control";
 
 /**
  * Módulo de GESTÃO (fundação ERP).
@@ -96,7 +96,7 @@ const monthKey = (iso: string) => iso.slice(0, 7);
 
 /** Permissões efetivas do usuário no workspace ativo. */
 export const getMyPermissions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -125,7 +125,7 @@ export const getMyPermissions = createServerFn({ method: "GET" })
 
 /** Dashboard executivo: todos os números vêm de dados reais do workspace. */
 export const getBusinessOverview = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .inputValidator((input) => periodInput.parse(input ?? {}))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
@@ -280,7 +280,7 @@ export const getBusinessOverview = createServerFn({ method: "GET" })
 
 /** Receita em risco consolidada (vencidos, inadimplentes e renovações próximas). */
 export const listRevenueAtRisk = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -347,7 +347,7 @@ export const listRevenueAtRisk = createServerFn({ method: "GET" })
 
 /** Alertas críticos persistidos. */
 export const listSosAlerts = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -363,7 +363,7 @@ export const listSosAlerts = createServerFn({ method: "GET" })
 
 /** Recalcula alertas a partir de dados reais (inadimplência e renovações). */
 export const refreshSosAlerts = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -423,7 +423,7 @@ export const refreshSosAlerts = createServerFn({ method: "POST" })
   });
 
 export const updateSosAlert = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .inputValidator((input) =>
     z
       .object({
@@ -449,7 +449,7 @@ export const updateSosAlert = createServerFn({ method: "POST" })
 
 /** Pessoas: listagem + custo agregado (salários só chegam a quem tem permissão). */
 export const listPeople = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -516,7 +516,7 @@ const personInput = z.object({
 });
 
 export const upsertPerson = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .inputValidator((input) => personInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
@@ -553,7 +553,7 @@ export const upsertPerson = createServerFn({ method: "POST" })
   });
 
 export const deletePerson = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
@@ -565,7 +565,7 @@ export const deletePerson = createServerFn({ method: "POST" })
 
 /** Catálogo de serviços e contratos — base para o financeiro da etapa 2. */
 export const listServices = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -579,7 +579,7 @@ export const listServices = createServerFn({ method: "GET" })
   });
 
 export const upsertService = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .inputValidator((input) =>
     z
       .object({
@@ -605,7 +605,7 @@ export const upsertService = createServerFn({ method: "POST" })
   });
 
 export const listCostCenters = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -619,7 +619,7 @@ export const listCostCenters = createServerFn({ method: "GET" })
   });
 
 export const upsertCostCenter = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .inputValidator((input) =>
     z.object({ id: z.string().uuid().optional(), name: z.string().min(2), description: z.string().optional() }).parse(input),
   )
@@ -635,7 +635,7 @@ export const upsertCostCenter = createServerFn({ method: "POST" })
   });
 
 export const listContracts = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -665,7 +665,7 @@ export const listContracts = createServerFn({ method: "GET" })
   });
 
 export const upsertContract = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .inputValidator((input) =>
     z
       .object({
@@ -703,7 +703,7 @@ export const upsertContract = createServerFn({ method: "POST" })
 
 /** Linha do tempo de auditoria do workspace. */
 export const listAuditEvents = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("management")])
   .inputValidator((input) => z.object({ limit: z.number().default(50) }).parse(input ?? {}))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
