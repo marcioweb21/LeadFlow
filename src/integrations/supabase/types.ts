@@ -1771,9 +1771,12 @@ export type Database = {
       }
       finance_entries: {
         Row: {
+          account_id: string | null
           amount: number
           approved_at: string | null
           approved_by: string | null
+          attachment_url: string | null
+          cancelled_at: string | null
           category_id: string | null
           client_id: string | null
           competence_date: string
@@ -1782,25 +1785,35 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string
+          discount: number
           due_date: string | null
+          fine: number
           id: string
+          interest: number
           is_recurring: boolean
           notes: string | null
           organization_id: string
           owner_id: string | null
+          paid_amount: number | null
           paid_at: string | null
+          payment_method: string | null
           project_id: string | null
           recurrence: string | null
           recurrence_ended_at: string | null
+          recurrence_group_id: string | null
           service_id: string | null
           status: string
+          supplier: string | null
           type: string
           updated_at: string
         }
         Insert: {
+          account_id?: string | null
           amount?: number
           approved_at?: string | null
           approved_by?: string | null
+          attachment_url?: string | null
+          cancelled_at?: string | null
           category_id?: string | null
           client_id?: string | null
           competence_date?: string
@@ -1809,25 +1822,35 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description: string
+          discount?: number
           due_date?: string | null
+          fine?: number
           id?: string
+          interest?: number
           is_recurring?: boolean
           notes?: string | null
           organization_id: string
           owner_id?: string | null
+          paid_amount?: number | null
           paid_at?: string | null
+          payment_method?: string | null
           project_id?: string | null
           recurrence?: string | null
           recurrence_ended_at?: string | null
+          recurrence_group_id?: string | null
           service_id?: string | null
           status?: string
+          supplier?: string | null
           type?: string
           updated_at?: string
         }
         Update: {
+          account_id?: string | null
           amount?: number
           approved_at?: string | null
           approved_by?: string | null
+          attachment_url?: string | null
+          cancelled_at?: string | null
           category_id?: string | null
           client_id?: string | null
           competence_date?: string
@@ -1836,22 +1859,36 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string
+          discount?: number
           due_date?: string | null
+          fine?: number
           id?: string
+          interest?: number
           is_recurring?: boolean
           notes?: string | null
           organization_id?: string
           owner_id?: string | null
+          paid_amount?: number | null
           paid_at?: string | null
+          payment_method?: string | null
           project_id?: string | null
           recurrence?: string | null
           recurrence_ended_at?: string | null
+          recurrence_group_id?: string | null
           service_id?: string | null
           status?: string
+          supplier?: string | null
           type?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "finance_entries_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "finance_entries_category_id_fkey"
             columns: ["category_id"]
@@ -1937,6 +1974,130 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "finance_goals_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_payments: {
+        Row: {
+          account_id: string | null
+          amount: number
+          attachment_url: string | null
+          created_at: string
+          created_by: string | null
+          discount: number
+          entry_id: string
+          fine: number
+          id: string
+          interest: number
+          method: string | null
+          notes: string | null
+          organization_id: string
+          paid_at: string
+        }
+        Insert: {
+          account_id?: string | null
+          amount: number
+          attachment_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          discount?: number
+          entry_id: string
+          fine?: number
+          id?: string
+          interest?: number
+          method?: string | null
+          notes?: string | null
+          organization_id: string
+          paid_at?: string
+        }
+        Update: {
+          account_id?: string | null
+          amount?: number
+          attachment_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          discount?: number
+          entry_id?: string
+          fine?: number
+          id?: string
+          interest?: number
+          method?: string | null
+          notes?: string | null
+          organization_id?: string
+          paid_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_payments_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_payments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_payments_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "finance_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_payments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_accounts: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          initial_balance: number
+          institution: string | null
+          name: string
+          organization_id: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          initial_balance?: number
+          institution?: string | null
+          name: string
+          organization_id: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          initial_balance?: number
+          institution?: string | null
+          name?: string
+          organization_id?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_accounts_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -2744,6 +2905,41 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      payment_methods: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_methods_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       people: {
         Row: {
@@ -4482,6 +4678,7 @@ export type Database = {
         Returns: boolean
       }
       is_workspace_member: { Args: { _org_id: string }; Returns: boolean }
+      mark_overdue_entries: { Args: { _org_id: string }; Returns: number }
       workspace_role: { Args: { _org_id: string }; Returns: string }
     }
     Enums: {
