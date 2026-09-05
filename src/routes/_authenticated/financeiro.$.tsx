@@ -10,6 +10,10 @@ import { FinanceClients } from "@/components/finance/finance-clients";
 import { FinanceApprovals } from "@/components/finance/finance-approvals";
 import { FinanceChurn } from "@/components/finance/finance-churn";
 import { FinanceTimeline } from "@/components/finance/finance-timeline";
+import { FinanceProfitability } from "@/components/finance/finance-profitability";
+import { FinanceForecast } from "@/components/finance/finance-forecast";
+import { FinanceGoals } from "@/components/finance/finance-goals";
+import { FinanceIntelligence } from "@/components/finance/finance-intelligence";
 
 const SECTIONS: Record<string, { title: string; subtitle: string; render: () => ReactElement }> = {
   overview: {
@@ -56,6 +60,26 @@ const SECTIONS: Record<string, { title: string; subtitle: string; render: () => 
     title: "Churn",
     subtitle: "Perda de clientes, MRR perdido e motivos de saída.",
     render: () => <FinanceChurn />,
+  },
+  rentabilidade: {
+    title: "Rentabilidade",
+    subtitle: "Margem por cliente e por serviço com base em receitas e custos reais.",
+    render: () => <FinanceProfitability />,
+  },
+  previsao: {
+    title: "Previsão",
+    subtitle: "Projeção estimada de receita e de caixa para os próximos meses.",
+    render: () => <FinanceForecast />,
+  },
+  metas: {
+    title: "Metas",
+    subtitle: "Metas de receita, MRR, lucro, margem e novos clientes por mês.",
+    render: () => <FinanceGoals />,
+  },
+  inteligencia: {
+    title: "Inteligência",
+    subtitle: "Limites, categorias do CAC, custos diretos e regras de alerta.",
+    render: () => <FinanceIntelligence />,
   },
   timeline: {
     title: "Timeline",
