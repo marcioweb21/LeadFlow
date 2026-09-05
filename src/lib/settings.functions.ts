@@ -151,7 +151,7 @@ export const listTeam = createServerFn({ method: "GET" })
             role: roles?.find((r: any) => r.user_id === m.user_id)?.role ?? null,
           };
         })
-        .filter(Boolean),
+        .filter((m): m is NonNullable<typeof m> => m !== null),
     };
 
   });
