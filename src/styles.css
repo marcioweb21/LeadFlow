@@ -208,3 +208,23 @@ lovable-badge {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Iluminação orgânica dos formulários públicos (efeito de background) */
+@keyframes quiz-glow-drift-a {
+  0%, 100% { transform: translate3d(-4%, -3%, 0) scale(1); }
+  50% { transform: translate3d(6%, 5%, 0) scale(1.15); }
+}
+@keyframes quiz-glow-drift-b {
+  0%, 100% { transform: translate3d(5%, 4%, 0) scale(1.08); }
+  50% { transform: translate3d(-6%, -5%, 0) scale(0.95); }
+}
+@keyframes quiz-glow-drift-c {
+  0%, 100% { transform: translate3d(0, 4%, 0) scale(1); }
+  50% { transform: translate3d(-4%, -6%, 0) scale(1.2); }
+}
+.quiz-glow-a { animation: quiz-glow-drift-a 34s ease-in-out infinite; }
+.quiz-glow-b { animation: quiz-glow-drift-b 46s ease-in-out infinite; }
+.quiz-glow-c { animation: quiz-glow-drift-c 28s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .quiz-glow-a, .quiz-glow-b, .quiz-glow-c { animation: none !important; }
+}
