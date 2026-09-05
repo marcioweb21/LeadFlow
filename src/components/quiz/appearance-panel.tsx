@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { ACCENT_PRESETS, GLOW_PRESETS, quizTokens, type QuizTheme } from "@/lib/quiz-theme";
-import { QuizCanvas, QuizStepBadge, QuizSubmitRow } from "@/components/quiz/quiz-canvas";
+import { QuizCanvas, QuizRequiredMark, QuizStepBadge, QuizSubmitRow } from "@/components/quiz/quiz-canvas";
 
 /** Reduz a imagem no navegador e devolve um data URL leve para salvar no formulário. */
 async function shrinkImage(file: File, maxWidth: number): Promise<string> {
@@ -313,7 +313,7 @@ export function QuizAppearancePanel({ theme, onChange, sampleQuestion, sampleTot
               </div>
               <h3 className="text-xl font-semibold leading-tight sm:text-2xl">
                 {question}
-                <span style={{ color: theme.accent }}> *</span>
+                <QuizRequiredMark theme={theme} />
               </h3>
             </div>
             <div
