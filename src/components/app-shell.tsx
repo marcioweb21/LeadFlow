@@ -215,6 +215,7 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { data, isLoading, refetch } = useQuery(workspaceQuery);
+  const { data: access } = useQuery(myAccessQuery);
 
   if (isLoading) {
     return (
@@ -228,6 +229,8 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
 
   const role = (data.role ?? "viewer") as Role;
   const isActive = (to: string) => pathname === to || pathname.startsWith(to + "/");
+  const canAccess = (module: ModuleKey | null) =>
+    !module || !access ? true : Boolean(access.full || access.modules.includes(module));
 
   const signOut = async () => {
     await queryClient.cancelQueries();
@@ -238,8 +241,13 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
 
   const visibleGroups = GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((i) => !i.roles || i.roles.includes(role)),
+    items: g.items.filter(
+      (i) => (!i.roles || i.roles.includes(role)) && canAccess(i.module ?? moduleForPath(i.to)),
+    ),
   })).filter((g) => g.items.length > 0);
+
+  const currentModule = moduleForPath(pathname);
+
 
   const renderItem = (item: NavItem) => {
     const active = isActive(item.to);
