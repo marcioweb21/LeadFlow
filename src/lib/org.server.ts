@@ -5,20 +5,47 @@ function minutesFromNow(min: number) {
   return new Date(Date.now() + min * 60 * 1000).toISOString();
 }
 
-export async function createOrganizationForUser(userId: string, orgName: string, fullName?: string) {
+function slugify(name: string, id: string) {
+  const base = name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `${base || "workspace"}-${id.replace(/-/g, "").slice(0, 6)}`;
+}
+
+export async function createOrganizationForUser(
+  userId: string,
+  orgName: string,
+  fullName?: string,
+  options: { setActive?: boolean } = { setActive: true },
+) {
   const { data: org, error: orgError } = await supabaseAdmin
     .from("organizations")
-    .insert({ name: orgName })
+    .insert({ name: orgName, created_by: userId, slug: `tmp-${crypto.randomUUID().slice(0, 12)}` })
     .select("id, name")
     .single();
   if (orgError || !org) throw new Error(orgError?.message ?? "Falha ao criar organização");
 
+  await supabaseAdmin.from("organizations").update({ slug: slugify(orgName, org.id) }).eq("id", org.id);
+
+  // Membership é a fonte de verdade do acesso; o perfil apenas aponta o workspace ativo.
+  await supabaseAdmin
+    .from("workspace_members")
+    .upsert({ organization_id: org.id, user_id: userId, role: "owner", status: "active" }, { onConflict: "organization_id,user_id" });
+
   await supabaseAdmin
     .from("profiles")
-    .upsert({ id: userId, organization_id: org.id, full_name: fullName ?? null })
+    .upsert({ id: userId, full_name: fullName ?? null })
     .eq("id", userId);
-  await supabaseAdmin.from("profiles").update({ organization_id: org.id }).eq("id", userId);
-  await supabaseAdmin.from("user_roles").insert({ user_id: userId, organization_id: org.id, role: "admin" });
+  if (options.setActive !== false) {
+    await supabaseAdmin.from("profiles").update({ organization_id: org.id }).eq("id", userId);
+  }
+  await supabaseAdmin
+    .from("user_roles")
+    .upsert({ user_id: userId, organization_id: org.id, role: "admin" }, { onConflict: "user_id,organization_id,role" });
+
 
   const { data: pipeline } = await supabaseAdmin
     .from("pipelines")
