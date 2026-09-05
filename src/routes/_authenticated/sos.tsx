@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -5,7 +6,9 @@ import { toast } from "sonner";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { EmptyState, formatDateTime } from "@/components/ui-bits";
-import { listSosAlerts, refreshSosAlerts, updateSosAlert } from "@/lib/management.functions";
+import { listSosAlerts, updateSosAlert } from "@/lib/management.functions";
+import { runIntelligenceScan } from "@/lib/intelligence.functions";
+import { formatCurrency } from "@/components/ui-bits";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -36,8 +39,9 @@ const SEVERITY: Record<string, { label: string; className: string }> = {
 
 function SosPage() {
   const queryClient = useQueryClient();
+  const [category, setCategory] = useState("todas");
   const list = useServerFn(listSosAlerts);
-  const refresh = useServerFn(refreshSosAlerts);
+  const refresh = useServerFn(runIntelligenceScan);
   const update = useServerFn(updateSosAlert);
   const { data, isLoading } = useQuery({ queryKey: ["sos-alerts"], queryFn: () => list() });
 
@@ -47,7 +51,13 @@ function SosPage() {
   const scan = useMutation({
     mutationFn: () => refresh(),
     onSuccess: (r) => {
-      toast.success(r.created > 0 ? "Alertas atualizados" : "Nenhum risco novo encontrado");
+      toast.success(
+        r.created > 0
+          ? `${r.created} alerta(s) criado(s)`
+          : r.autoResolved > 0
+            ? `${r.autoResolved} alerta(s) resolvido(s) automaticamente`
+            : "Nenhum risco novo encontrado",
+      );
       invalidate();
     },
     onError,
@@ -62,7 +72,9 @@ function SosPage() {
     onError,
   });
 
-  const open = (data ?? []).filter((a) => a.status !== "resolved" && a.status !== "ignored");
+  const all = (data ?? []).filter((a) => a.status !== "resolved" && a.status !== "ignored");
+  const categories = Array.from(new Set(all.map((a) => (a as any).category ?? "gestao")));
+  const open = category === "todas" ? all : all.filter((a) => ((a as any).category ?? "gestao") === category);
 
   return (
     <AppShell
@@ -82,6 +94,14 @@ function SosPage() {
           description="Use Recalcular para varrer cobranças vencidas e contratos próximos do vencimento."
         />
       ) : (
+        <>
+        <div className="mb-4 flex flex-wrap gap-2">
+          {["todas", ...categories].map((c) => (
+            <Button key={c} size="sm" variant={category === c ? "default" : "outline"} onClick={() => setCategory(c)}>
+              {c}
+            </Button>
+          ))}
+        </div>
         <ul className="space-y-3">
           {open.map((a) => {
             const meta = SEVERITY[a.severity] ?? SEVERITY['low']!;
@@ -101,7 +121,14 @@ function SosPage() {
                   {a.recommended_action && (
                     <p className="mt-1 text-xs text-muted-foreground">Ação sugerida: {a.recommended_action}</p>
                   )}
-                  <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(a.created_at)}</p>
+                  {(a as any).reason && (
+                    <p className="mt-1 text-xs text-muted-foreground">Motivo: {(a as any).reason}</p>
+                  )}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {(a as any).category ?? "gestao"}
+                    {(a as any).impact_value != null && ` · impacto ${formatCurrency(Number((a as any).impact_value))}`}
+                    {` · ${formatDateTime(a.created_at)}`}
+                  </p>
                 </div>
                 <Button size="sm" variant="outline" disabled={resolve.isPending} onClick={() => resolve.mutate(a.id)}>
                   Resolver
@@ -110,6 +137,7 @@ function SosPage() {
             );
           })}
         </ul>
+        </>
       )}
     </AppShell>
   );

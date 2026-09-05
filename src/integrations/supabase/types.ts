@@ -1944,30 +1944,36 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          margin_goal: number | null
           month: string
           mrr_goal: number | null
           new_clients_goal: number | null
           organization_id: string
+          profit_goal: number | null
           revenue_goal: number | null
           updated_at: string
         }
         Insert: {
           created_at?: string
           id?: string
+          margin_goal?: number | null
           month: string
           mrr_goal?: number | null
           new_clients_goal?: number | null
           organization_id: string
+          profit_goal?: number | null
           revenue_goal?: number | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
+          margin_goal?: number | null
           month?: string
           mrr_goal?: number | null
           new_clients_goal?: number | null
           organization_id?: string
+          profit_goal?: number | null
           revenue_goal?: number | null
           updated_at?: string
         }
@@ -2235,6 +2241,77 @@ export type Database = {
             foreignKeyName: "integrations_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      intelligence_settings: {
+        Row: {
+          alert_rules: Json
+          cac_category_ids: string[]
+          contract_warning_days: number
+          cost_category_ids: string[]
+          created_at: string
+          critical_churn_pct: number
+          critical_delinquency_amount: number
+          expense_growth_alert_pct: number
+          high_margin_pct: number
+          low_margin_pct: number
+          ltv_cac_excellent: number
+          ltv_cac_healthy: number
+          ltv_cac_warning: number
+          max_concentration_pct: number
+          min_margin_pct: number
+          mrr_drop_alert_pct: number
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          alert_rules?: Json
+          cac_category_ids?: string[]
+          contract_warning_days?: number
+          cost_category_ids?: string[]
+          created_at?: string
+          critical_churn_pct?: number
+          critical_delinquency_amount?: number
+          expense_growth_alert_pct?: number
+          high_margin_pct?: number
+          low_margin_pct?: number
+          ltv_cac_excellent?: number
+          ltv_cac_healthy?: number
+          ltv_cac_warning?: number
+          max_concentration_pct?: number
+          min_margin_pct?: number
+          mrr_drop_alert_pct?: number
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          alert_rules?: Json
+          cac_category_ids?: string[]
+          contract_warning_days?: number
+          cost_category_ids?: string[]
+          created_at?: string
+          critical_churn_pct?: number
+          critical_delinquency_amount?: number
+          expense_growth_alert_pct?: number
+          high_margin_pct?: number
+          low_margin_pct?: number
+          ltv_cac_excellent?: number
+          ltv_cac_healthy?: number
+          ltv_cac_warning?: number
+          max_concentration_pct?: number
+          min_margin_pct?: number
+          mrr_drop_alert_pct?: number
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intelligence_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
@@ -3985,49 +4062,64 @@ export type Database = {
       }
       sos_alerts: {
         Row: {
+          category: string
           created_at: string
           dedupe_key: string | null
           description: string | null
           entity_id: string | null
           entity_type: string | null
           id: string
+          impact_value: number | null
+          metadata: Json
           organization_id: string
           owner_id: string | null
+          reason: string | null
           recommended_action: string | null
           resolved_at: string | null
           severity: string
+          source: string
           status: string
           title: string
           updated_at: string
         }
         Insert: {
+          category?: string
           created_at?: string
           dedupe_key?: string | null
           description?: string | null
           entity_id?: string | null
           entity_type?: string | null
           id?: string
+          impact_value?: number | null
+          metadata?: Json
           organization_id: string
           owner_id?: string | null
+          reason?: string | null
           recommended_action?: string | null
           resolved_at?: string | null
           severity?: string
+          source?: string
           status?: string
           title: string
           updated_at?: string
         }
         Update: {
+          category?: string
           created_at?: string
           dedupe_key?: string | null
           description?: string | null
           entity_id?: string | null
           entity_type?: string | null
           id?: string
+          impact_value?: number | null
+          metadata?: Json
           organization_id?: string
           owner_id?: string | null
+          reason?: string | null
           recommended_action?: string | null
           resolved_at?: string | null
           severity?: string
+          source?: string
           status?: string
           title?: string
           updated_at?: string
