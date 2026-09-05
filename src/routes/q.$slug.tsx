@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -14,6 +14,9 @@ import { cn } from "@/lib/utils";
 import { useMetaPixel, useOnceTracker } from "@/hooks/use-pixel";
 import { browserIds, collectTracking, newEventId, trackPixel } from "@/lib/tracking";
 import { RichTextView } from "@/components/rich-text-view";
+import { QuizCanvas, QuizStepBadge, QuizSubmitRow } from "@/components/quiz/quiz-canvas";
+import { QuizPhoneField } from "@/components/quiz/phone-field";
+import { quizTokens, readQuizTheme, rgba } from "@/lib/quiz-theme";
 
 export const Route = createFileRoute("/q/$slug")({
   loader: async ({ params }) => {
@@ -200,22 +203,31 @@ function PublicQuizPage() {
 
   const thankYou = ((data.quiz.settings ?? {}) as Record<string, any>)["thankYou"] ?? "Obrigado! Em breve entraremos em contato.";
 
+  const theme = readQuizTheme(data.quiz.settings);
+  const t = quizTokens(theme);
+
   const rule = result?.scheduleRule;
   const blocked = Boolean(schedulingCalendar) && result != null && result.scheduleEligible === false;
 
   if (sent && blocked) {
     const url = (rule?.altUrl ?? "").trim();
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-        <div className="w-full max-w-xl rounded-2xl bg-card p-10 text-center shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)]">
-          <h1 className="text-xl font-normal leading-snug">{rule?.blockedTitle}</h1>
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{rule?.blockedMessage}</p>
+      <div
+        className="flex min-h-[100dvh] items-center justify-center px-6 py-10 text-center"
+        style={{ ...t.backgroundStyle, color: t.text }}
+      >
+        <div className="w-full max-w-2xl">
+          <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">{rule?.blockedTitle}</h1>
+          <p className="mt-4 whitespace-pre-line text-base leading-relaxed" style={{ color: t.subtleText }}>
+            {rule?.blockedMessage}
+          </p>
           {rule?.altEnabled && url && (
             <a
               href={url}
               target="_blank"
               rel="noreferrer"
-              className="mt-7 inline-flex items-center justify-center rounded-full bg-quiz px-8 py-3 text-sm font-semibold text-quiz-foreground transition-opacity hover:opacity-90"
+              className="mt-8 inline-flex items-center justify-center px-8 py-3 text-sm font-bold transition-opacity hover:opacity-90"
+              style={{ backgroundColor: t.accent, color: t.accentText, borderRadius: t.radius }}
             >
               {rule.altLabel}
             </a>
@@ -239,11 +251,13 @@ function PublicQuizPage() {
 
   if (sent) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <div className="w-full max-w-xl rounded-2xl bg-card p-10 text-center shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)]">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-quiz" />
-          <h1 className="mt-4 text-2xl font-normal">Respostas enviadas</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{thankYou}</p>
+      <div className="flex min-h-[100dvh] items-center justify-center px-6 text-center" style={{ ...t.backgroundStyle, color: t.text }}>
+        <div className="w-full max-w-2xl">
+          <CheckCircle2 className="mx-auto h-12 w-12" style={{ color: t.accent }} />
+          <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Respostas enviadas</h1>
+          <p className="mt-3 text-base" style={{ color: t.subtleText }}>
+            {thankYou}
+          </p>
         </div>
       </div>
     );
@@ -254,7 +268,6 @@ function PublicQuizPage() {
     if (current.type === "content") return true;
     return !current.required || Boolean(answers[current.id]);
   };
-
 
   const advance = () => {
     if (!canAdvance()) return;
@@ -270,132 +283,151 @@ function PublicQuizPage() {
     else setStep((s) => s + 1);
   };
 
+  const okLabel = mutation.isPending
+    ? "Enviando…"
+    : isLast
+      ? "Finalizar"
+      : (current?.type === "content" && (current.config?.["ctaLabel"] as string)) || "OK";
+
+  /** Linha inferior/caixa do campo, conforme o estilo escolhido. */
+  const fieldStyle = (focused = false): CSSProperties => {
+    const color = focused ? theme.accent : t.line;
+    if (theme.fieldStyle === "minimal") return { borderBottom: `1px solid ${color}` };
+    if (theme.fieldStyle === "line") return { backgroundColor: t.surface, borderBottom: `2px solid ${color}`, borderRadius: t.radius, padding: "0 14px" };
+    return { borderBottom: `2px solid ${color}` };
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-2xl">
-        <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-          <div className="h-full bg-quiz transition-all" style={{ width: `${((step + 1) / Math.max(totalSteps, 1)) * 100}%` }} />
-        </div>
+    <QuizCanvas
+      theme={theme}
+      step={step + 1}
+      total={totalSteps}
+      canPrev={step > 0}
+      canNext={canAdvance() && !mutation.isPending}
+      onPrev={() => setStep((s) => Math.max(0, s - 1))}
+      onNext={advance}
+    >
+      {current ? (
+        <div key={current.id} className="animate-fade-in">
+          <div className="flex items-start gap-4">
+            <div className="pt-1.5">
+              <QuizStepBadge theme={theme} n={step + 1} />
+            </div>
+            <h1 className="text-3xl font-semibold leading-[1.15] tracking-tight sm:text-5xl">
+              <RichTextView as="span" html={current.config?.["labelHtml"] as string} legacy={current.label} />
+              {current.required && current.type !== "content" && <span style={{ color: theme.accent }}> *</span>}
+            </h1>
+          </div>
 
-        <div className="mt-3 rounded-2xl bg-card px-7 py-10 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_12px_40px_rgba(0,0,0,0.06)] sm:px-12 sm:py-14">
-          {current ? (
-            <>
-              <h1 className="text-2xl font-normal leading-snug tracking-tight sm:text-[26px]">
-                <RichTextView as="span" html={current.config?.["labelHtml"] as string} legacy={current.label} />
-                {current.required && current.type !== "content" && <span className="text-destructive">*</span>}
-              </h1>
-              {current.description && (
-                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                  <RichTextView as="span" html={current.config?.["descriptionHtml"] as string} legacy={current.description} />
-                </p>
-              )}
-
-              {current.type === "content" && (
-                <>
-                  {Array.isArray(current.config?.["bullets"]) && current.config!["bullets"].length > 0 && (
-                    <ul className="mt-6 space-y-2.5">
-                      {(current.config!["bullets"] as { icon?: string; text?: string }[]).map((b, i) => (
-                        <li key={i} className="flex items-start gap-2.5 text-[15px] text-foreground/85">
-                          <span className="mt-0.5 shrink-0">{b.icon || "•"}</span>
-                          <span>
-                            <RichText text={b.text ?? ""} />
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {current.config?.["footnote"] && (
-                    <p className="mt-6 whitespace-pre-line border-t border-border pt-4 text-sm italic text-muted-foreground">
-                      <RichTextView as="span" html={current.config["footnoteHtml"] as string} legacy={current.config["footnote"] as string} />
-                    </p>
-                  )}
-                </>
-              )}
-
-              {(current.type === "single" || current.type === "multiple") && (
-
-                <div className="mt-7 space-y-2.5">
-                  {current.options.map((o, i) => {
-                    const selected = answers[current.id]?.value === o.label;
-                    return (
-                      <button
-                        key={o.id}
-                        onClick={() => setAnswer(current, o.label)}
-                        className={cn(
-                          "flex w-full items-center gap-3 rounded-lg border px-3.5 py-3 text-left text-sm transition-all",
-                          selected
-                            ? "border-quiz bg-quiz-soft/40 text-foreground"
-                            : "border-border hover:border-quiz/50 hover:bg-quiz-soft/20",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "flex h-6 w-6 shrink-0 items-center justify-center rounded border text-[11px] font-semibold",
-                            selected ? "border-quiz bg-quiz text-quiz-foreground" : "border-border text-muted-foreground",
-                          )}
-                        >
-                          {LETTERS[i] ?? i + 1}
-                        </span>
-                        {o.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {["text", "email", "phone", "number"].includes(current.type) && (
-                <input
-                  autoFocus
-                  className="mt-8 w-full border-0 border-b border-quiz-line bg-transparent pb-2 text-lg outline-none placeholder:text-muted-foreground/60 focus:border-quiz"
-                  type={current.type === "number" ? "number" : current.type === "email" ? "email" : "text"}
-                  placeholder={current.placeholder ?? ""}
-                  value={(answers[current.id]?.value as string) ?? ""}
-                  onChange={(e) => setAnswer(current, e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && advance()}
-                />
-              )}
-
-              {current.type === "textarea" && (
-                <Textarea
-                  rows={4}
-                  className="mt-8 rounded-lg border-quiz-line/60 text-base"
-                  placeholder={current.placeholder ?? ""}
-                  value={(answers[current.id]?.value as string) ?? ""}
-                  onChange={(e) => setAnswer(current, e.target.value)}
-                />
-              )}
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">Este quiz ainda não possui perguntas.</p>
+          {current.description && (
+            <p className="mt-5 whitespace-pre-line text-base leading-relaxed sm:text-lg" style={{ color: t.subtleText }}>
+              <RichTextView as="span" html={current.config?.["descriptionHtml"] as string} legacy={current.description} />
+            </p>
           )}
 
-          <div className="mt-9 flex items-center gap-3">
-            <button
-              disabled={!canAdvance() || mutation.isPending}
-              onClick={advance}
-              className="rounded-full bg-quiz px-8 py-3 text-sm font-semibold text-quiz-foreground shadow-[0_6px_16px_rgba(59,90,246,0.28)] transition-opacity hover:opacity-90 disabled:opacity-40"
-            >
-              {mutation.isPending
-                ? "Enviando…"
-                : isLast
-                  ? "Finalizar"
-                  : (current?.type === "content" && (current.config?.["ctaLabel"] as string)) || "Continuar"}
+          {current.type === "content" && (
+            <>
+              {Array.isArray(current.config?.["bullets"]) && current.config!["bullets"].length > 0 && (
+                <ul className="mt-7 space-y-3">
+                  {(current.config!["bullets"] as { icon?: string; text?: string }[]).map((b, i) => (
+                    <li key={i} className="flex items-start gap-3 text-base sm:text-lg">
+                      <span className="mt-0.5 shrink-0">{b.icon || "•"}</span>
+                      <span>
+                        <RichText text={b.text ?? ""} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {current.config?.["footnote"] && (
+                <p className="mt-7 whitespace-pre-line pt-4 text-sm italic" style={{ color: t.subtleText, borderTop: `1px solid ${t.line}` }}>
+                  <RichTextView as="span" html={current.config["footnoteHtml"] as string} legacy={current.config["footnote"] as string} />
+                </p>
+              )}
+            </>
+          )}
 
-            </button>
-            {step > 0 && (
-              <button onClick={() => setStep((s) => s - 1)} className="text-sm text-muted-foreground hover:text-foreground">
-                Voltar
-              </button>
-            )}
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">
-            pressione <span className="rounded border border-border px-1 py-0.5 font-mono text-[10px]">Enter ↵</span>
-          </p>
+          {(current.type === "single" || current.type === "multiple") && (
+            <div className="mt-8 space-y-3">
+              {current.options.map((o, i) => {
+                const selected = answers[current.id]?.value === o.label;
+                return (
+                  <button
+                    key={o.id}
+                    onClick={() => setAnswer(current, o.label)}
+                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-base transition-all sm:text-lg"
+                    style={{
+                      borderRadius: t.radius === "9999px" ? "16px" : t.radius,
+                      border: `1px solid ${selected ? theme.accent : t.line}`,
+                      backgroundColor: selected ? rgba(theme.accent, 0.12) : "transparent",
+                      color: t.text,
+                    }}
+                  >
+                    <span
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-xs font-bold"
+                      style={
+                        selected
+                          ? { backgroundColor: theme.accent, color: t.accentText }
+                          : { border: `1px solid ${t.line}`, color: t.subtleText }
+                      }
+                    >
+                      {LETTERS[i] ?? i + 1}
+                    </span>
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {current.type === "phone" && (
+            <div className="mt-10">
+              <QuizPhoneField
+                theme={theme}
+                autoFocus
+                value={(answers[current.id]?.value as string) ?? ""}
+                placeholder={current.placeholder ?? ""}
+                onChange={(v) => setAnswer(current, v)}
+                onEnter={advance}
+              />
+            </div>
+          )}
+
+          {["text", "email", "number"].includes(current.type) && (
+            <input
+              autoFocus
+              className="mt-10 w-full bg-transparent pb-3 text-2xl outline-none sm:text-3xl"
+              style={{ ...fieldStyle(), color: t.text }}
+              type={current.type === "number" ? "number" : current.type === "email" ? "email" : "text"}
+              placeholder={current.placeholder ?? ""}
+              value={(answers[current.id]?.value as string) ?? ""}
+              onChange={(e) => setAnswer(current, e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && advance()}
+            />
+          )}
+
+          {current.type === "textarea" && (
+            <textarea
+              rows={3}
+              className="mt-10 w-full resize-none bg-transparent pb-3 text-xl outline-none sm:text-2xl"
+              style={{ ...fieldStyle(), color: t.text }}
+              placeholder={current.placeholder ?? ""}
+              value={(answers[current.id]?.value as string) ?? ""}
+              onChange={(e) => setAnswer(current, e.target.value)}
+            />
+          )}
+
+          <QuizSubmitRow theme={theme} label={okLabel} disabled={!canAdvance() || mutation.isPending} onClick={advance} />
         </div>
-      </div>
-    </div>
+      ) : (
+        <p className="text-base" style={{ color: t.subtleText }}>
+          Este formulário ainda não possui perguntas.
+        </p>
+      )}
+    </QuizCanvas>
   );
 }
+
 
 
 /* ------------------------- Etapa de agendamento ------------------------- */
