@@ -229,7 +229,7 @@ function cacInvestment(entries: any[], settings: IntelligenceSettings) {
 /* ------------------------------ CONFIGURAÇÃO ----------------------------- */
 
 export const getIntelligenceSettings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -259,7 +259,7 @@ const settingsInput = z.object({
 });
 
 export const saveIntelligenceSettings = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => settingsInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
@@ -295,7 +295,7 @@ export const saveIntelligenceSettings = createServerFn({ method: "POST" })
 /* --------------------------- DASHBOARD EXECUTIVO -------------------------- */
 
 export const getExecutiveDashboard = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => z.object({ month: z.string().optional() }).parse(input ?? {}))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
@@ -672,7 +672,7 @@ export const getExecutiveDashboard = createServerFn({ method: "GET" })
 /* ------------------------------ RENTABILIDADE ----------------------------- */
 
 export const getProfitability = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) => z.object({ months: z.number().int().min(1).max(24).optional() }).parse(input ?? {}))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
@@ -750,7 +750,7 @@ export const getProfitability = createServerFn({ method: "GET" })
 const HORIZONS = [30, 60, 90, 180, 365];
 
 export const getForecast = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -833,7 +833,7 @@ export const getForecast = createServerFn({ method: "GET" })
 /* ------------------------- RISCO E HEALTH DO CLIENTE ---------------------- */
 
 export const getClientRisk = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -935,7 +935,7 @@ type AlertDraft = {
 };
 
 export const runIntelligenceScan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -1162,7 +1162,7 @@ export const runIntelligenceScan = createServerFn({ method: "POST" })
 /* --------------------------------- METAS --------------------------------- */
 
 export const listGoals = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -1176,7 +1176,7 @@ export const listGoals = createServerFn({ method: "GET" })
   });
 
 export const saveGoal = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireModule("finance")])
   .inputValidator((input) =>
     z
       .object({
