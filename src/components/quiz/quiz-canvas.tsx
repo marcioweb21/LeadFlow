@@ -126,8 +126,11 @@ export function QuizCanvas({
 /** Asterisco de obrigatoriedade — sempre renderizado da mesma forma no quiz e no preview. */
 export function QuizRequiredMark({ theme, className }: { theme: QuizTheme; className?: string }) {
   return (
-    <span className={cn("select-none", className)} style={{ color: theme.accent }}>
-      {" *"}
+    <span
+      className={cn("select-none whitespace-nowrap", className)}
+      style={{ color: theme.accent, marginLeft: "0.15em" }}
+    >
+      *
     </span>
   );
 }
