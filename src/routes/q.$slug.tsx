@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -14,6 +14,9 @@ import { cn } from "@/lib/utils";
 import { useMetaPixel, useOnceTracker } from "@/hooks/use-pixel";
 import { browserIds, collectTracking, newEventId, trackPixel } from "@/lib/tracking";
 import { RichTextView } from "@/components/rich-text-view";
+import { QuizCanvas, QuizStepBadge, QuizSubmitRow } from "@/components/quiz/quiz-canvas";
+import { QuizPhoneField } from "@/components/quiz/phone-field";
+import { quizTokens, readQuizTheme, rgba } from "@/lib/quiz-theme";
 
 export const Route = createFileRoute("/q/$slug")({
   loader: async ({ params }) => {
