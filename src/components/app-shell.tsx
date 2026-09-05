@@ -110,7 +110,9 @@ const GROUPS: NavGroup[] = [
     label: "Gestão",
     collapsible: true,
     items: [
-      { to: "/analytics", label: "Visão do Negócio", icon: Briefcase, roles: LEADERSHIP },
+      { to: "/gestao", label: "Visão do Negócio", icon: Briefcase, roles: LEADERSHIP },
+      { to: "/analytics", label: "Funil comercial", icon: Briefcase, roles: LEADERSHIP },
+      { to: "/contratos", label: "Contratos e Serviços", icon: FileText, roles: LEADERSHIP },
       { to: "/gestao-pessoas", label: "Gestão de Pessoas", icon: UserCog, roles: LEADERSHIP },
       { to: "/sos", label: "SOS", icon: LifeBuoy, roles: LEADERSHIP },
       { to: "/receita-em-risco", label: "Receita em Risco", icon: TrendingDown, roles: LEADERSHIP },
