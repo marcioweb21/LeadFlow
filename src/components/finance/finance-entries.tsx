@@ -14,7 +14,6 @@ import { EmptyState, formatCurrency } from "@/components/ui-bits";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge, formatDate, monthInputRange } from "@/components/finance/shared";
 import {
-  deleteEntry,
   duplicateEntry,
   listEntries,
   registerPayment,
@@ -58,7 +57,6 @@ export function FinanceEntries({ fixedType, title }: { fixedType?: EntryType; ti
   const save = useServerFn(upsertEntry);
   const pay = useServerFn(registerPayment);
   const changeStatus = useServerFn(setEntryStatus);
-  const remove = useServerFn(deleteEntry);
   const duplicate = useServerFn(duplicateEntry);
 
   const query = useQuery({
