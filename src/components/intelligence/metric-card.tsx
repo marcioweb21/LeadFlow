@@ -6,14 +6,14 @@ import { cn } from "@/lib/utils";
 
 export type MetricView = {
   value: number | null;
-  previous?: number | null;
-  changePct?: number | null;
+  previous?: number | null | undefined;
+  changePct?: number | null | undefined;
   unit: "currency" | "percent" | "number" | "ratio" | "months";
   label: string;
   help: string;
-  formula?: string;
-  inputs?: Record<string, number | string | null> | null;
-  reason?: string;
+  formula?: string | undefined;
+  inputs?: Record<string, number | string | null> | null | undefined;
+  reason?: string | undefined;
 };
 
 export function formatMetric(value: number | null, unit: MetricView["unit"]) {
@@ -42,8 +42,8 @@ export function MetricCard({
   compact = false,
 }: {
   metric: MetricView;
-  to?: string;
-  compact?: boolean;
+  to?: string | undefined;
+  compact?: boolean | undefined;
 }) {
   const insufficient = metric.value === null;
   const change = metric.changePct ?? null;

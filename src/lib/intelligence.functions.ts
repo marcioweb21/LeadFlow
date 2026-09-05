@@ -23,14 +23,14 @@ type Supa = { from: (t: string) => any; rpc: (f: string, a?: unknown) => any };
 /** Indicador com transparência de cálculo. Value null = dados insuficientes. */
 export type Metric = {
   value: number | null;
-  previous?: number | null;
-  changePct?: number | null;
+  previous?: number | null | undefined;
+  changePct?: number | null | undefined;
   unit: "currency" | "percent" | "number" | "ratio" | "months";
   label: string;
   help: string;
-  formula?: string;
-  inputs?: Record<string, number | string | null>;
-  reason?: string;
+  formula?: string | undefined;
+  inputs?: Record<string, number | string | null> | undefined;
+  reason?: string | undefined;
 };
 
 const BILLING_FACTOR: Record<string, number> = {
@@ -272,10 +272,10 @@ export const saveIntelligenceSettings = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
 
     const after = await loadSettings(supabase, orgId);
-    const changed: Record<string, { from: unknown; to: unknown }> = {};
+    const changed: Record<string, { from: string; to: string }> = {};
     for (const key of Object.keys(data) as (keyof IntelligenceSettings)[]) {
       if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) {
-        changed[key as string] = { from: before[key], to: after[key] };
+        changed[key as string] = { from: JSON.stringify(before[key]), to: JSON.stringify(after[key]) };
       }
     }
     if (Object.keys(changed).length > 0) {

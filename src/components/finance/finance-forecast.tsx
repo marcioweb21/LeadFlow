@@ -67,7 +67,7 @@ export function FinanceForecast() {
             <StatCard
               label="Menor saldo projetado"
               value={data.warnings.lowestProjected ? formatCurrency(data.warnings.lowestProjected.projected) : "—"}
-              hint={data.warnings.lowestProjected?.month}
+              hint={data.warnings.lowestProjected?.month ?? ""}
             />
           </section>
 
