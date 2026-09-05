@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 /**
  * CAMADA DE INTELIGÊNCIA (Etapa 3).
  *
- * Fonte única de verdade dos indicadores do Veazzy: MRR, ARR, churn, LTV, CAC,
+ * Fonte única de verdade dos indicadores do Lead Flow: MRR, ARR, churn, LTV, CAC,
  * LTV:CAC, payback, margem, rentabilidade, risco, previsões, break-even,
  * concentração e health scores.
  *

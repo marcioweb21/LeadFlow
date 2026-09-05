@@ -1,6 +1,6 @@
 {
-  "name": "Veazzy — Operação Comercial",
-  "short_name": "Veazzy",
+  "name": "Lead Flow — Operação Comercial",
+  "short_name": "Lead Flow",
   "description": "CRM, pipeline, agenda, automações e financeiro em um único painel.",
   "start_url": "/dashboard",
   "scope": "/",
