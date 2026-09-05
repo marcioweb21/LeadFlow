@@ -44,7 +44,7 @@ export async function createOrganizationForUser(
   }
   await supabaseAdmin
     .from("user_roles")
-    .upsert({ user_id: userId, organization_id: org.id, role: "admin" }, { onConflict: "user_id,role" });
+    .upsert({ user_id: userId, organization_id: org.id, role: "admin" }, { onConflict: "user_id,organization_id,role" });
 
 
   const { data: pipeline } = await supabaseAdmin
