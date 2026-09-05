@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { quizTokens, type QuizTheme } from "@/lib/quiz-theme";
+import { quizGlowLayers, quizTokens, type QuizTheme } from "@/lib/quiz-theme";
 
 export type QuizCanvasProps = {
   theme: QuizTheme;
