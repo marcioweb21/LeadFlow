@@ -36,6 +36,7 @@ export function QuizCanvas({
   className,
 }: QuizCanvasProps) {
   const t = quizTokens(theme);
+  const glow = quizGlowLayers(theme);
   const pct = total > 0 ? Math.min(100, Math.round((step / total) * 100)) : 0;
 
   const navBase: CSSProperties = { borderRadius: t.radius };
