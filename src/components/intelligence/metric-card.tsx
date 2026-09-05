@@ -115,7 +115,7 @@ export function MetricCard({
 
   if (!to) return body;
   return (
-    <Link to={to} className="block h-full">
+    <Link to={to as never} className="block h-full">
       {body}
     </Link>
   );
