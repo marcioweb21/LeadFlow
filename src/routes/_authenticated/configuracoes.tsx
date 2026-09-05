@@ -67,6 +67,7 @@ function SettingsPage() {
         <TabsList>
           <TabsTrigger value="org">Organização</TabsTrigger>
           <TabsTrigger value="team">Time e papéis</TabsTrigger>
+          <TabsTrigger value="perms">Permissões</TabsTrigger>
           <TabsTrigger value="funnel">Funil</TabsTrigger>
           <TabsTrigger value="loss">Motivos de perda</TabsTrigger>
           <TabsTrigger value="data">Dados</TabsTrigger>
@@ -79,6 +80,9 @@ function SettingsPage() {
         <TabsContent value="team">
           <TeamCard />
         </TabsContent>
+        <TabsContent value="perms">
+          <RolePermissionsCard />
+        </TabsContent>
         <TabsContent value="funnel">
           <StagesCard />
         </TabsContent>
@@ -89,6 +93,7 @@ function SettingsPage() {
           <DemoDataCard />
         </TabsContent>
       </Tabs>
+
     </AppShell>
   );
 }
