@@ -66,12 +66,32 @@ export const workspaceQuery = {
 };
 
 type Role = "admin" | "manager" | "sdr" | "viewer";
-type NavItem = { to: string; label: string; icon: typeof Home; roles?: Role[] };
+type NavItem = { to: string; label: string; icon: typeof Home; roles?: Role[]; module?: ModuleKey };
 type NavGroup = { id: string; label: string; items: NavItem[]; collapsible: boolean };
 
 const ALL: Role[] = ["admin", "manager", "sdr", "viewer"];
 const LEADERSHIP: Role[] = ["admin", "manager"];
 const COMMERCIAL: Role[] = ["admin", "manager", "sdr", "viewer"];
+
+/** Módulo exigido por prefixo de rota — usado no menu e no guard de conteúdo. */
+const MODULE_BY_PATH: { prefix: string; module: ModuleKey }[] = [
+  { prefix: "/financeiro", module: "finance" },
+  { prefix: "/gestao-pessoas", module: "people" },
+  { prefix: "/gestao", module: "management" },
+  { prefix: "/sos", module: "management" },
+  { prefix: "/receita-em-risco", module: "management" },
+  { prefix: "/contratos", module: "management" },
+  { prefix: "/analytics", module: "management" },
+  { prefix: "/clientes", module: "clients" },
+  { prefix: "/automacoes", module: "automations" },
+  { prefix: "/integracoes", module: "automations" },
+  { prefix: "/configuracoes", module: "settings" },
+];
+
+function moduleForPath(pathname: string): ModuleKey | null {
+  return MODULE_BY_PATH.find((m) => pathname === m.prefix || pathname.startsWith(m.prefix + "/"))?.module ?? null;
+}
+
 
 const GROUPS: NavGroup[] = [
   {
