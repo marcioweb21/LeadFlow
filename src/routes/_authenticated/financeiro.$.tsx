@@ -1,26 +1,78 @@
+import type { ReactElement } from "react";
 import { createFileRoute, useParams } from "@tanstack/react-router";
-import { ModulePlaceholder } from "@/components/module-placeholder";
+import { AppShell } from "@/components/app-shell";
+import { FinanceOverview } from "@/components/finance/finance-overview";
+import { FinanceEntries } from "@/components/finance/finance-entries";
+import { FinanceReceivables } from "@/components/finance/finance-receivables";
+import { FinanceDelinquency } from "@/components/finance/finance-delinquency";
+import { FinanceCashFlow } from "@/components/finance/finance-cashflow";
+import { FinanceClients } from "@/components/finance/finance-clients";
+import { FinanceApprovals } from "@/components/finance/finance-approvals";
+import { FinanceChurn } from "@/components/finance/finance-churn";
+import { FinanceTimeline } from "@/components/finance/finance-timeline";
 
-const TITLES: Record<string, string> = {
-  overview: "Overview",
-  aprovacoes: "Aprovações",
-  lancamentos: "Lançamentos",
-  "a-receber": "A Receber",
-  inadimplencia: "Inadimplência",
-  "fluxo-de-caixa": "Fluxo de Caixa",
-  despesas: "Despesas",
-  clientes: "Clientes",
-  churn: "Churn",
-  timeline: "Timeline",
+const SECTIONS: Record<string, { title: string; subtitle: string; render: () => ReactElement }> = {
+  overview: {
+    title: "Overview Financeiro",
+    subtitle: "Receita, despesas, caixa e resultado do período.",
+    render: () => <FinanceOverview />,
+  },
+  aprovacoes: {
+    title: "Aprovações",
+    subtitle: "Lançamentos aguardando liberação financeira.",
+    render: () => <FinanceApprovals />,
+  },
+  lancamentos: {
+    title: "Lançamentos",
+    subtitle: "Receitas e despesas por competência e vencimento.",
+    render: () => <FinanceEntries title="Lançamentos" />,
+  },
+  "a-receber": {
+    title: "A Receber",
+    subtitle: "Cobranças em aberto e geradas a partir dos contratos.",
+    render: () => <FinanceReceivables />,
+  },
+  inadimplencia: {
+    title: "Inadimplência",
+    subtitle: "Aging, valores vencidos e responsáveis pela cobrança.",
+    render: () => <FinanceDelinquency />,
+  },
+  "fluxo-de-caixa": {
+    title: "Fluxo de Caixa",
+    subtitle: "Entradas e saídas realizadas e projeção por vencimento.",
+    render: () => <FinanceCashFlow />,
+  },
+  despesas: {
+    title: "Despesas",
+    subtitle: "Custos por categoria, centro de custo e fornecedor.",
+    render: () => <FinanceEntries fixedType="expense" title="Despesas" />,
+  },
+  clientes: {
+    title: "Financeiro por Cliente",
+    subtitle: "Receita, recebimentos e pendências de cada conta.",
+    render: () => <FinanceClients />,
+  },
+  churn: {
+    title: "Churn",
+    subtitle: "Perda de clientes, MRR perdido e motivos de saída.",
+    render: () => <FinanceChurn />,
+  },
+  timeline: {
+    title: "Timeline",
+    subtitle: "Histórico auditável das movimentações do workspace.",
+    render: () => <FinanceTimeline />,
+  },
 };
 
 export const Route = createFileRoute("/_authenticated/financeiro/$")({
   head: () => ({
     meta: [
       { title: "Financeiro — LeadFlow" },
-      { name: "description", content: "Módulo financeiro da agência no LeadFlow." },
+      { name: "description", content: "Gestão financeira da agência: receitas, despesas, caixa, inadimplência e churn." },
       { property: "og:title", content: "Financeiro — LeadFlow" },
-      { property: "og:description", content: "Módulo financeiro da agência no LeadFlow." },
+      { property: "og:description", content: "Receitas, despesas, fluxo de caixa, inadimplência e churn em um só lugar." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: FinanceiroPage,
@@ -28,6 +80,12 @@ export const Route = createFileRoute("/_authenticated/financeiro/$")({
 
 function FinanceiroPage() {
   const params = useParams({ from: "/_authenticated/financeiro/$" });
-  const slug = (params._splat ?? "overview").split("/")[0] ?? "overview";
-  return <ModulePlaceholder title={TITLES[slug] ?? "Financeiro"} subtitle="Financeiro" />;
+  const slug = (params._splat ?? "overview").split("/")[0] || "overview";
+  const section = SECTIONS[slug] ?? SECTIONS["overview"]!;
+
+  return (
+    <AppShell title={section.title} subtitle={section.subtitle}>
+      {section.render()}
+    </AppShell>
+  );
 }
