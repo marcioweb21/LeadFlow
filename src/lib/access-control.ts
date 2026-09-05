@@ -1,0 +1,97 @@
+import { createMiddleware } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+/**
+ * Controle de acesso por módulo.
+ *
+ * As permissões ficam em `public.role_permissions` (`module.<chave>`), são lidas
+ * a partir dos papéis do usuário (`user_roles`) e do papel dele no workspace
+ * (`workspace_members`). Owner/admin do workspace e papéis com a permissão `*`
+ * têm acesso total. A verificação roda no servidor — o frontend apenas esconde
+ * o que já é bloqueado aqui.
+ */
+
+export const MODULES = [
+  { key: "commercial", label: "Comercial (CRM, funis, agenda, conversas)" },
+  { key: "clients", label: "Clientes" },
+  { key: "management", label: "Gestão (visão do negócio, contratos, SOS)" },
+  { key: "finance", label: "Financeiro" },
+  { key: "people", label: "Gestão de pessoas e salários" },
+  { key: "automations", label: "Automações e integrações" },
+  { key: "settings", label: "Configurações do sistema" },
+] as const;
+
+export type ModuleKey = (typeof MODULES)[number]["key"];
+
+export const ASSIGNABLE_ROLES = ["admin", "ceo", "manager", "closer", "sdr", "viewer"] as const;
+export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
+
+type Supa = { from: (table: string) => any };
+
+export type EffectiveAccess = {
+  workspaceRole: string | null;
+  roles: string[];
+  modules: ModuleKey[];
+  full: boolean;
+};
+
+/** Calcula os módulos liberados para o usuário autenticado. */
+export async function resolveAccess(supabase: Supa, userId: string): Promise<EffectiveAccess> {
+  const [{ data: membership }, { data: roleRows }] = await Promise.all([
+    supabase.from("workspace_members").select("role, organization_id").eq("user_id", userId).eq("status", "active").maybeSingle(),
+    supabase.from("user_roles").select("role").eq("user_id", userId),
+  ]);
+
+  const workspaceRole = (membership?.role as string | undefined) ?? null;
+  const roles = Array.from(new Set(((roleRows ?? []) as { role: string }[]).map((r) => r.role)));
+
+  if (workspaceRole === "owner" || workspaceRole === "admin") {
+    return { workspaceRole, roles, modules: MODULES.map((m) => m.key), full: true };
+  }
+
+  if (roles.length === 0) {
+    // Sem papel definido: acesso mínimo (apenas comercial).
+    return { workspaceRole, roles, modules: ["commercial"], full: false };
+  }
+
+  const { data: perms } = await supabase.from("role_permissions").select("permission").in("role", roles);
+  const list = ((perms ?? []) as { permission: string }[]).map((p) => p.permission);
+
+  if (list.includes("*")) {
+    return { workspaceRole, roles, modules: MODULES.map((m) => m.key), full: true };
+  }
+
+  const modules = MODULES.map((m) => m.key).filter((key) => list.includes(`module.${key}`));
+  return { workspaceRole, roles, modules, full: false };
+}
+
+/** Middleware: exige acesso a um módulo específico (inclui autenticação). */
+export const requireModule = (module: ModuleKey) =>
+  createMiddleware({ type: "function" })
+    .middleware([requireSupabaseAuth])
+    .server(async ({ next, context }) => {
+      const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
+      const access = await resolveAccess(supabase, userId);
+      if (!access.full && !access.modules.includes(module)) {
+        throw new Error("Você não tem permissão para acessar esta área.");
+      }
+      return next();
+    });
+
+/** Exige que o usuário seja owner/admin do workspace. */
+export const requireWorkspaceAdmin = createMiddleware({ type: "function" })
+  .middleware([requireSupabaseAuth])
+  .server(async ({ next, context }) => {
+    const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
+    const { data } = await supabase
+      .from("workspace_members")
+      .select("role")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .maybeSingle();
+    const role = (data?.role as string | undefined) ?? null;
+    if (role !== "owner" && role !== "admin") {
+      throw new Error("Apenas administradores podem alterar permissões.");
+    }
+    return next();
+  });
