@@ -16,12 +16,21 @@ export const getWorkspace = createServerFn({ method: "GET" })
       return { profile: profile ?? null, organization: null, role: null, members: [], stages: [], pipelineId: null };
     }
 
-    const [{ data: organization }, { data: roles }, { data: members }, { data: pipeline }] = await Promise.all([
+    const [{ data: organization }, { data: roles }, { data: memberRows }, { data: pipeline }] = await Promise.all([
       supabase.from("organizations").select("id, name, logo_url").eq("id", profile.organization_id).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", userId),
-      supabase.from("profiles").select("id, full_name, email").eq("organization_id", profile.organization_id),
+      supabase.from("user_roles").select("role").eq("user_id", userId).eq("organization_id", profile.organization_id),
+      supabase
+        .from("workspace_members")
+        .select("user_id, profiles!workspace_members_user_id_fkey(id, full_name, email)")
+        .eq("organization_id", profile.organization_id)
+        .eq("status", "active"),
       supabase.from("pipelines").select("id").eq("organization_id", profile.organization_id).eq("is_default", true).maybeSingle(),
     ]);
+
+    const members = (memberRows ?? [])
+      .map((m: any) => m.profiles)
+      .filter(Boolean) as Array<{ id: string; full_name: string | null; email: string | null }>;
+
 
     const { data: stages } = await supabase
       .from("pipeline_stages")
