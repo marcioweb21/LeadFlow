@@ -63,7 +63,7 @@ export function QuizCanvas({
       {/* Logo */}
       <header
         className={cn(
-          "flex shrink-0 items-center px-6 pt-6 sm:px-10 sm:pt-8",
+          "relative z-10 flex shrink-0 items-center px-6 pt-6 sm:px-10 sm:pt-8",
           theme.logoPosition === "center" ? "justify-center" : "justify-start",
         )}
         style={{ paddingTop: compact ? 18 : undefined }}
@@ -78,7 +78,7 @@ export function QuizCanvas({
       </header>
 
       {/* Pergunta */}
-      <main className="flex flex-1 items-center px-6 py-10 sm:px-10">
+      <main className="relative z-10 flex flex-1 items-center px-6 py-10 sm:px-10">
         <div className="mx-auto w-full" style={{ maxWidth: compact ? 520 : 800 }}>
           {children}
         </div>
@@ -86,7 +86,7 @@ export function QuizCanvas({
 
       {/* Rodapé: contagem + navegação */}
       <footer
-        className="flex shrink-0 items-end justify-between gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-10"
+        className="relative z-10 flex shrink-0 items-end justify-between gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-10"
         style={{ paddingBottom: compact ? 16 : undefined }}
       >
         {theme.logoUrl ? (
