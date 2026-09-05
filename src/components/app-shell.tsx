@@ -58,6 +58,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { WorkspaceSwitcher } from "@/components/workspace-switcher";
+import { AccessGuard, myAccessQuery } from "@/components/access-guard";
+import type { ModuleKey } from "@/lib/access-control";
 import { cn } from "@/lib/utils";
 
 export const workspaceQuery = {
