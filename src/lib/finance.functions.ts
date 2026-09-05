@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireModule } from "@/lib/access-control";
 
 /**
  * ETAPA 2 — Financeiro operacional.

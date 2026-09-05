@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireModule } from "@/lib/access-control";
 
 /**
  * CAMADA DE INTELIGÊNCIA (Etapa 3).
