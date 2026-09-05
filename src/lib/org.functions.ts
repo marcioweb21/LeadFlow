@@ -29,6 +29,21 @@ export const getWorkspace = createServerFn({ method: "GET" })
       .eq("organization_id", profile.organization_id)
       .order("position");
 
+    // Workspaces em que o usuário possui membership ativa (fonte do switcher).
+    const { data: memberships } = await supabase
+      .from("workspace_members")
+      .select("organization_id, role, organizations(id, name, slug, logo_url, status)")
+      .eq("user_id", userId)
+      .eq("status", "active");
+
+    const workspaces = (memberships ?? [])
+      .map((m) => {
+        const org = m.organizations as { id: string; name: string; slug: string; logo_url: string | null } | null;
+        return org ? { id: org.id, name: org.name, slug: org.slug, logoUrl: org.logo_url, role: m.role } : null;
+      })
+      .filter((w): w is NonNullable<typeof w> => w !== null)
+      .sort((a, b) => a.name.localeCompare(b.name));
+
     return {
       profile,
       organization: organization ?? null,
@@ -36,8 +51,44 @@ export const getWorkspace = createServerFn({ method: "GET" })
       members: members ?? [],
       stages: stages ?? [],
       pipelineId: pipeline?.id ?? null,
+      workspaces,
+      workspaceRole: workspaces.find((w) => w.id === profile.organization_id)?.role ?? null,
     };
   });
+
+/** Troca o workspace ativo. A troca só é aceita se o usuário for membro ativo. */
+export const switchWorkspace = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ workspaceId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: membership } = await supabase
+      .from("workspace_members")
+      .select("organization_id")
+      .eq("organization_id", data.workspaceId)
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .maybeSingle();
+    if (!membership) throw new Error("Você não tem acesso a este workspace");
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({ organization_id: data.workspaceId })
+      .eq("id", userId);
+    if (error) throw new Error(error.message);
+    return { workspaceId: data.workspaceId };
+  });
+
+/** Cria um workspace novo, isolado, com o usuário atual como owner. */
+export const createWorkspace = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ name: z.string().min(2).max(80) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { userId } = context;
+    const { createOrganizationForUser } = await import("@/lib/org.server");
+    const { orgId } = await createOrganizationForUser(userId, data.name, undefined, { setActive: true });
+    return { workspaceId: orgId };
+
 
 export const bootstrapOrganization = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
