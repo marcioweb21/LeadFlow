@@ -39,9 +39,13 @@ export const DEFAULT_QUIZ_THEME: QuizTheme = {
   logoPosition: "left",
   fieldStyle: "underline",
   radius: "md",
+  glow: false,
+  glowColor: "#FF0000",
 };
 
 export const ACCENT_PRESETS = ["#FF3B30", "#F59E0B", "#22C55E", "#3B82F6", "#8B5CF6", "#111827"];
+
+export const GLOW_PRESETS = ["#FF0000", "#3B82F6", "#7C3AED", "#22C55E", "#F97316", "#EC4899", "#FACC15", "#06B6D4"];
 
 const isHex = (value: unknown): value is string => typeof value === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim());
 
