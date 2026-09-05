@@ -18,8 +18,8 @@ async function orgIdOf(supabase: Supa, userId: string): Promise<string> {
   return data.organization_id as string;
 }
 
-type Row = Record<string, any>;
-const arr = (value: unknown): Row[] => arr(value) as Row[];
+type Row = any;
+const arr = (value: unknown): Row[] => (value ?? []) as Row[];
 const num = (v: unknown) => Number(v ?? 0);
 const today = () => new Date().toISOString().slice(0, 10);
 const addDays = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
@@ -57,7 +57,9 @@ const filtersSchema = z.object({
   pageSize: z.number().min(5).max(200).default(25),
 });
 
-function applyFilters(query: any, f: Partial<z.infer<typeof filtersSchema>>, dateField = "competence_date") {
+type FilterInput = Partial<Record<string, string | number | boolean | undefined>>;
+
+function applyFilters(query: any, f: FilterInput, dateField = "competence_date") {
   let q = query;
   if (f.from) q = q.gte(dateField, f.from);
   if (f.to) q = q.lte(dateField, f.to);
@@ -976,7 +978,6 @@ export const listFinanceTimeline = createServerFn({ method: "GET" })
       entityType: r.entity_type as string,
       eventType: r.event_type as string,
       description: (r.description as string | null) ?? null,
-      metadata: (r.metadata ?? null) as Record<string, unknown> | null,
       createdAt: r.created_at as string,
       user: r.user_id ? (refs.profiles.find((p) => p.id === r.user_id)?.name ?? "—") : "Sistema",
     }));
