@@ -126,18 +126,34 @@ export const listTeam = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     const { orgId, isAdmin } = await ctx(supabase, userId);
-    const [{ data: members }, { data: roles }] = await Promise.all([
-      supabase.from("profiles").select("id, full_name, email, created_at").eq("organization_id", orgId),
+    // A equipe do workspace vem das memberships, nunca do workspace ativo do perfil.
+    const [{ data: memberships }, { data: roles }] = await Promise.all([
+      supabase
+        .from("workspace_members")
+        .select("user_id, role, status, profiles!workspace_members_user_id_fkey(id, full_name, email, created_at)")
+        .eq("organization_id", orgId)
+        .eq("status", "active"),
       supabase.from("user_roles").select("user_id, role").eq("organization_id", orgId),
     ]);
     return {
       isAdmin,
       currentUserId: userId,
-      members: (members ?? []).map((m: any) => ({
-        ...m,
-        role: roles?.find((r: any) => r.user_id === m.id)?.role ?? null,
-      })),
+      members: (memberships ?? [])
+        .map((m: any) => {
+          const p = m.profiles;
+          if (!p) return null;
+          return {
+            id: p.id,
+            full_name: p.full_name,
+            email: p.email,
+            created_at: p.created_at,
+            workspaceRole: m.role,
+            role: roles?.find((r: any) => r.user_id === m.user_id)?.role ?? null,
+          };
+        })
+        .filter(Boolean),
     };
+
   });
 
 export const setMemberRole = createServerFn({ method: "POST" })
