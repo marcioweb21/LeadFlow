@@ -324,6 +324,57 @@ export type Database = {
           },
         ]
       }
+      audit_events: {
+        Row: {
+          created_at: string
+          description: string | null
+          entity_id: string | null
+          entity_type: string
+          event_type: string
+          id: string
+          metadata: Json
+          organization_id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          entity_id?: string | null
+          entity_type: string
+          event_type: string
+          id?: string
+          metadata?: Json
+          organization_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          entity_id?: string | null
+          entity_type?: string
+          event_type?: string
+          id?: string
+          metadata?: Json
+          organization_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       automation_enrollments: {
         Row: {
           automation_id: string
@@ -1341,6 +1392,101 @@ export type Database = {
           },
         ]
       }
+      contracts: {
+        Row: {
+          amount: number
+          billing_day: number
+          billing_type: string
+          cancel_reason: string | null
+          cancelled_at: string | null
+          client_id: string
+          contract_number: string | null
+          created_at: string
+          end_date: string | null
+          id: string
+          is_recurring: boolean
+          notes: string | null
+          organization_id: string
+          owner_id: string | null
+          payment_method: string | null
+          service_id: string | null
+          start_date: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          billing_day?: number
+          billing_type?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          client_id: string
+          contract_number?: string | null
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          is_recurring?: boolean
+          notes?: string | null
+          organization_id: string
+          owner_id?: string | null
+          payment_method?: string | null
+          service_id?: string | null
+          start_date?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          billing_day?: number
+          billing_type?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          client_id?: string
+          contract_number?: string | null
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          is_recurring?: boolean
+          notes?: string | null
+          organization_id?: string
+          owner_id?: string | null
+          payment_method?: string | null
+          service_id?: string | null
+          start_date?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contracts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversions: {
         Row: {
           created_at: string
@@ -1490,6 +1636,44 @@ export type Database = {
           },
         ]
       }
+      cost_centers: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cost_centers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           created_at: string
@@ -1593,6 +1777,8 @@ export type Database = {
           category_id: string | null
           client_id: string | null
           competence_date: string
+          contract_id: string | null
+          cost_center_id: string | null
           created_at: string
           created_by: string | null
           description: string
@@ -1618,6 +1804,8 @@ export type Database = {
           category_id?: string | null
           client_id?: string | null
           competence_date?: string
+          contract_id?: string | null
+          cost_center_id?: string | null
           created_at?: string
           created_by?: string | null
           description: string
@@ -1643,6 +1831,8 @@ export type Database = {
           category_id?: string | null
           client_id?: string | null
           competence_date?: string
+          contract_id?: string | null
+          cost_center_id?: string | null
           created_at?: string
           created_by?: string | null
           description?: string
@@ -1674,6 +1864,20 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_entries_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_entries_cost_center_id_fkey"
+            columns: ["cost_center_id"]
+            isOneToOne: false
+            referencedRelation: "cost_centers"
             referencedColumns: ["id"]
           },
           {
@@ -2494,34 +2698,182 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          currency: string
+          date_format: string
+          document: string | null
+          fiscal_month_start_day: number
           id: string
+          legal_name: string | null
           logo_url: string | null
           name: string
           slug: string
           status: string
+          timezone: string
           updated_at: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
+          currency?: string
+          date_format?: string
+          document?: string | null
+          fiscal_month_start_day?: number
           id?: string
+          legal_name?: string | null
           logo_url?: string | null
           name: string
           slug: string
           status?: string
+          timezone?: string
           updated_at?: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
+          currency?: string
+          date_format?: string
+          document?: string | null
+          fiscal_month_start_day?: number
           id?: string
+          legal_name?: string | null
           logo_url?: string | null
           name?: string
           slug?: string
           status?: string
+          timezone?: string
           updated_at?: string
         }
         Relationships: []
+      }
+      people: {
+        Row: {
+          admission_date: string | null
+          birth_date: string | null
+          created_at: string
+          department: string | null
+          email: string | null
+          employment_type: string
+          id: string
+          manager_id: string | null
+          name: string
+          organization_id: string
+          phone: string | null
+          role: string | null
+          status: string
+          termination_date: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          admission_date?: string | null
+          birth_date?: string | null
+          created_at?: string
+          department?: string | null
+          email?: string | null
+          employment_type?: string
+          id?: string
+          manager_id?: string | null
+          name: string
+          organization_id: string
+          phone?: string | null
+          role?: string | null
+          status?: string
+          termination_date?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          admission_date?: string | null
+          birth_date?: string | null
+          created_at?: string
+          department?: string | null
+          email?: string | null
+          employment_type?: string
+          id?: string
+          manager_id?: string | null
+          name?: string
+          organization_id?: string
+          phone?: string | null
+          role?: string | null
+          status?: string
+          termination_date?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "people_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "people_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "people_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      people_compensation: {
+        Row: {
+          benefits: number
+          commission: number
+          created_at: string
+          effective_from: string
+          id: string
+          organization_id: string
+          person_id: string
+          salary: number
+          updated_at: string
+        }
+        Insert: {
+          benefits?: number
+          commission?: number
+          created_at?: string
+          effective_from?: string
+          id?: string
+          organization_id: string
+          person_id: string
+          salary?: number
+          updated_at?: string
+        }
+        Update: {
+          benefits?: number
+          commission?: number
+          created_at?: string
+          effective_from?: string
+          id?: string
+          organization_id?: string
+          person_id?: string
+          salary?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "people_compensation_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "people_compensation_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pipeline_meta_events: {
         Row: {
@@ -3281,6 +3633,27 @@ export type Database = {
           },
         ]
       }
+      role_permissions: {
+        Row: {
+          created_at: string
+          id: string
+          permission: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          permission: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          permission?: string
+          role?: Database["public"]["Enums"]["app_role"]
+        }
+        Relationships: []
+      }
       scheduled_actions: {
         Row: {
           action_type: string
@@ -3366,6 +3739,116 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      services: {
+        Row: {
+          active: boolean
+          created_at: string
+          default_price: number | null
+          description: string | null
+          id: string
+          name: string
+          organization_id: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          default_price?: number | null
+          description?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          default_price?: number | null
+          description?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "services_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sos_alerts: {
+        Row: {
+          created_at: string
+          dedupe_key: string | null
+          description: string | null
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          organization_id: string
+          owner_id: string | null
+          recommended_action: string | null
+          resolved_at: string | null
+          severity: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          dedupe_key?: string | null
+          description?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          organization_id: string
+          owner_id?: string | null
+          recommended_action?: string | null
+          resolved_at?: string | null
+          severity?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          dedupe_key?: string | null
+          description?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          organization_id?: string
+          owner_id?: string | null
+          recommended_action?: string | null
+          resolved_at?: string | null
+          severity?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sos_alerts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sos_alerts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3987,6 +4470,10 @@ export type Database = {
     }
     Functions: {
       current_org_id: { Args: never; Returns: string }
+      has_permission: {
+        Args: { _org_id?: string; _permission: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
