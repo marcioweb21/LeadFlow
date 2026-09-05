@@ -12,9 +12,35 @@ export const getWorkspace = createServerFn({ method: "GET" })
       .eq("id", userId)
       .maybeSingle();
 
-    if (!profile?.organization_id) {
-      return { profile: profile ?? null, organization: null, role: null, members: [], stages: [], pipelineId: null };
+    // Sem workspace ativo: se já houver membership, ativa a primeira antes de seguir.
+    if (profile && !profile.organization_id) {
+      const { data: firstMembership } = await supabase
+        .from("workspace_members")
+        .select("organization_id")
+        .eq("user_id", userId)
+        .eq("status", "active")
+        .order("created_at")
+        .limit(1)
+        .maybeSingle();
+      if (firstMembership?.organization_id) {
+        await supabase.from("profiles").update({ organization_id: firstMembership.organization_id }).eq("id", userId);
+        profile.organization_id = firstMembership.organization_id;
+      }
     }
+
+    if (!profile?.organization_id) {
+      return {
+        profile: profile ?? null,
+        organization: null,
+        role: null,
+        members: [],
+        stages: [],
+        pipelineId: null,
+        workspaces: [] as Array<{ id: string; name: string; slug: string; logoUrl: string | null; role: string }>,
+        workspaceRole: null,
+      };
+    }
+
 
     const [{ data: organization }, { data: roles }, { data: memberRows }, { data: pipeline }] = await Promise.all([
       supabase.from("organizations").select("id, name, logo_url").eq("id", profile.organization_id).maybeSingle(),
