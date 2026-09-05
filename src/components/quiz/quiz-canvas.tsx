@@ -46,6 +46,15 @@ export function QuizCanvas({
       className={cn("relative flex w-full flex-col overflow-hidden", compact ? "h-full" : "min-h-[100dvh]", className)}
       style={{ ...t.backgroundStyle, color: t.text }}
     >
+      {/* Iluminação de fundo (atrás de todo o conteúdo) */}
+      {glow.length > 0 && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          {glow.map((l) => (
+            <div key={l.key} className={l.className} style={l.style} />
+          ))}
+        </div>
+      )}
+
       {/* Progresso discreto no topo */}
       <div className="absolute inset-x-0 top-0 z-10 h-[3px]" style={{ backgroundColor: t.surface }}>
         <div className="h-full transition-all duration-300" style={{ width: `${pct}%`, backgroundColor: t.accent }} />
