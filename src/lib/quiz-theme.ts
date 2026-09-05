@@ -66,6 +66,8 @@ export function readQuizTheme(settings: unknown): QuizTheme {
         ? (raw["fieldStyle"] as QuizTheme["fieldStyle"])
         : d.fieldStyle,
     radius: raw["radius"] === "sm" || raw["radius"] === "lg" ? (raw["radius"] as QuizTheme["radius"]) : "md",
+    glow: raw["glow"] === true,
+    glowColor: isHex(raw["glowColor"]) ? (raw["glowColor"] as string).trim() : d.glowColor,
   };
 }
 
