@@ -128,7 +128,7 @@ export type AppearancePanelProps = {
   theme: QuizTheme;
   onChange: (patch: Partial<QuizTheme>) => void;
   /** Textos reais do formulário para o preview ficar fiel. */
-  sampleQuestion?: string;
+  sampleQuestion?: string | undefined;
   sampleTotal?: number;
 };
 
