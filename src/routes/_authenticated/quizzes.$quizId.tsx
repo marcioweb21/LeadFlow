@@ -16,6 +16,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { displayHtml, htmlToText } from "@/lib/rich-text";
+import { QuizAppearancePanel } from "@/components/quiz/appearance-panel";
+import { DEFAULT_QUIZ_THEME, readQuizTheme, type QuizTheme } from "@/lib/quiz-theme";
 
 export const Route = createFileRoute("/_authenticated/quizzes/$quizId")({
   head: () => ({
@@ -77,7 +79,8 @@ function QuizEditor() {
   const [thankYou, setThankYou] = useState("");
   const [ranges, setRanges] = useState<{ label: string; min: number; max: number }[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [tab, setTab] = useState<"editor" | "analytics" | "leads">("editor");
+  const [tab, setTab] = useState<"editor" | "aparencia" | "analytics" | "leads">("editor");
+  const [theme, setTheme] = useState<QuizTheme>(DEFAULT_QUIZ_THEME);
   const [segment, setSegment] = useState("");
   const [pixelMode, setPixelMode] = useState<"global" | "custom">("global");
   const [pixelId, setPixelId] = useState("");
