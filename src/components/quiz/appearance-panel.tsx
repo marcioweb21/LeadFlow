@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { ACCENT_PRESETS, quizTokens, type QuizTheme } from "@/lib/quiz-theme";
+import { ACCENT_PRESETS, GLOW_PRESETS, quizTokens, type QuizTheme } from "@/lib/quiz-theme";
 import { QuizCanvas, QuizStepBadge, QuizSubmitRow } from "@/components/quiz/quiz-canvas";
 
 /** Reduz a imagem no navegador e devolve um data URL leve para salvar no formulário. */
@@ -207,6 +207,54 @@ export function QuizAppearancePanel({ theme, onChange, sampleQuestion, sampleTot
               hint="Ideal em paisagem. A imagem cobre a tela inteira."
               onChange={(backgroundImage) => onChange({ backgroundImage })}
             />
+          </Row>
+        )}
+
+        <Row label="Efeito de background">
+          <Segmented
+            value={theme.glow ? "on" : "off"}
+            onChange={(v) => onChange({ glow: v === "on" })}
+            options={[
+              { value: "off", label: "Desligado" },
+              { value: "on", label: "Ligado" },
+            ]}
+          />
+          <p className="mt-1.5 text-[11px] text-muted-foreground">Iluminação suave e difusa atrás do conteúdo.</p>
+        </Row>
+
+        {theme.glow && (
+          <Row label="Cor do efeito">
+            <div className="flex flex-wrap items-center gap-2">
+              {GLOW_PRESETS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={`Cor do efeito ${c}`}
+                  onClick={() => onChange({ glowColor: c })}
+                  className={cn(
+                    "h-7 w-7 rounded-full border-2",
+                    theme.glowColor.toLowerCase() === c.toLowerCase() ? "border-foreground" : "border-transparent",
+                  )}
+                  style={{ backgroundColor: c }}
+                />
+              ))}
+              <input
+                type="color"
+                aria-label="Cor do efeito personalizada"
+                className="h-7 w-10 cursor-pointer rounded border border-border bg-transparent"
+                value={theme.glowColor}
+                onChange={(e) => onChange({ glowColor: e.target.value })}
+              />
+            </div>
+            <Input
+              className="mt-2"
+              value={theme.glowColor}
+              onChange={(e) => onChange({ glowColor: e.target.value })}
+              placeholder="#FF0000"
+            />
+            <p className="mt-1.5 text-[11px] text-muted-foreground">
+              Independente da cor principal — os tons e gradientes são gerados automaticamente.
+            </p>
           </Row>
         )}
 
