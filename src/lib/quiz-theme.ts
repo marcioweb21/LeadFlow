@@ -129,8 +129,9 @@ export function quizGlowLayers(theme: QuizTheme): QuizGlowLayer[] {
   const onDark = theme.background === "image" ? theme.mode === "dark" : luminance(baseHex) < 0.5;
 
   // Em fundos claros a iluminação é bem mais sutil.
-  const a = onDark ? [0.55, 0.4, 0.28] : [0.2, 0.14, 0.1];
-  const tone = onDark ? [-0.15, -0.45, 0.1] : [0.35, 0.5, 0.2];
+  // Iluminação difusa e discreta: tons escuros da cor, alfa baixo, blur alto.
+  const a = onDark ? [0.3, 0.2, 0.14] : [0.16, 0.11, 0.08];
+  const tone = onDark ? [-0.45, -0.62, -0.3] : [0.45, 0.58, 0.3];
 
   const layer = (
     key: string,
@@ -155,9 +156,9 @@ export function quizGlowLayers(theme: QuizTheme): QuizGlowLayer[] {
   });
 
   return [
-    layer("a", "quiz-glow-a", { top: "-25%", left: "-15%" }, "85vmax", rgbaShift(theme.glowColor, tone[0]!, a[0]!), 90),
-    layer("b", "quiz-glow-b", { bottom: "-30%", right: "-20%" }, "80vmax", rgbaShift(theme.glowColor, tone[1]!, a[1]!), 110),
-    layer("c", "quiz-glow-c", { top: "25%", right: "5%" }, "55vmax", rgbaShift(theme.glowColor, tone[2]!, a[2]!), 130),
+    layer("a", "quiz-glow-a", { top: "-35%", left: "-30%" }, "110vmax", rgbaShift(theme.glowColor, tone[0]!, a[0]!), 140),
+    layer("b", "quiz-glow-b", { bottom: "-40%", right: "-35%" }, "105vmax", rgbaShift(theme.glowColor, tone[1]!, a[1]!), 160),
+    layer("c", "quiz-glow-c", { top: "18%", right: "-15%" }, "75vmax", rgbaShift(theme.glowColor, tone[2]!, a[2]!), 180),
   ];
 }
 
