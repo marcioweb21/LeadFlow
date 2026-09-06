@@ -68,6 +68,7 @@ function SettingsPage() {
         <TabsList>
           <TabsTrigger value="org">Organização</TabsTrigger>
           <TabsTrigger value="team">Time e papéis</TabsTrigger>
+          <TabsTrigger value="workspace">Workspace</TabsTrigger>
           <TabsTrigger value="perms">Permissões</TabsTrigger>
           <TabsTrigger value="funnel">Funil</TabsTrigger>
           <TabsTrigger value="loss">Motivos de perda</TabsTrigger>
