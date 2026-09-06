@@ -42,6 +42,7 @@ import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminSubscriptionsRouteImport } from './routes/_authenticated/admin.subscriptions'
 import { Route as AuthenticatedAdminWorkspacesRouteImport } from './routes/_authenticated/admin.workspaces'
 import { Route as AuthenticatedAutomacoesFlowIdRouteImport } from './routes/_authenticated/automacoes_.$flowId'
+import { Route as AuthenticatedConviteTokenRouteImport } from './routes/_authenticated/convite.$token'
 import { Route as AuthenticatedFinanceiroSplatRouteImport } from './routes/_authenticated/financeiro.$'
 import { Route as AuthenticatedQuizzesIndexRouteImport } from './routes/_authenticated/quizzes.index'
 import { Route as AuthenticatedQuizzesQuizIdRouteImport } from './routes/_authenticated/quizzes.$quizId'
@@ -222,6 +223,12 @@ const AuthenticatedAutomacoesFlowIdRoute =
     path: '/automacoes/$flowId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedConviteTokenRoute =
+  AuthenticatedConviteTokenRouteImport.update({
+    id: '/convite/$token',
+    path: '/convite/$token',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedFinanceiroSplatRoute =
   AuthenticatedFinanceiroSplatRouteImport.update({
     id: '/financeiro/$',
@@ -279,6 +286,7 @@ export interface FileRoutesByFullPath {
   '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
   '/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
+  '/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -317,6 +325,7 @@ export interface FileRoutesByTo {
   '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
   '/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
+  '/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -357,6 +366,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
   '/_authenticated/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/_authenticated/automacoes_/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
+  '/_authenticated/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/_authenticated/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/_authenticated/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -397,6 +407,7 @@ export interface FileRouteTypes {
     | '/admin/subscriptions'
     | '/admin/workspaces'
     | '/automacoes/$flowId'
+    | '/convite/$token'
     | '/financeiro/$'
     | '/quizzes/$quizId'
     | '/admin/'
@@ -435,6 +446,7 @@ export interface FileRouteTypes {
     | '/admin/subscriptions'
     | '/admin/workspaces'
     | '/automacoes/$flowId'
+    | '/convite/$token'
     | '/financeiro/$'
     | '/quizzes/$quizId'
     | '/admin'
@@ -474,6 +486,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/subscriptions'
     | '/_authenticated/admin/workspaces'
     | '/_authenticated/automacoes_/$flowId'
+    | '/_authenticated/convite/$token'
     | '/_authenticated/financeiro/$'
     | '/_authenticated/quizzes/$quizId'
     | '/_authenticated/admin/'
@@ -724,6 +737,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAutomacoesFlowIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/convite/$token': {
+      id: '/_authenticated/convite/$token'
+      path: '/convite/$token'
+      fullPath: '/convite/$token'
+      preLoaderRoute: typeof AuthenticatedConviteTokenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/financeiro/$': {
       id: '/_authenticated/financeiro/$'
       path: '/financeiro/$'
@@ -782,6 +802,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminSubscriptionsRoute: typeof AuthenticatedAdminSubscriptionsRoute
   AuthenticatedAdminWorkspacesRoute: typeof AuthenticatedAdminWorkspacesRoute
   AuthenticatedAutomacoesFlowIdRoute: typeof AuthenticatedAutomacoesFlowIdRoute
+  AuthenticatedConviteTokenRoute: typeof AuthenticatedConviteTokenRoute
   AuthenticatedFinanceiroSplatRoute: typeof AuthenticatedFinanceiroSplatRoute
   AuthenticatedQuizzesQuizIdRoute: typeof AuthenticatedQuizzesQuizIdRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -815,6 +836,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminSubscriptionsRoute: AuthenticatedAdminSubscriptionsRoute,
   AuthenticatedAdminWorkspacesRoute: AuthenticatedAdminWorkspacesRoute,
   AuthenticatedAutomacoesFlowIdRoute: AuthenticatedAutomacoesFlowIdRoute,
+  AuthenticatedConviteTokenRoute: AuthenticatedConviteTokenRoute,
   AuthenticatedFinanceiroSplatRoute: AuthenticatedFinanceiroSplatRoute,
   AuthenticatedQuizzesQuizIdRoute: AuthenticatedQuizzesQuizIdRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
