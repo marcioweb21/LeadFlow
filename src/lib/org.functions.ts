@@ -64,20 +64,14 @@ export const getWorkspace = createServerFn({ method: "GET" })
       .eq("organization_id", profile.organization_id)
       .order("position");
 
-    // Workspaces em que o usuário possui membership ativa (fonte do switcher).
-    const { data: memberships } = await supabase
+    // Cada usuário pertence a exatamente um workspace: lemos apenas a membership ativa.
+    const { data: membership } = await supabase
       .from("workspace_members")
-      .select("organization_id, role, organizations(id, name, slug, logo_url, status)")
+      .select("role")
       .eq("user_id", userId)
-      .eq("status", "active");
-
-    const workspaces = (memberships ?? [])
-      .map((m) => {
-        const org = m.organizations as { id: string; name: string; slug: string; logo_url: string | null } | null;
-        return org ? { id: org.id, name: org.name, slug: org.slug, logoUrl: org.logo_url, role: m.role } : null;
-      })
-      .filter((w): w is NonNullable<typeof w> => w !== null)
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .eq("organization_id", profile.organization_id)
+      .eq("status", "active")
+      .maybeSingle();
 
     return {
       profile,
@@ -86,8 +80,7 @@ export const getWorkspace = createServerFn({ method: "GET" })
       members: members ?? [],
       stages: stages ?? [],
       pipelineId: pipeline?.id ?? null,
-      workspaces,
-      workspaceRole: workspaces.find((w) => w.id === profile.organization_id)?.role ?? null,
+      workspaceRole: (membership?.role as string | undefined) ?? null,
     };
   });
 
