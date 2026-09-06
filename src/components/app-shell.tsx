@@ -57,7 +57,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WorkspaceSwitcher } from "@/components/workspace-switcher";
+import { amIPlatformAdmin } from "@/lib/platform.functions";
 import { AccessGuard, myAccessQuery } from "@/components/access-guard";
 import type { ModuleKey } from "@/lib/access-control";
 import { cn } from "@/lib/utils";
@@ -218,6 +218,11 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { data, isLoading, refetch } = useQuery(workspaceQuery);
   const { data: access } = useQuery(myAccessQuery);
+  const { data: platform } = useQuery({
+    queryKey: ["platform-admin"],
+    queryFn: () => amIPlatformAdmin(),
+  });
+  const platformAdmin = Boolean(platform?.platformAdmin);
 
   if (isLoading) {
     return (
@@ -311,12 +316,16 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
         </button>
       )}
 
-      {!collapsed && (
+      {!collapsed && platformAdmin && (
         <div className="px-3 pb-2">
-          <WorkspaceSwitcher
-            current={{ id: data.organization.id, name: data.organization.name }}
-            workspaces={data.workspaces ?? []}
-          />
+          <Link
+            to="/admin"
+            onClick={() => setMobileOpen(false)}
+            className="flex w-full items-center gap-2 rounded-lg border border-sidebar-border bg-background/60 px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent/60"
+          >
+            <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="truncate font-medium">Administração Lead Flow</span>
+          </Link>
         </div>
       )}
 
