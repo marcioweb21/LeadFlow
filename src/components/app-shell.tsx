@@ -218,6 +218,11 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { data, isLoading, refetch } = useQuery(workspaceQuery);
   const { data: access } = useQuery(myAccessQuery);
+  const { data: platform } = useQuery({
+    queryKey: ["platform-admin"],
+    queryFn: () => amIPlatformAdmin(),
+  });
+  const platformAdmin = Boolean(platform?.platformAdmin);
 
   if (isLoading) {
     return (
