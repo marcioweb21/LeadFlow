@@ -36,6 +36,8 @@ import { Route as QSlugRouteImport } from './routes/q.$slug'
 import { Route as ReuniaoTokenRouteImport } from './routes/reuniao.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminClientsRouteImport } from './routes/_authenticated/admin.clients'
+import { Route as AuthenticatedAdminSubscriptionsRouteImport } from './routes/_authenticated/admin.subscriptions'
+import { Route as AuthenticatedAdminWorkspacesRouteImport } from './routes/_authenticated/admin.workspaces'
 import { Route as AuthenticatedAutomacoesFlowIdRouteImport } from './routes/_authenticated/automacoes_.$flowId'
 import { Route as AuthenticatedFinanceiroSplatRouteImport } from './routes/_authenticated/financeiro.$'
 import { Route as AuthenticatedQuizzesIndexRouteImport } from './routes/_authenticated/quizzes.index'
@@ -182,6 +184,18 @@ const AuthenticatedAdminClientsRoute =
     path: '/admin/clients',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminSubscriptionsRoute =
+  AuthenticatedAdminSubscriptionsRouteImport.update({
+    id: '/admin/subscriptions',
+    path: '/admin/subscriptions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminWorkspacesRoute =
+  AuthenticatedAdminWorkspacesRouteImport.update({
+    id: '/admin/workspaces',
+    path: '/admin/workspaces',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAutomacoesFlowIdRoute =
   AuthenticatedAutomacoesFlowIdRouteImport.update({
     id: '/automacoes_/$flowId',
@@ -239,6 +253,8 @@ export interface FileRoutesByFullPath {
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
+  '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
@@ -272,6 +288,8 @@ export interface FileRoutesByTo {
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
+  '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
@@ -307,6 +325,8 @@ export interface FileRoutesById {
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
+  '/_authenticated/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/_authenticated/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/_authenticated/automacoes_/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/_authenticated/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
   '/_authenticated/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
@@ -342,6 +362,8 @@ export interface FileRouteTypes {
     | '/q/$slug'
     | '/reuniao/$token'
     | '/admin/clients'
+    | '/admin/subscriptions'
+    | '/admin/workspaces'
     | '/automacoes/$flowId'
     | '/financeiro/$'
     | '/quizzes/$quizId'
@@ -375,6 +397,8 @@ export interface FileRouteTypes {
     | '/q/$slug'
     | '/reuniao/$token'
     | '/admin/clients'
+    | '/admin/subscriptions'
+    | '/admin/workspaces'
     | '/automacoes/$flowId'
     | '/financeiro/$'
     | '/quizzes/$quizId'
@@ -409,6 +433,8 @@ export interface FileRouteTypes {
     | '/q/$slug'
     | '/reuniao/$token'
     | '/_authenticated/admin/clients'
+    | '/_authenticated/admin/subscriptions'
+    | '/_authenticated/admin/workspaces'
     | '/_authenticated/automacoes_/$flowId'
     | '/_authenticated/financeiro/$'
     | '/_authenticated/quizzes/$quizId'
@@ -618,6 +644,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminClientsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/subscriptions': {
+      id: '/_authenticated/admin/subscriptions'
+      path: '/admin/subscriptions'
+      fullPath: '/admin/subscriptions'
+      preLoaderRoute: typeof AuthenticatedAdminSubscriptionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/workspaces': {
+      id: '/_authenticated/admin/workspaces'
+      path: '/admin/workspaces'
+      fullPath: '/admin/workspaces'
+      preLoaderRoute: typeof AuthenticatedAdminWorkspacesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/automacoes_/$flowId': {
       id: '/_authenticated/automacoes_/$flowId'
       path: '/automacoes/$flowId'
@@ -677,6 +717,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSosRoute: typeof AuthenticatedSosRoute
   AuthenticatedTarefasRoute: typeof AuthenticatedTarefasRoute
   AuthenticatedAdminClientsRoute: typeof AuthenticatedAdminClientsRoute
+  AuthenticatedAdminSubscriptionsRoute: typeof AuthenticatedAdminSubscriptionsRoute
+  AuthenticatedAdminWorkspacesRoute: typeof AuthenticatedAdminWorkspacesRoute
   AuthenticatedAutomacoesFlowIdRoute: typeof AuthenticatedAutomacoesFlowIdRoute
   AuthenticatedFinanceiroSplatRoute: typeof AuthenticatedFinanceiroSplatRoute
   AuthenticatedQuizzesQuizIdRoute: typeof AuthenticatedQuizzesQuizIdRoute
@@ -705,6 +747,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSosRoute: AuthenticatedSosRoute,
   AuthenticatedTarefasRoute: AuthenticatedTarefasRoute,
   AuthenticatedAdminClientsRoute: AuthenticatedAdminClientsRoute,
+  AuthenticatedAdminSubscriptionsRoute: AuthenticatedAdminSubscriptionsRoute,
+  AuthenticatedAdminWorkspacesRoute: AuthenticatedAdminWorkspacesRoute,
   AuthenticatedAutomacoesFlowIdRoute: AuthenticatedAutomacoesFlowIdRoute,
   AuthenticatedFinanceiroSplatRoute: AuthenticatedFinanceiroSplatRoute,
   AuthenticatedQuizzesQuizIdRoute: AuthenticatedQuizzesQuizIdRoute,
