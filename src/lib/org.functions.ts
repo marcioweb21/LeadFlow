@@ -36,7 +36,6 @@ export const getWorkspace = createServerFn({ method: "GET" })
         members: [],
         stages: [],
         pipelineId: null,
-        workspaces: [] as Array<{ id: string; name: string; slug: string; logoUrl: string | null; role: string }>,
         workspaceRole: null,
       };
     }
