@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RolePermissionsCard } from "@/components/settings/role-permissions";
+import { WorkspaceCard } from "@/components/settings/workspace-card";
 import {
   Select,
   SelectContent,
@@ -81,6 +82,9 @@ function SettingsPage() {
         </TabsContent>
         <TabsContent value="team">
           <TeamCard />
+        </TabsContent>
+        <TabsContent value="workspace">
+          <WorkspaceCard />
         </TabsContent>
         <TabsContent value="perms">
           <RolePermissionsCard />
