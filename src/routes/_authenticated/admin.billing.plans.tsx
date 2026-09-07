@@ -189,7 +189,7 @@ function BillingPlans() {
                 </label>
               </div>
               <p className="text-xs text-muted-foreground">
-                Planos com assinaturas vinculadas não são excluídos: desative-os para tirar de venda.
+                Planos com assinaturas vinculadas são arquivados ao excluir: quem já contratou continua ativo.
               </p>
             </div>
           )}
