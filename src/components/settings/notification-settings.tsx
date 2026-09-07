@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Bell, Loader2, Smartphone, Trash2 } from "lucide-react";
+import { Bell, CheckCircle2, Loader2, Smartphone, Trash2, XCircle } from "lucide-react";
 import {
   getNotificationSettings,
   getPushDiagnostics,
@@ -287,5 +287,21 @@ function ToggleRow({
       </div>
       <Switch checked={checked} onCheckedChange={onChange} />
     </div>
+  );
+}
+
+function CheckRow({ ok, label, hint }: { ok: boolean; label: string; hint?: string }) {
+  return (
+    <li className="flex items-start gap-2">
+      {ok ? (
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+      ) : (
+        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+      )}
+      <div className="min-w-0">
+        <p className="text-sm">{label}</p>
+        {!ok && hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      </div>
+    </li>
   );
 }
