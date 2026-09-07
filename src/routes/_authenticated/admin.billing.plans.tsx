@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { INTERVAL_LABEL, listBillingPlans, saveBillingPlan } from "@/lib/billing.functions";
+import { INTERVAL_LABEL, deleteBillingPlan, listBillingPlans, saveBillingPlan } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/billing/plans")({
   head: () => ({
@@ -41,7 +41,9 @@ const EMPTY: Draft = { name: "", description: "", price: "", billing_interval: "
 function BillingPlans() {
   const queryClient = useQueryClient();
   const save = useServerFn(saveBillingPlan);
+  const remove = useServerFn(deleteBillingPlan);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [toDelete, setToDelete] = useState<{ id: string; name: string; subscriptions: number } | null>(null);
 
   const { data, isLoading } = useQuery({ queryKey: ["billing-plans"], queryFn: () => listBillingPlans() });
 
@@ -65,6 +67,21 @@ function BillingPlans() {
     },
     onError: (error: Error) => toast.error(error.message),
   });
+
+  const deletion = useMutation({
+    mutationFn: (id: string) => remove({ data: { id } as never }),
+    onSuccess: (result: any) => {
+      queryClient.invalidateQueries({ queryKey: ["billing-plans"] });
+      toast.success(
+        result?.archived
+          ? "Plano arquivado. As assinaturas já existentes continuam ativas."
+          : "Plano excluído",
+      );
+      setToDelete(null);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
 
   return (
     <AdminShell
@@ -108,6 +125,16 @@ function BillingPlans() {
                   }
                 >
                   Editar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-destructive hover:text-destructive"
+                  onClick={() =>
+                    setToDelete({ id: plan.id, name: plan.name, subscriptions: Number(plan.subscriptions ?? 0) })
+                  }
+                >
+                  Excluir
                 </Button>
               </td>
             </tr>
@@ -162,7 +189,7 @@ function BillingPlans() {
                 </label>
               </div>
               <p className="text-xs text-muted-foreground">
-                Planos com assinaturas vinculadas não são excluídos: desative-os para tirar de venda.
+                Planos com assinaturas vinculadas são arquivados ao excluir: quem já contratou continua ativo.
               </p>
             </div>
           )}
@@ -172,6 +199,31 @@ function BillingPlans() {
             </Button>
             <Button disabled={mutation.isPending} onClick={() => draft && mutation.mutate(draft)}>
               Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(toDelete)} onOpenChange={(open) => !open && setToDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir plano</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {toDelete && toDelete.subscriptions > 0
+              ? `“${toDelete.name}” tem ${toDelete.subscriptions} assinatura(s). Ele sai da lista de venda e é arquivado — nenhuma conta já cadastrada é desativada.`
+              : `“${toDelete?.name}” será removido definitivamente.`}
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setToDelete(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deletion.isPending}
+              onClick={() => toDelete && deletion.mutate(toDelete.id)}
+            >
+              {deletion.isPending ? "Excluindo…" : "Excluir"}
             </Button>
           </DialogFooter>
         </DialogContent>
