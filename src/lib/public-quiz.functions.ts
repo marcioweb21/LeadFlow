@@ -234,7 +234,7 @@ export const submitQuiz = createServerFn({ method: "POST" })
         orgId,
         type: "new_lead",
         title: "Novo lead no funil",
-        body: `${(leadPayload as { name?: string }).name ?? "Lead"} respondeu ${quiz.title ?? "um formulário"}.`,
+        body: `${(leadPayload as { name?: string }).name ?? "Lead"} respondeu ${quiz.name ?? "um formulário"}.`,
         leadId,
         entityType: "lead",
         entityId: leadId,
