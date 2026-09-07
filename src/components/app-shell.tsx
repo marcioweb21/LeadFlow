@@ -59,6 +59,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { AccessGuard, myAccessQuery } from "@/components/access-guard";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import type { ModuleKey } from "@/lib/access-control";
 import { cn } from "@/lib/utils";
 
@@ -409,7 +410,10 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
             <h1 className="truncate text-base font-semibold">{title}</h1>
             {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
           </div>
-          <div className="ml-auto flex items-center gap-2">{actions}</div>
+          <div className="ml-auto flex items-center gap-2">
+            {actions}
+            <NotificationBell />
+          </div>
         </header>
         <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">
           {currentModule ? <AccessGuard module={currentModule}>{children}</AccessGuard> : children}

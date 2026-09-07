@@ -227,6 +227,23 @@ export const submitQuiz = createServerFn({ method: "POST" })
       const { data: created, error } = await supabaseAdmin.from("leads").insert(leadPayload).select("id").single();
       if (error) throw new Error(error.message);
       leadId = created.id;
+
+      // Aviso de lead novo — nunca deve derrubar o envio do formulário.
+      const { notifySafe } = await import("@/lib/notifications/service.server");
+      await notifySafe({
+        orgId,
+        type: "new_lead",
+        title: "Novo lead no funil",
+        body: `${(leadPayload as { name?: string }).name ?? "Lead"} respondeu ${quiz.name ?? "um formulário"}.`,
+        leadId,
+        entityType: "lead",
+        entityId: leadId,
+        actionUrl: "/leads",
+        actionLabel: "Ver lead",
+        groupKey: "new_lead",
+        dedupeKey: `new_lead:${leadId}`,
+        source: "quiz",
+      });
     }
 
     // Regra de agendamento por pontuação (consome o score já calculado, sem alterá-lo).
