@@ -148,6 +148,41 @@ export function NotificationSettingsCard() {
             ))}
           </ul>
         )}
+        {push.needsInstall && (
+          <p className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+            No iPhone, os avisos só chegam quando o Lead Flow está instalado na tela de início. Toque em Compartilhar →
+            “Adicionar à Tela de Início”, abra pelo ícone e ative as notificações por lá.
+          </p>
+        )}
+      </section>
+
+      <section className="card-soft p-6">
+        <h2 className="text-sm font-semibold">Diagnóstico das notificações</h2>
+        <p className="text-xs text-muted-foreground">Confira o que já está pronto neste dispositivo.</p>
+        <ul className="mt-4 space-y-2 text-sm">
+          <CheckRow ok={push.supported} label="Navegador compatível" />
+          <CheckRow
+            ok={push.permission === "granted"}
+            label="Permissão concedida"
+            hint={push.permission === "denied" ? "Bloqueado nas permissões do navegador" : "Toque em Ativar neste dispositivo"}
+          />
+          <CheckRow ok={push.swReady} label="Serviço de avisos instalado" />
+          <CheckRow ok={push.subscribed} label="Dispositivo registrado" />
+          <CheckRow ok={Boolean(diagnostics?.vapidConfigured)} label="Servidor de envio configurado" />
+          <CheckRow
+            ok={(diagnostics?.deviceCount ?? 0) > 0}
+            label={`Aparelhos ativos na sua conta: ${diagnostics?.deviceCount ?? 0}`}
+          />
+          <CheckRow
+            ok={Boolean(diagnostics?.lastSentAt)}
+            label={
+              diagnostics?.lastSentAt
+                ? `Último envio: ${new Date(diagnostics.lastSentAt).toLocaleString("pt-BR")}`
+                : "Nenhum aviso enviado ainda"
+            }
+            hint="Use o botão Enviar teste acima"
+          />
+        </ul>
       </section>
 
       <section className="card-soft p-6">
