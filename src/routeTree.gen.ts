@@ -50,9 +50,12 @@ import { Route as AuthenticatedAdminBillingIndexRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminBillingDelinquencyRouteImport } from './routes/_authenticated/admin.billing.delinquency'
 import { Route as AuthenticatedAdminBillingPaymentsRouteImport } from './routes/_authenticated/admin.billing.payments'
 import { Route as AuthenticatedAdminBillingPlansRouteImport } from './routes/_authenticated/admin.billing.plans'
+import { Route as AuthenticatedAdminBillingProvidersRouteImport } from './routes/_authenticated/admin.billing.providers'
 import { Route as AuthenticatedAdminBillingSettingsRouteImport } from './routes/_authenticated/admin.billing.settings'
 import { Route as AuthenticatedAdminBillingSubscriptionsRouteImport } from './routes/_authenticated/admin.billing.subscriptions'
+import { Route as AuthenticatedAdminBillingWebhooksRouteImport } from './routes/_authenticated/admin.billing.webhooks'
 import { Route as ApiPublicWhatsappConnectionIdRouteImport } from './routes/api/public/whatsapp/$connectionId'
+import { Route as ApiPublicBillingWebhooksProviderRouteImport } from './routes/api/public/billing/webhooks/$provider'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -277,6 +280,12 @@ const AuthenticatedAdminBillingPlansRoute =
     path: '/admin/billing/plans',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminBillingProvidersRoute =
+  AuthenticatedAdminBillingProvidersRouteImport.update({
+    id: '/admin/billing/providers',
+    path: '/admin/billing/providers',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminBillingSettingsRoute =
   AuthenticatedAdminBillingSettingsRouteImport.update({
     id: '/admin/billing/settings',
@@ -289,10 +298,22 @@ const AuthenticatedAdminBillingSubscriptionsRoute =
     path: '/admin/billing/subscriptions',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminBillingWebhooksRoute =
+  AuthenticatedAdminBillingWebhooksRouteImport.update({
+    id: '/admin/billing/webhooks',
+    path: '/admin/billing/webhooks',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicWhatsappConnectionIdRoute =
   ApiPublicWhatsappConnectionIdRouteImport.update({
     id: '/api/public/whatsapp/$connectionId',
     path: '/api/public/whatsapp/$connectionId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicBillingWebhooksProviderRoute =
+  ApiPublicBillingWebhooksProviderRouteImport.update({
+    id: '/api/public/billing/webhooks/$provider',
+    path: '/api/public/billing/webhooks/$provider',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -336,10 +357,13 @@ export interface FileRoutesByFullPath {
   '/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
   '/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
+  '/admin/billing/providers': typeof AuthenticatedAdminBillingProvidersRoute
   '/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
   '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
+  '/admin/billing/webhooks': typeof AuthenticatedAdminBillingWebhooksRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
+  '/api/public/billing/webhooks/$provider': typeof ApiPublicBillingWebhooksProviderRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -381,10 +405,13 @@ export interface FileRoutesByTo {
   '/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
   '/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
+  '/admin/billing/providers': typeof AuthenticatedAdminBillingProvidersRoute
   '/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
   '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
+  '/admin/billing/webhooks': typeof AuthenticatedAdminBillingWebhooksRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/admin/billing': typeof AuthenticatedAdminBillingIndexRoute
+  '/api/public/billing/webhooks/$provider': typeof ApiPublicBillingWebhooksProviderRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -428,10 +455,13 @@ export interface FileRoutesById {
   '/_authenticated/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/_authenticated/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
   '/_authenticated/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
+  '/_authenticated/admin/billing/providers': typeof AuthenticatedAdminBillingProvidersRoute
   '/_authenticated/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
   '/_authenticated/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
+  '/_authenticated/admin/billing/webhooks': typeof AuthenticatedAdminBillingWebhooksRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/_authenticated/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
+  '/api/public/billing/webhooks/$provider': typeof ApiPublicBillingWebhooksProviderRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -475,10 +505,13 @@ export interface FileRouteTypes {
     | '/admin/billing/delinquency'
     | '/admin/billing/payments'
     | '/admin/billing/plans'
+    | '/admin/billing/providers'
     | '/admin/billing/settings'
     | '/admin/billing/subscriptions'
+    | '/admin/billing/webhooks'
     | '/api/public/whatsapp/$connectionId'
     | '/admin/billing/'
+    | '/api/public/billing/webhooks/$provider'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -520,10 +553,13 @@ export interface FileRouteTypes {
     | '/admin/billing/delinquency'
     | '/admin/billing/payments'
     | '/admin/billing/plans'
+    | '/admin/billing/providers'
     | '/admin/billing/settings'
     | '/admin/billing/subscriptions'
+    | '/admin/billing/webhooks'
     | '/api/public/whatsapp/$connectionId'
     | '/admin/billing'
+    | '/api/public/billing/webhooks/$provider'
   id:
     | '__root__'
     | '/'
@@ -566,10 +602,13 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/billing/delinquency'
     | '/_authenticated/admin/billing/payments'
     | '/_authenticated/admin/billing/plans'
+    | '/_authenticated/admin/billing/providers'
     | '/_authenticated/admin/billing/settings'
     | '/_authenticated/admin/billing/subscriptions'
+    | '/_authenticated/admin/billing/webhooks'
     | '/api/public/whatsapp/$connectionId'
     | '/_authenticated/admin/billing/'
+    | '/api/public/billing/webhooks/$provider'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -580,6 +619,7 @@ export interface RootRouteChildren {
   QSlugRoute: typeof QSlugRoute
   ReuniaoTokenRoute: typeof ReuniaoTokenRoute
   ApiPublicWhatsappConnectionIdRoute: typeof ApiPublicWhatsappConnectionIdRoute
+  ApiPublicBillingWebhooksProviderRoute: typeof ApiPublicBillingWebhooksProviderRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -871,6 +911,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBillingPlansRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/billing/providers': {
+      id: '/_authenticated/admin/billing/providers'
+      path: '/admin/billing/providers'
+      fullPath: '/admin/billing/providers'
+      preLoaderRoute: typeof AuthenticatedAdminBillingProvidersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/billing/settings': {
       id: '/_authenticated/admin/billing/settings'
       path: '/admin/billing/settings'
@@ -885,11 +932,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBillingSubscriptionsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/billing/webhooks': {
+      id: '/_authenticated/admin/billing/webhooks'
+      path: '/admin/billing/webhooks'
+      fullPath: '/admin/billing/webhooks'
+      preLoaderRoute: typeof AuthenticatedAdminBillingWebhooksRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/whatsapp/$connectionId': {
       id: '/api/public/whatsapp/$connectionId'
       path: '/api/public/whatsapp/$connectionId'
       fullPath: '/api/public/whatsapp/$connectionId'
       preLoaderRoute: typeof ApiPublicWhatsappConnectionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/billing/webhooks/$provider': {
+      id: '/api/public/billing/webhooks/$provider'
+      path: '/api/public/billing/webhooks/$provider'
+      fullPath: '/api/public/billing/webhooks/$provider'
+      preLoaderRoute: typeof ApiPublicBillingWebhooksProviderRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -930,8 +991,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminBillingDelinquencyRoute: typeof AuthenticatedAdminBillingDelinquencyRoute
   AuthenticatedAdminBillingPaymentsRoute: typeof AuthenticatedAdminBillingPaymentsRoute
   AuthenticatedAdminBillingPlansRoute: typeof AuthenticatedAdminBillingPlansRoute
+  AuthenticatedAdminBillingProvidersRoute: typeof AuthenticatedAdminBillingProvidersRoute
   AuthenticatedAdminBillingSettingsRoute: typeof AuthenticatedAdminBillingSettingsRoute
   AuthenticatedAdminBillingSubscriptionsRoute: typeof AuthenticatedAdminBillingSubscriptionsRoute
+  AuthenticatedAdminBillingWebhooksRoute: typeof AuthenticatedAdminBillingWebhooksRoute
   AuthenticatedAdminBillingIndexRoute: typeof AuthenticatedAdminBillingIndexRoute
 }
 
@@ -972,10 +1035,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminBillingPaymentsRoute:
     AuthenticatedAdminBillingPaymentsRoute,
   AuthenticatedAdminBillingPlansRoute: AuthenticatedAdminBillingPlansRoute,
+  AuthenticatedAdminBillingProvidersRoute:
+    AuthenticatedAdminBillingProvidersRoute,
   AuthenticatedAdminBillingSettingsRoute:
     AuthenticatedAdminBillingSettingsRoute,
   AuthenticatedAdminBillingSubscriptionsRoute:
     AuthenticatedAdminBillingSubscriptionsRoute,
+  AuthenticatedAdminBillingWebhooksRoute:
+    AuthenticatedAdminBillingWebhooksRoute,
   AuthenticatedAdminBillingIndexRoute: AuthenticatedAdminBillingIndexRoute,
 }
 
@@ -990,6 +1057,7 @@ const rootRouteChildren: RootRouteChildren = {
   QSlugRoute: QSlugRoute,
   ReuniaoTokenRoute: ReuniaoTokenRoute,
   ApiPublicWhatsappConnectionIdRoute: ApiPublicWhatsappConnectionIdRoute,
+  ApiPublicBillingWebhooksProviderRoute: ApiPublicBillingWebhooksProviderRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

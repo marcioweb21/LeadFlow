@@ -8,6 +8,8 @@ const TABS = [
   { to: "/admin/billing/plans", label: "Planos", exact: false },
   { to: "/admin/billing/payments", label: "Pagamentos", exact: false },
   { to: "/admin/billing/delinquency", label: "Inadimplência", exact: false },
+  { to: "/admin/billing/providers", label: "Provedores", exact: false },
+  { to: "/admin/billing/webhooks", label: "Logs de webhooks", exact: false },
   { to: "/admin/billing/settings", label: "Configurações", exact: false },
 ] as const;
 

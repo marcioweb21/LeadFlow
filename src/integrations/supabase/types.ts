@@ -1121,12 +1121,14 @@ export type Database = {
           event_id: string
           event_type: string
           id: string
+          normalized_type: string | null
           organization_id: string | null
           payload: Json
           payment_id: string | null
           processed: boolean
           processed_at: string | null
           provider: string
+          received_at: string
           subscription_id: string | null
         }
         Insert: {
@@ -1135,12 +1137,14 @@ export type Database = {
           event_id: string
           event_type: string
           id?: string
+          normalized_type?: string | null
           organization_id?: string | null
           payload?: Json
           payment_id?: string | null
           processed?: boolean
           processed_at?: string | null
           provider?: string
+          received_at?: string
           subscription_id?: string | null
         }
         Update: {
@@ -1149,12 +1153,14 @@ export type Database = {
           event_id?: string
           event_type?: string
           id?: string
+          normalized_type?: string | null
           organization_id?: string | null
           payload?: Json
           payment_id?: string | null
           processed?: boolean
           processed_at?: string | null
           provider?: string
+          received_at?: string
           subscription_id?: string | null
         }
         Relationships: [
@@ -3226,6 +3232,137 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      payment_provider_credentials: {
+        Row: {
+          api_key: string | null
+          created_at: string
+          environment: string
+          extra: Json
+          id: string
+          provider_id: string
+          updated_at: string
+          webhook_token: string | null
+        }
+        Insert: {
+          api_key?: string | null
+          created_at?: string
+          environment: string
+          extra?: Json
+          id?: string
+          provider_id: string
+          updated_at?: string
+          webhook_token?: string | null
+        }
+        Update: {
+          api_key?: string | null
+          created_at?: string
+          environment?: string
+          extra?: Json
+          id?: string
+          provider_id?: string
+          updated_at?: string
+          webhook_token?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_provider_credentials_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "payment_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_provider_history: {
+        Row: {
+          admin_id: string | null
+          created_at: string
+          id: string
+          new_provider: string
+          old_provider: string | null
+          reason: string | null
+        }
+        Insert: {
+          admin_id?: string | null
+          created_at?: string
+          id?: string
+          new_provider: string
+          old_provider?: string | null
+          reason?: string | null
+        }
+        Update: {
+          admin_id?: string | null
+          created_at?: string
+          id?: string
+          new_provider?: string
+          old_provider?: string | null
+          reason?: string | null
+        }
+        Relationships: []
+      }
+      payment_providers: {
+        Row: {
+          active: boolean
+          configured: boolean
+          connected: boolean
+          created_at: string
+          display_order: number
+          environment: string
+          id: string
+          is_default: boolean
+          last_event_at: string | null
+          last_event_type: string | null
+          last_test_at: string | null
+          last_test_message: string | null
+          last_test_ok: boolean | null
+          masked_identifier: string | null
+          name: string
+          slug: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          configured?: boolean
+          connected?: boolean
+          created_at?: string
+          display_order?: number
+          environment?: string
+          id?: string
+          is_default?: boolean
+          last_event_at?: string | null
+          last_event_type?: string | null
+          last_test_at?: string | null
+          last_test_message?: string | null
+          last_test_ok?: boolean | null
+          masked_identifier?: string | null
+          name: string
+          slug: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          configured?: boolean
+          connected?: boolean
+          created_at?: string
+          display_order?: number
+          environment?: string
+          id?: string
+          is_default?: boolean
+          last_event_at?: string | null
+          last_event_type?: string | null
+          last_test_at?: string | null
+          last_test_message?: string | null
+          last_test_ok?: boolean | null
+          masked_identifier?: string | null
+          name?: string
+          slug?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       people: {
         Row: {
