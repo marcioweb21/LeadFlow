@@ -12,7 +12,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
  */
 
 export const MODULES = [
-  { key: "commercial", label: "Comercial (CRM, funis, agenda, conversas)" },
+  { key: "commercial", label: "Comercial (CRM, pipeline, agenda, conversas)" },
   { key: "clients", label: "Clientes" },
   { key: "management", label: "Gestão (visão do negócio, contratos, SOS)" },
   { key: "finance", label: "Financeiro" },
