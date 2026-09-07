@@ -150,12 +150,23 @@ export async function recordEvent(
   });
 }
 
+/**
+ * Compatibilidade: os pontos antigos continuam chamando notifyOrg, mas agora o
+ * envio passa pelo motor central (permissões, preferências, silêncio e push).
+ */
 export async function notifyOrg(orgId: string, title: string, body: string, type: string, leadId: string | null) {
-  const { data: members } = await supabaseAdmin.from("profiles").select("id").eq("organization_id", orgId);
-  if (!members?.length) return;
-  await supabaseAdmin.from("notifications").insert(
-    members.map((m) => ({ organization_id: orgId, user_id: m.id, title, body, type, lead_id: leadId })),
-  );
+  const { notifySafe } = await import("@/lib/notifications/service.server");
+  await notifySafe({
+    orgId,
+    type,
+    title,
+    body,
+    leadId,
+    entityType: leadId ? "lead" : null,
+    entityId: leadId,
+    actionUrl: leadId ? "/leads" : null,
+    source: "scheduling",
+  });
 }
 
 /* ------------------------------------------------------------------ */
