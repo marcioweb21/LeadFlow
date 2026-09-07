@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/admin/billing/plans")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: BillingPlans;
+  component: BillingPlans,
 });
 
 type Draft = {
