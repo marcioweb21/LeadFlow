@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Bell, Loader2, Smartphone, Trash2 } from "lucide-react";
 import {
   getNotificationSettings,
+  getPushDiagnostics,
   listPushDevices,
   removePushDevice,
   sendTestNotification,
