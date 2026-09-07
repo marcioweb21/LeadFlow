@@ -95,6 +95,19 @@ export const requireModule = (module: ModuleKey) =>
       return next();
     });
 
+/** Middleware: aceita qualquer um dos módulos informados. */
+export const requireAnyModule = (modules: ModuleKey[]) =>
+  createMiddleware({ type: "function" })
+    .middleware([requireSupabaseAuth])
+    .server(async ({ next, context }) => {
+      const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
+      const access = await resolveAccess(supabase, userId);
+      if (!access.full && !modules.some((m) => access.modules.includes(m))) {
+        throw new Error("Você não tem permissão para acessar esta área.");
+      }
+      return next();
+    });
+
 /** Exige que o usuário seja owner/admin do workspace. */
 export const requireWorkspaceAdmin = createMiddleware({ type: "function" })
   .middleware([requireSupabaseAuth])
