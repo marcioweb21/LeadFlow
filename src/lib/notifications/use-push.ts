@@ -144,5 +144,5 @@ export function usePushNotifications() {
     setSubscribed(false);
   }, [supported]);
 
-  return { supported, permission, subscribed, busy, enable, disable };
+  return { supported, permission, subscribed, busy, swReady, needsInstall, enable, disable };
 }
