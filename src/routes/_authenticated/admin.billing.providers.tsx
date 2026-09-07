@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/admin/billing/providers")(
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: ProvidersPage;
+  component: ProvidersPage,
 });
 
 type ProviderRow = Awaited<ReturnType<typeof listPaymentProviders>>["rows"][number];
