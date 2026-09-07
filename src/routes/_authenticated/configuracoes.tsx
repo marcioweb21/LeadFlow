@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RolePermissionsCard } from "@/components/settings/role-permissions";
 import { WorkspaceCard } from "@/components/settings/workspace-card";
+import { NotificationSettingsCard } from "@/components/settings/notification-settings";
 import {
   Select,
   SelectContent,
@@ -71,6 +72,7 @@ function SettingsPage() {
           <TabsTrigger value="team">Time e papéis</TabsTrigger>
           <TabsTrigger value="workspace">Workspace</TabsTrigger>
           <TabsTrigger value="perms">Permissões</TabsTrigger>
+          <TabsTrigger value="notifications">Notificações</TabsTrigger>
           <TabsTrigger value="funnel">Funil</TabsTrigger>
           <TabsTrigger value="loss">Motivos de perda</TabsTrigger>
           <TabsTrigger value="data">Dados</TabsTrigger>
@@ -88,6 +90,9 @@ function SettingsPage() {
         </TabsContent>
         <TabsContent value="perms">
           <RolePermissionsCard />
+        </TabsContent>
+        <TabsContent value="notifications">
+          <NotificationSettingsCard />
         </TabsContent>
         <TabsContent value="funnel">
           <StagesCard />

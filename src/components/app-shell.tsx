@@ -59,6 +59,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { AccessGuard, myAccessQuery } from "@/components/access-guard";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import type { ModuleKey } from "@/lib/access-control";
 import { cn } from "@/lib/utils";
 
