@@ -34,12 +34,16 @@ export function NotificationSettingsCard() {
   const removeDeviceFn = useServerFn(removePushDevice);
   const testFn = useServerFn(sendTestNotification);
 
+  const diagnosticsFn = useServerFn(getPushDiagnostics);
+
   const { data, isLoading } = useQuery({ queryKey: ["notification-settings"], queryFn: () => settingsFn({}) });
   const { data: devices } = useQuery({ queryKey: ["push-devices"], queryFn: () => devicesFn({}) });
+  const { data: diagnostics } = useQuery({ queryKey: ["push-diagnostics"], queryFn: () => diagnosticsFn({}) });
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["notification-settings"] });
     void queryClient.invalidateQueries({ queryKey: ["push-devices"] });
+    void queryClient.invalidateQueries({ queryKey: ["push-diagnostics"] });
   };
 
   const saveSettings = async (patch: Record<string, unknown>) => {
