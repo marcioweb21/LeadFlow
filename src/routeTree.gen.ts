@@ -47,6 +47,7 @@ import { Route as AuthenticatedFinanceiroSplatRouteImport } from './routes/_auth
 import { Route as AuthenticatedQuizzesIndexRouteImport } from './routes/_authenticated/quizzes.index'
 import { Route as AuthenticatedQuizzesQuizIdRouteImport } from './routes/_authenticated/quizzes.$quizId'
 import { Route as AuthenticatedAdminBillingIndexRouteImport } from './routes/_authenticated/admin.billing.index'
+import { Route as AuthenticatedAdminBillingDelinquencyRouteImport } from './routes/_authenticated/admin.billing.delinquency'
 import { Route as AuthenticatedAdminBillingPaymentsRouteImport } from './routes/_authenticated/admin.billing.payments'
 import { Route as AuthenticatedAdminBillingPlansRouteImport } from './routes/_authenticated/admin.billing.plans'
 import { Route as AuthenticatedAdminBillingSubscriptionsRouteImport } from './routes/_authenticated/admin.billing.subscriptions'
@@ -257,6 +258,12 @@ const AuthenticatedAdminBillingIndexRoute =
     path: '/admin/billing/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminBillingDelinquencyRoute =
+  AuthenticatedAdminBillingDelinquencyRouteImport.update({
+    id: '/admin/billing/delinquency',
+    path: '/admin/billing/delinquency',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminBillingPaymentsRoute =
   AuthenticatedAdminBillingPaymentsRouteImport.update({
     id: '/admin/billing/payments',
@@ -319,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/quizzes/': typeof AuthenticatedQuizzesIndexRoute
+  '/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
   '/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
   '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
@@ -362,6 +370,7 @@ export interface FileRoutesByTo {
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/quizzes': typeof AuthenticatedQuizzesIndexRoute
+  '/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
   '/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
   '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
@@ -407,6 +416,7 @@ export interface FileRoutesById {
   '/_authenticated/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/quizzes/': typeof AuthenticatedQuizzesIndexRoute
+  '/_authenticated/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/_authenticated/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
   '/_authenticated/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
   '/_authenticated/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
@@ -452,6 +462,7 @@ export interface FileRouteTypes {
     | '/quizzes/$quizId'
     | '/admin/'
     | '/quizzes/'
+    | '/admin/billing/delinquency'
     | '/admin/billing/payments'
     | '/admin/billing/plans'
     | '/admin/billing/subscriptions'
@@ -495,6 +506,7 @@ export interface FileRouteTypes {
     | '/quizzes/$quizId'
     | '/admin'
     | '/quizzes'
+    | '/admin/billing/delinquency'
     | '/admin/billing/payments'
     | '/admin/billing/plans'
     | '/admin/billing/subscriptions'
@@ -539,6 +551,7 @@ export interface FileRouteTypes {
     | '/_authenticated/quizzes/$quizId'
     | '/_authenticated/admin/'
     | '/_authenticated/quizzes/'
+    | '/_authenticated/admin/billing/delinquency'
     | '/_authenticated/admin/billing/payments'
     | '/_authenticated/admin/billing/plans'
     | '/_authenticated/admin/billing/subscriptions'
@@ -824,6 +837,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBillingIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/billing/delinquency': {
+      id: '/_authenticated/admin/billing/delinquency'
+      path: '/admin/billing/delinquency'
+      fullPath: '/admin/billing/delinquency'
+      preLoaderRoute: typeof AuthenticatedAdminBillingDelinquencyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/billing/payments': {
       id: '/_authenticated/admin/billing/payments'
       path: '/admin/billing/payments'
@@ -887,6 +907,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedQuizzesQuizIdRoute: typeof AuthenticatedQuizzesQuizIdRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedQuizzesIndexRoute: typeof AuthenticatedQuizzesIndexRoute
+  AuthenticatedAdminBillingDelinquencyRoute: typeof AuthenticatedAdminBillingDelinquencyRoute
   AuthenticatedAdminBillingPaymentsRoute: typeof AuthenticatedAdminBillingPaymentsRoute
   AuthenticatedAdminBillingPlansRoute: typeof AuthenticatedAdminBillingPlansRoute
   AuthenticatedAdminBillingSubscriptionsRoute: typeof AuthenticatedAdminBillingSubscriptionsRoute
@@ -925,6 +946,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedQuizzesQuizIdRoute: AuthenticatedQuizzesQuizIdRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedQuizzesIndexRoute: AuthenticatedQuizzesIndexRoute,
+  AuthenticatedAdminBillingDelinquencyRoute:
+    AuthenticatedAdminBillingDelinquencyRoute,
   AuthenticatedAdminBillingPaymentsRoute:
     AuthenticatedAdminBillingPaymentsRoute,
   AuthenticatedAdminBillingPlansRoute: AuthenticatedAdminBillingPlansRoute,
