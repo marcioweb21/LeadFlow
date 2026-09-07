@@ -66,7 +66,7 @@ export function BuilderCanvas({ theme, question, index, total, device, onDeviceC
                   />
                   <RichTextView
                     html={question.config?.["descriptionHtml"] as string}
-                    legacy={question.description}
+                    legacy={question.description ?? null}
                     className="mt-3 text-sm opacity-80"
                   />
                   {bullets.length > 0 && (
