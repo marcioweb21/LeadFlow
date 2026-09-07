@@ -304,6 +304,37 @@ export const saveBillingPlan = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const deleteBillingPlan = createServerFn({ method: "POST" })
+  .middleware([requirePlatformAdmin])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+
+    const { data: before } = await supabase.from("plans").select("*").eq("id", data.id).maybeSingle();
+    if (!before) return { ok: true, archived: false };
+
+    // Assinaturas existentes continuam válidas: nunca removemos o plano usado por elas.
+    const { count } = await supabase
+      .from("subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("plan_id", data.id);
+
+    if ((count ?? 0) > 0) {
+      const { error } = await supabase
+        .from("plans")
+        .update({ active: false, status: "archived" })
+        .eq("id", data.id);
+      if (error) throw new Error(error.message);
+      await audit(supabase, userId, "plan.archive", "plan", data.id, before, { active: false, status: "archived" });
+      return { ok: true, archived: true, subscriptions: count ?? 0 };
+    }
+
+    const { error } = await supabase.from("plans").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await audit(supabase, userId, "plan.delete", "plan", data.id, before, null);
+    return { ok: true, archived: false };
+  });
+
 /* ------------------------------- Pagamentos ------------------------------- */
 
 export const listBillingPayments = createServerFn({ method: "GET" })
