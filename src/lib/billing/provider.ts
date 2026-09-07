@@ -119,21 +119,21 @@ abstract class BaseAdapter implements PaymentProviderAdapter {
   isConfigured(credentials: ProviderCredentials | null) {
     return Boolean(credentials?.apiKey);
   }
-  async testConnection(): Promise<ConnectionTest> {
+  async testConnection(_c: ProviderCredentials): Promise<ConnectionTest> {
     return { ok: false, message: `Teste de conexão ainda não disponível para ${this.label}.` };
   }
-  createCustomer = async (): Promise<ProviderCustomer> => notImplemented(this.slug);
-  getCustomer = async (): Promise<ProviderCustomer> => notImplemented(this.slug);
-  updateCustomer = async (): Promise<ProviderCustomer> => notImplemented(this.slug);
-  createSubscription = async (): Promise<ProviderSubscription> => notImplemented(this.slug);
-  getSubscription = async (): Promise<ProviderSubscription> => notImplemented(this.slug);
-  updateSubscription = async (): Promise<ProviderSubscription> => notImplemented(this.slug);
-  cancelSubscription = async (): Promise<void> => notImplemented(this.slug);
-  createPayment = async (): Promise<ProviderPayment> => notImplemented(this.slug);
-  getPayment = async (): Promise<ProviderPayment> => notImplemented(this.slug);
-  refundPayment = async (): Promise<void> => notImplemented(this.slug);
-  createCheckout = async (): Promise<{ url: string }> => notImplemented(this.slug);
-  handleWebhook = async (): Promise<NormalizedEvent> => notImplemented(this.slug);
+  createCustomer = async (..._a: any[]): Promise<ProviderCustomer> => notImplemented(this.slug);
+  getCustomer = async (..._a: any[]): Promise<ProviderCustomer> => notImplemented(this.slug);
+  updateCustomer = async (..._a: any[]): Promise<ProviderCustomer> => notImplemented(this.slug);
+  createSubscription = async (..._a: any[]): Promise<ProviderSubscription> => notImplemented(this.slug);
+  getSubscription = async (..._a: any[]): Promise<ProviderSubscription> => notImplemented(this.slug);
+  updateSubscription = async (..._a: any[]): Promise<ProviderSubscription> => notImplemented(this.slug);
+  cancelSubscription = async (..._a: any[]): Promise<void> => notImplemented(this.slug);
+  createPayment = async (..._a: any[]): Promise<ProviderPayment> => notImplemented(this.slug);
+  getPayment = async (..._a: any[]): Promise<ProviderPayment> => notImplemented(this.slug);
+  refundPayment = async (..._a: any[]): Promise<void> => notImplemented(this.slug);
+  createCheckout = async (..._a: any[]): Promise<{ url: string }> => notImplemented(this.slug);
+  handleWebhook = async (..._a: any[]): Promise<NormalizedEvent> => notImplemented(this.slug);
 }
 
 /* ---------------------------------- Asaas --------------------------------- */
