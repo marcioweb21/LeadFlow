@@ -68,6 +68,21 @@ function BillingPlans() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const deletion = useMutation({
+    mutationFn: (id: string) => remove({ data: { id } as never }),
+    onSuccess: (result: any) => {
+      queryClient.invalidateQueries({ queryKey: ["billing-plans"] });
+      toast.success(
+        result?.archived
+          ? "Plano arquivado. As assinaturas já existentes continuam ativas."
+          : "Plano excluído",
+      );
+      setToDelete(null);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+
   return (
     <AdminShell
       title="Planos"
