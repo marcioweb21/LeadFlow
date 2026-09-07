@@ -47,6 +47,7 @@ import { Route as AuthenticatedFinanceiroSplatRouteImport } from './routes/_auth
 import { Route as AuthenticatedQuizzesIndexRouteImport } from './routes/_authenticated/quizzes.index'
 import { Route as AuthenticatedQuizzesQuizIdRouteImport } from './routes/_authenticated/quizzes.$quizId'
 import { Route as AuthenticatedAdminBillingIndexRouteImport } from './routes/_authenticated/admin.billing.index'
+import { Route as AuthenticatedAdminBillingSubscriptionsRouteImport } from './routes/_authenticated/admin.billing.subscriptions'
 import { Route as ApiPublicWhatsappConnectionIdRouteImport } from './routes/api/public/whatsapp/$connectionId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -254,6 +255,12 @@ const AuthenticatedAdminBillingIndexRoute =
     path: '/admin/billing/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminBillingSubscriptionsRoute =
+  AuthenticatedAdminBillingSubscriptionsRouteImport.update({
+    id: '/admin/billing/subscriptions',
+    path: '/admin/billing/subscriptions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicWhatsappConnectionIdRoute =
   ApiPublicWhatsappConnectionIdRouteImport.update({
     id: '/api/public/whatsapp/$connectionId',
@@ -298,6 +305,7 @@ export interface FileRoutesByFullPath {
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/quizzes/': typeof AuthenticatedQuizzesIndexRoute
+  '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
 }
@@ -338,6 +346,7 @@ export interface FileRoutesByTo {
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/quizzes': typeof AuthenticatedQuizzesIndexRoute
+  '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/admin/billing': typeof AuthenticatedAdminBillingIndexRoute
 }
@@ -380,6 +389,7 @@ export interface FileRoutesById {
   '/_authenticated/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/quizzes/': typeof AuthenticatedQuizzesIndexRoute
+  '/_authenticated/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/_authenticated/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
 }
@@ -422,6 +432,7 @@ export interface FileRouteTypes {
     | '/quizzes/$quizId'
     | '/admin/'
     | '/quizzes/'
+    | '/admin/billing/subscriptions'
     | '/api/public/whatsapp/$connectionId'
     | '/admin/billing/'
   fileRoutesByTo: FileRoutesByTo
@@ -462,6 +473,7 @@ export interface FileRouteTypes {
     | '/quizzes/$quizId'
     | '/admin'
     | '/quizzes'
+    | '/admin/billing/subscriptions'
     | '/api/public/whatsapp/$connectionId'
     | '/admin/billing'
   id:
@@ -503,6 +515,7 @@ export interface FileRouteTypes {
     | '/_authenticated/quizzes/$quizId'
     | '/_authenticated/admin/'
     | '/_authenticated/quizzes/'
+    | '/_authenticated/admin/billing/subscriptions'
     | '/api/public/whatsapp/$connectionId'
     | '/_authenticated/admin/billing/'
   fileRoutesById: FileRoutesById
@@ -785,6 +798,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBillingIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/billing/subscriptions': {
+      id: '/_authenticated/admin/billing/subscriptions'
+      path: '/admin/billing/subscriptions'
+      fullPath: '/admin/billing/subscriptions'
+      preLoaderRoute: typeof AuthenticatedAdminBillingSubscriptionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/whatsapp/$connectionId': {
       id: '/api/public/whatsapp/$connectionId'
       path: '/api/public/whatsapp/$connectionId'
@@ -827,6 +847,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedQuizzesQuizIdRoute: typeof AuthenticatedQuizzesQuizIdRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedQuizzesIndexRoute: typeof AuthenticatedQuizzesIndexRoute
+  AuthenticatedAdminBillingSubscriptionsRoute: typeof AuthenticatedAdminBillingSubscriptionsRoute
   AuthenticatedAdminBillingIndexRoute: typeof AuthenticatedAdminBillingIndexRoute
 }
 
@@ -862,6 +883,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedQuizzesQuizIdRoute: AuthenticatedQuizzesQuizIdRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedQuizzesIndexRoute: AuthenticatedQuizzesIndexRoute,
+  AuthenticatedAdminBillingSubscriptionsRoute:
+    AuthenticatedAdminBillingSubscriptionsRoute,
   AuthenticatedAdminBillingIndexRoute: AuthenticatedAdminBillingIndexRoute,
 }
 
