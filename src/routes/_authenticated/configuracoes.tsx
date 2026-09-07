@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RolePermissionsCard } from "@/components/settings/role-permissions";
 import { WorkspaceCard } from "@/components/settings/workspace-card";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NotificationSettingsCard } from "@/components/settings/notification-settings";
 import {
   Select,
