@@ -126,6 +126,16 @@ function BillingPlans() {
                 >
                   Editar
                 </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-destructive hover:text-destructive"
+                  onClick={() =>
+                    setToDelete({ id: plan.id, name: plan.name, subscriptions: Number(plan.subscriptions ?? 0) })
+                  }
+                >
+                  Excluir
+                </Button>
               </td>
             </tr>
           ))}
