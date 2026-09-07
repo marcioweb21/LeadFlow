@@ -54,9 +54,24 @@ function deviceLabel(): string {
   return `${browser} — ${os}`;
 }
 
+/** iOS só entrega Web Push quando o site está instalado na tela de início. */
+function isIosSafari(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /iPhone|iPad|iPod/.test(navigator.userAgent);
+}
+
+function isStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia?.("(display-mode: standalone)").matches === true ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
 export function usePushNotifications() {
   const [permission, setPermission] = useState<PushPermission>("unsupported");
   const [subscribed, setSubscribed] = useState(false);
+  const [swReady, setSwReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const publicKeyFn = useServerFn(getPushPublicKey);
   const saveFn = useServerFn(savePushSubscription);
@@ -64,13 +79,21 @@ export function usePushNotifications() {
   const supported =
     typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
+  const needsInstall = isIosSafari() && !isStandalone();
+
   useEffect(() => {
     if (!supported) return;
     setPermission(Notification.permission as PushPermission);
-    void navigator.serviceWorker.getRegistration("/sw.js").then(async (reg) => {
-      const sub = await reg?.pushManager.getSubscription();
-      setSubscribed(Boolean(sub));
-    });
+    // Registra o service worker já na abertura: sem ele o dispositivo não
+    // recebe push com o navegador fechado.
+    void navigator.serviceWorker
+      .register("/sw.js", { scope: "/" })
+      .then(async (reg) => {
+        setSwReady(true);
+        const sub = await reg.pushManager.getSubscription();
+        setSubscribed(Boolean(sub));
+      })
+      .catch(() => setSwReady(false));
   }, [supported]);
 
   const enable = useCallback(async (): Promise<{ ok: boolean; reason?: string }> => {
@@ -121,5 +144,5 @@ export function usePushNotifications() {
     setSubscribed(false);
   }, [supported]);
 
-  return { supported, permission, subscribed, busy, enable, disable };
+  return { supported, permission, subscribed, busy, swReady, needsInstall, enable, disable };
 }

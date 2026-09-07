@@ -235,3 +235,33 @@ export const sendTestNotification = createServerFn({ method: "POST" })
     const result = await sendTestPush(userId);
     return { sent: result.sent };
   });
+
+/* ------------------------------- Diagnóstico ------------------------------ */
+
+/**
+ * Checklist do lado do servidor: chaves VAPID, dispositivos registrados e
+ * último envio bem-sucedido. O cliente complementa com permissão/SW.
+ */
+export const getPushDiagnostics = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
+    const { data } = await supabase
+      .from("push_subscriptions")
+      .select("id, last_sent_at, failure_count")
+      .eq("user_id", userId);
+
+    const devices = (data ?? []) as { last_sent_at: string | null; failure_count: number | null }[];
+    const lastSentAt = devices
+      .map((d) => d.last_sent_at)
+      .filter((v): v is string => Boolean(v))
+      .sort()
+      .at(-1) ?? null;
+
+    return {
+      vapidConfigured: Boolean(process.env["VAPID_PUBLIC_KEY"] && process.env["VAPID_PRIVATE_KEY"]),
+      deviceCount: devices.length,
+      failingDevices: devices.filter((d) => (d.failure_count ?? 0) > 0).length,
+      lastSentAt,
+    };
+  });

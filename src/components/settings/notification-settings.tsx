@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Bell, Loader2, Smartphone, Trash2 } from "lucide-react";
+import { Bell, CheckCircle2, Loader2, Smartphone, Trash2, XCircle } from "lucide-react";
 import {
   getNotificationSettings,
+  getPushDiagnostics,
   listPushDevices,
   removePushDevice,
   sendTestNotification,
@@ -33,12 +34,16 @@ export function NotificationSettingsCard() {
   const removeDeviceFn = useServerFn(removePushDevice);
   const testFn = useServerFn(sendTestNotification);
 
+  const diagnosticsFn = useServerFn(getPushDiagnostics);
+
   const { data, isLoading } = useQuery({ queryKey: ["notification-settings"], queryFn: () => settingsFn({}) });
   const { data: devices } = useQuery({ queryKey: ["push-devices"], queryFn: () => devicesFn({}) });
+  const { data: diagnostics } = useQuery({ queryKey: ["push-diagnostics"], queryFn: () => diagnosticsFn({}) });
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["notification-settings"] });
     void queryClient.invalidateQueries({ queryKey: ["push-devices"] });
+    void queryClient.invalidateQueries({ queryKey: ["push-diagnostics"] });
   };
 
   const saveSettings = async (patch: Record<string, unknown>) => {
@@ -143,6 +148,41 @@ export function NotificationSettingsCard() {
             ))}
           </ul>
         )}
+        {push.needsInstall && (
+          <p className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+            No iPhone, os avisos só chegam quando o Lead Flow está instalado na tela de início. Toque em Compartilhar →
+            “Adicionar à Tela de Início”, abra pelo ícone e ative as notificações por lá.
+          </p>
+        )}
+      </section>
+
+      <section className="card-soft p-6">
+        <h2 className="text-sm font-semibold">Diagnóstico das notificações</h2>
+        <p className="text-xs text-muted-foreground">Confira o que já está pronto neste dispositivo.</p>
+        <ul className="mt-4 space-y-2 text-sm">
+          <CheckRow ok={push.supported} label="Navegador compatível" />
+          <CheckRow
+            ok={push.permission === "granted"}
+            label="Permissão concedida"
+            hint={push.permission === "denied" ? "Bloqueado nas permissões do navegador" : "Toque em Ativar neste dispositivo"}
+          />
+          <CheckRow ok={push.swReady} label="Serviço de avisos instalado" />
+          <CheckRow ok={push.subscribed} label="Dispositivo registrado" />
+          <CheckRow ok={Boolean(diagnostics?.vapidConfigured)} label="Servidor de envio configurado" />
+          <CheckRow
+            ok={(diagnostics?.deviceCount ?? 0) > 0}
+            label={`Aparelhos ativos na sua conta: ${diagnostics?.deviceCount ?? 0}`}
+          />
+          <CheckRow
+            ok={Boolean(diagnostics?.lastSentAt)}
+            label={
+              diagnostics?.lastSentAt
+                ? `Último envio: ${new Date(diagnostics.lastSentAt).toLocaleString("pt-BR")}`
+                : "Nenhum aviso enviado ainda"
+            }
+            hint="Use o botão Enviar teste acima"
+          />
+        </ul>
       </section>
 
       <section className="card-soft p-6">
@@ -247,5 +287,21 @@ function ToggleRow({
       </div>
       <Switch checked={checked} onCheckedChange={onChange} />
     </div>
+  );
+}
+
+function CheckRow({ ok, label, hint }: { ok: boolean; label: string; hint?: string }) {
+  return (
+    <li className="flex items-start gap-2">
+      {ok ? (
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+      ) : (
+        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+      )}
+      <div className="min-w-0">
+        <p className="text-sm">{label}</p>
+        {!ok && hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      </div>
+    </li>
   );
 }
