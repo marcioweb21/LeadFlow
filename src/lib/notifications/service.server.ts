@@ -150,7 +150,6 @@ async function pushToUser(userId: string, payload: Parameters<typeof sendPush>[1
     } else if (result.gone) {
       await supabaseAdmin.from("push_subscriptions").delete().eq("id", sub.id);
     } else {
-      await supabaseAdmin.rpc as unknown as never; // noop para manter tipagem simples
       const { data: current } = await supabaseAdmin.from("push_subscriptions").select("failure_count").eq("id", sub.id).maybeSingle();
       await supabaseAdmin
         .from("push_subscriptions")
