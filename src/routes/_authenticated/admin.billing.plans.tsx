@@ -203,6 +203,31 @@ function BillingPlans() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={Boolean(toDelete)} onOpenChange={(open) => !open && setToDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir plano</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {toDelete && toDelete.subscriptions > 0
+              ? `“${toDelete.name}” tem ${toDelete.subscriptions} assinatura(s). Ele sai da lista de venda e é arquivado — nenhuma conta já cadastrada é desativada.`
+              : `“${toDelete?.name}” será removido definitivamente.`}
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setToDelete(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deletion.isPending}
+              onClick={() => toDelete && deletion.mutate(toDelete.id)}
+            >
+              {deletion.isPending ? "Excluindo…" : "Excluir"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AdminShell>
   );
 }
