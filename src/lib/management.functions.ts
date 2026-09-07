@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireModule } from "@/lib/access-control";
+import { requireAnyModule, requireModule } from "@/lib/access-control";
 
 /**
  * Módulo de GESTÃO (fundação ERP).
@@ -449,7 +449,7 @@ export const updateSosAlert = createServerFn({ method: "POST" })
 
 /** Pessoas: listagem + custo agregado (salários só chegam a quem tem permissão). */
 export const listPeople = createServerFn({ method: "GET" })
-  .middleware([requireModule("management")])
+  .middleware([requireAnyModule(["people", "management"])])
   .handler(async ({ context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
     const orgId = await orgIdOf(supabase, userId);
@@ -516,7 +516,7 @@ const personInput = z.object({
 });
 
 export const upsertPerson = createServerFn({ method: "POST" })
-  .middleware([requireModule("management")])
+  .middleware([requireAnyModule(["people", "management"])])
   .inputValidator((input) => personInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
@@ -553,7 +553,7 @@ export const upsertPerson = createServerFn({ method: "POST" })
   });
 
 export const deletePerson = createServerFn({ method: "POST" })
-  .middleware([requireModule("management")])
+  .middleware([requireAnyModule(["people", "management"])])
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };

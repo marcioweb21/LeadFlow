@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   ASSIGNABLE_ROLES,
   MODULES,
+  MODULE_PERMISSIONS,
   requireWorkspaceAdmin,
   resolveAccess,
   type ModuleKey,
