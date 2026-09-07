@@ -23,6 +23,23 @@ export const MODULES = [
 
 export type ModuleKey = (typeof MODULES)[number]["key"];
 
+/**
+ * Permissões granulares que cada módulo implica.
+ *
+ * As policies do banco (has_permission) usam permissões finas como
+ * `finance.view`. Ligar um módulo na tela precisa conceder também essas
+ * permissões, senão a tela abre mas o banco devolve zero linhas.
+ */
+export const MODULE_PERMISSIONS: Record<ModuleKey, string[]> = {
+  commercial: [],
+  clients: ["clients.view", "clients.create", "clients.edit"],
+  management: ["management.view", "contracts.view", "contracts.create", "contracts.edit"],
+  finance: ["finance.view", "finance.create", "finance.edit", "finance.approve"],
+  people: ["people.view", "people.create", "people.edit", "people.view_salary"],
+  automations: [],
+  settings: [],
+};
+
 export const ASSIGNABLE_ROLES = ["admin", "ceo", "manager", "closer", "sdr", "viewer"] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
