@@ -92,7 +92,16 @@ function SettingsPage() {
           <RolePermissionsCard />
         </TabsContent>
         <TabsContent value="notifications">
-          <NotificationSettingsCard />
+          <div className="space-y-4">
+            <div className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
+              <div>
+                <p className="text-sm font-medium">Suas notificações</p>
+                <p className="text-xs text-muted-foreground">Abra o sino para ver os avisos recentes.</p>
+              </div>
+              <NotificationBell />
+            </div>
+            <NotificationSettingsCard />
+          </div>
         </TabsContent>
         <TabsContent value="funnel">
           <StagesCard />
