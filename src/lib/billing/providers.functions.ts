@@ -281,3 +281,42 @@ export const listWebhookEvents = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return { rows: (data ?? []) as any[] };
   });
+
+/* ------------------------------ Testar webhook ---------------------------- */
+
+/** Dispara um ping assinado no próprio endpoint público para validar a rota. */
+export const testWebhookEndpoint = createServerFn({ method: "POST" })
+  .middleware([requirePlatformAdmin])
+  .inputValidator((input) => z.object({ providerId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase } = context as unknown as Ctx;
+    const { readCredentials } = await import("@/lib/billing/credentials.server");
+
+    const { data: provider } = await supabase
+      .from("payment_providers")
+      .select("id, slug, environment")
+      .eq("id", data.providerId)
+      .maybeSingle();
+    if (!provider) throw new Error("Provedor não encontrado.");
+
+    const credentials = await readCredentials(provider.id, provider.environment);
+    const baseUrl = process.env["PUBLIC_SITE_URL"] ?? "https://agency-ops-os.lovable.app";
+    const url = `${baseUrl}/api/public/billing/webhooks/${provider.slug}`;
+
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-leadflow-ping": "1",
+          ...(credentials?.webhookToken ? { "asaas-access-token": credentials.webhookToken } : {}),
+        },
+        body: JSON.stringify({ event: "PING" }),
+      });
+      return response.ok
+        ? { ok: true, message: "Endpoint respondeu corretamente ao teste." }
+        : { ok: false, message: `Endpoint respondeu ${response.status}.` };
+    } catch {
+      return { ok: false, message: "Não foi possível alcançar o endpoint de webhook." };
+    }
+  });
