@@ -59,7 +59,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { AccessGuard, myAccessQuery } from "@/components/access-guard";
-import { NotificationBell } from "@/components/notifications/notification-bell";
 import type { ModuleKey } from "@/lib/access-control";
 import { cn } from "@/lib/utils";
 
@@ -116,7 +115,7 @@ const GROUPS: NavGroup[] = [
       { to: "/conversas", label: "Conversas", icon: MessageSquare, roles: COMMERCIAL },
       { to: "/quizzes", label: "Formulários", icon: ClipboardList, roles: LEADERSHIP },
       { to: "/agendamentos", label: "Agendamentos", icon: Calendar, roles: COMMERCIAL },
-      { to: "/pipeline", label: "Funis", icon: GitBranch, roles: COMMERCIAL },
+      { to: "/pipeline", label: "Pipeline", icon: GitBranch, roles: COMMERCIAL },
       { to: "/agenda", label: "Agenda", icon: CalendarDays, roles: COMMERCIAL },
     ],
   },
@@ -412,7 +411,6 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
           </div>
           <div className="ml-auto flex items-center gap-2">
             {actions}
-            <NotificationBell />
           </div>
         </header>
         <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">
