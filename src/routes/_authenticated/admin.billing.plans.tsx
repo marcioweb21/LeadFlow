@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { INTERVAL_LABEL, listBillingPlans, saveBillingPlan } from "@/lib/billing.functions";
+import { INTERVAL_LABEL, deleteBillingPlan, listBillingPlans, saveBillingPlan } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/billing/plans")({
   head: () => ({
