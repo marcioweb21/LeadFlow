@@ -50,6 +50,7 @@ import { Route as AuthenticatedAdminBillingIndexRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminBillingDelinquencyRouteImport } from './routes/_authenticated/admin.billing.delinquency'
 import { Route as AuthenticatedAdminBillingPaymentsRouteImport } from './routes/_authenticated/admin.billing.payments'
 import { Route as AuthenticatedAdminBillingPlansRouteImport } from './routes/_authenticated/admin.billing.plans'
+import { Route as AuthenticatedAdminBillingSettingsRouteImport } from './routes/_authenticated/admin.billing.settings'
 import { Route as AuthenticatedAdminBillingSubscriptionsRouteImport } from './routes/_authenticated/admin.billing.subscriptions'
 import { Route as ApiPublicWhatsappConnectionIdRouteImport } from './routes/api/public/whatsapp/$connectionId'
 
@@ -276,6 +277,12 @@ const AuthenticatedAdminBillingPlansRoute =
     path: '/admin/billing/plans',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminBillingSettingsRoute =
+  AuthenticatedAdminBillingSettingsRouteImport.update({
+    id: '/admin/billing/settings',
+    path: '/admin/billing/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminBillingSubscriptionsRoute =
   AuthenticatedAdminBillingSubscriptionsRouteImport.update({
     id: '/admin/billing/subscriptions',
@@ -329,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
   '/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
+  '/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
   '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
@@ -373,6 +381,7 @@ export interface FileRoutesByTo {
   '/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
   '/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
+  '/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
   '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/admin/billing': typeof AuthenticatedAdminBillingIndexRoute
@@ -419,6 +428,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/_authenticated/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
   '/_authenticated/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
+  '/_authenticated/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
   '/_authenticated/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/_authenticated/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
@@ -465,6 +475,7 @@ export interface FileRouteTypes {
     | '/admin/billing/delinquency'
     | '/admin/billing/payments'
     | '/admin/billing/plans'
+    | '/admin/billing/settings'
     | '/admin/billing/subscriptions'
     | '/api/public/whatsapp/$connectionId'
     | '/admin/billing/'
@@ -509,6 +520,7 @@ export interface FileRouteTypes {
     | '/admin/billing/delinquency'
     | '/admin/billing/payments'
     | '/admin/billing/plans'
+    | '/admin/billing/settings'
     | '/admin/billing/subscriptions'
     | '/api/public/whatsapp/$connectionId'
     | '/admin/billing'
@@ -554,6 +566,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/billing/delinquency'
     | '/_authenticated/admin/billing/payments'
     | '/_authenticated/admin/billing/plans'
+    | '/_authenticated/admin/billing/settings'
     | '/_authenticated/admin/billing/subscriptions'
     | '/api/public/whatsapp/$connectionId'
     | '/_authenticated/admin/billing/'
@@ -858,6 +871,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBillingPlansRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/billing/settings': {
+      id: '/_authenticated/admin/billing/settings'
+      path: '/admin/billing/settings'
+      fullPath: '/admin/billing/settings'
+      preLoaderRoute: typeof AuthenticatedAdminBillingSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/billing/subscriptions': {
       id: '/_authenticated/admin/billing/subscriptions'
       path: '/admin/billing/subscriptions'
@@ -910,6 +930,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminBillingDelinquencyRoute: typeof AuthenticatedAdminBillingDelinquencyRoute
   AuthenticatedAdminBillingPaymentsRoute: typeof AuthenticatedAdminBillingPaymentsRoute
   AuthenticatedAdminBillingPlansRoute: typeof AuthenticatedAdminBillingPlansRoute
+  AuthenticatedAdminBillingSettingsRoute: typeof AuthenticatedAdminBillingSettingsRoute
   AuthenticatedAdminBillingSubscriptionsRoute: typeof AuthenticatedAdminBillingSubscriptionsRoute
   AuthenticatedAdminBillingIndexRoute: typeof AuthenticatedAdminBillingIndexRoute
 }
@@ -951,6 +972,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminBillingPaymentsRoute:
     AuthenticatedAdminBillingPaymentsRoute,
   AuthenticatedAdminBillingPlansRoute: AuthenticatedAdminBillingPlansRoute,
+  AuthenticatedAdminBillingSettingsRoute:
+    AuthenticatedAdminBillingSettingsRoute,
   AuthenticatedAdminBillingSubscriptionsRoute:
     AuthenticatedAdminBillingSubscriptionsRoute,
   AuthenticatedAdminBillingIndexRoute: AuthenticatedAdminBillingIndexRoute,
