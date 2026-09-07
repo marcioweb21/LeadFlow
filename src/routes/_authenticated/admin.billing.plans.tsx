@@ -41,7 +41,9 @@ const EMPTY: Draft = { name: "", description: "", price: "", billing_interval: "
 function BillingPlans() {
   const queryClient = useQueryClient();
   const save = useServerFn(saveBillingPlan);
+  const remove = useServerFn(deleteBillingPlan);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [toDelete, setToDelete] = useState<{ id: string; name: string; subscriptions: number } | null>(null);
 
   const { data, isLoading } = useQuery({ queryKey: ["billing-plans"], queryFn: () => listBillingPlans() });
 
