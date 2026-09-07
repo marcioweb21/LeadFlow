@@ -412,7 +412,6 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
           </div>
           <div className="ml-auto flex items-center gap-2">
             {actions}
-            <NotificationBell />
           </div>
         </header>
         <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">
