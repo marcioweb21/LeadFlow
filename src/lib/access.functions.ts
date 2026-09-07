@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   ASSIGNABLE_ROLES,
   MODULES,
+  MODULE_PERMISSIONS,
   requireWorkspaceAdmin,
   resolveAccess,
   type ModuleKey,
@@ -56,19 +57,23 @@ export const setRoleModuleAccess = createServerFn({ method: "POST" })
     const moduleKey = data.module as ModuleKey;
     if (!MODULES.some((m) => m.key === moduleKey)) throw new Error("Módulo inválido.");
 
-    const permission = `module.${moduleKey}`;
+    // O módulo controla a navegação; as permissões finas destravam os dados no banco.
+    const permissions = [`module.${moduleKey}`, ...MODULE_PERMISSIONS[moduleKey]];
 
     if (data.enabled) {
       const { error } = await supabase
         .from("role_permissions")
-        .upsert({ role: data.role, permission }, { onConflict: "role,permission" });
+        .upsert(
+          permissions.map((permission) => ({ role: data.role, permission })),
+          { onConflict: "role,permission" },
+        );
       if (error) throw new Error(error.message);
     } else {
       const { error } = await supabase
         .from("role_permissions")
         .delete()
         .eq("role", data.role)
-        .eq("permission", permission);
+        .in("permission", permissions);
       if (error) throw new Error(error.message);
     }
 
