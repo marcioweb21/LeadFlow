@@ -46,6 +46,12 @@ import { Route as AuthenticatedConviteTokenRouteImport } from './routes/_authent
 import { Route as AuthenticatedFinanceiroSplatRouteImport } from './routes/_authenticated/financeiro.$'
 import { Route as AuthenticatedQuizzesIndexRouteImport } from './routes/_authenticated/quizzes.index'
 import { Route as AuthenticatedQuizzesQuizIdRouteImport } from './routes/_authenticated/quizzes.$quizId'
+import { Route as AuthenticatedAdminBillingIndexRouteImport } from './routes/_authenticated/admin.billing.index'
+import { Route as AuthenticatedAdminBillingDelinquencyRouteImport } from './routes/_authenticated/admin.billing.delinquency'
+import { Route as AuthenticatedAdminBillingPaymentsRouteImport } from './routes/_authenticated/admin.billing.payments'
+import { Route as AuthenticatedAdminBillingPlansRouteImport } from './routes/_authenticated/admin.billing.plans'
+import { Route as AuthenticatedAdminBillingSettingsRouteImport } from './routes/_authenticated/admin.billing.settings'
+import { Route as AuthenticatedAdminBillingSubscriptionsRouteImport } from './routes/_authenticated/admin.billing.subscriptions'
 import { Route as ApiPublicWhatsappConnectionIdRouteImport } from './routes/api/public/whatsapp/$connectionId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -247,6 +253,42 @@ const AuthenticatedQuizzesQuizIdRoute =
     path: '/quizzes/$quizId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminBillingIndexRoute =
+  AuthenticatedAdminBillingIndexRouteImport.update({
+    id: '/admin/billing/',
+    path: '/admin/billing/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminBillingDelinquencyRoute =
+  AuthenticatedAdminBillingDelinquencyRouteImport.update({
+    id: '/admin/billing/delinquency',
+    path: '/admin/billing/delinquency',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminBillingPaymentsRoute =
+  AuthenticatedAdminBillingPaymentsRouteImport.update({
+    id: '/admin/billing/payments',
+    path: '/admin/billing/payments',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminBillingPlansRoute =
+  AuthenticatedAdminBillingPlansRouteImport.update({
+    id: '/admin/billing/plans',
+    path: '/admin/billing/plans',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminBillingSettingsRoute =
+  AuthenticatedAdminBillingSettingsRouteImport.update({
+    id: '/admin/billing/settings',
+    path: '/admin/billing/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminBillingSubscriptionsRoute =
+  AuthenticatedAdminBillingSubscriptionsRouteImport.update({
+    id: '/admin/billing/subscriptions',
+    path: '/admin/billing/subscriptions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicWhatsappConnectionIdRoute =
   ApiPublicWhatsappConnectionIdRouteImport.update({
     id: '/api/public/whatsapp/$connectionId',
@@ -291,7 +333,13 @@ export interface FileRoutesByFullPath {
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/quizzes/': typeof AuthenticatedQuizzesIndexRoute
+  '/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
+  '/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
+  '/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
+  '/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
+  '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
+  '/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -330,7 +378,13 @@ export interface FileRoutesByTo {
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/quizzes': typeof AuthenticatedQuizzesIndexRoute
+  '/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
+  '/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
+  '/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
+  '/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
+  '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
+  '/admin/billing': typeof AuthenticatedAdminBillingIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -371,7 +425,13 @@ export interface FileRoutesById {
   '/_authenticated/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/quizzes/': typeof AuthenticatedQuizzesIndexRoute
+  '/_authenticated/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
+  '/_authenticated/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
+  '/_authenticated/admin/billing/plans': typeof AuthenticatedAdminBillingPlansRoute
+  '/_authenticated/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
+  '/_authenticated/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
+  '/_authenticated/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -412,7 +472,13 @@ export interface FileRouteTypes {
     | '/quizzes/$quizId'
     | '/admin/'
     | '/quizzes/'
+    | '/admin/billing/delinquency'
+    | '/admin/billing/payments'
+    | '/admin/billing/plans'
+    | '/admin/billing/settings'
+    | '/admin/billing/subscriptions'
     | '/api/public/whatsapp/$connectionId'
+    | '/admin/billing/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -451,7 +517,13 @@ export interface FileRouteTypes {
     | '/quizzes/$quizId'
     | '/admin'
     | '/quizzes'
+    | '/admin/billing/delinquency'
+    | '/admin/billing/payments'
+    | '/admin/billing/plans'
+    | '/admin/billing/settings'
+    | '/admin/billing/subscriptions'
     | '/api/public/whatsapp/$connectionId'
+    | '/admin/billing'
   id:
     | '__root__'
     | '/'
@@ -491,7 +563,13 @@ export interface FileRouteTypes {
     | '/_authenticated/quizzes/$quizId'
     | '/_authenticated/admin/'
     | '/_authenticated/quizzes/'
+    | '/_authenticated/admin/billing/delinquency'
+    | '/_authenticated/admin/billing/payments'
+    | '/_authenticated/admin/billing/plans'
+    | '/_authenticated/admin/billing/settings'
+    | '/_authenticated/admin/billing/subscriptions'
     | '/api/public/whatsapp/$connectionId'
+    | '/_authenticated/admin/billing/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -765,6 +843,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedQuizzesQuizIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/billing/': {
+      id: '/_authenticated/admin/billing/'
+      path: '/admin/billing'
+      fullPath: '/admin/billing/'
+      preLoaderRoute: typeof AuthenticatedAdminBillingIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/billing/delinquency': {
+      id: '/_authenticated/admin/billing/delinquency'
+      path: '/admin/billing/delinquency'
+      fullPath: '/admin/billing/delinquency'
+      preLoaderRoute: typeof AuthenticatedAdminBillingDelinquencyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/billing/payments': {
+      id: '/_authenticated/admin/billing/payments'
+      path: '/admin/billing/payments'
+      fullPath: '/admin/billing/payments'
+      preLoaderRoute: typeof AuthenticatedAdminBillingPaymentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/billing/plans': {
+      id: '/_authenticated/admin/billing/plans'
+      path: '/admin/billing/plans'
+      fullPath: '/admin/billing/plans'
+      preLoaderRoute: typeof AuthenticatedAdminBillingPlansRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/billing/settings': {
+      id: '/_authenticated/admin/billing/settings'
+      path: '/admin/billing/settings'
+      fullPath: '/admin/billing/settings'
+      preLoaderRoute: typeof AuthenticatedAdminBillingSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/billing/subscriptions': {
+      id: '/_authenticated/admin/billing/subscriptions'
+      path: '/admin/billing/subscriptions'
+      fullPath: '/admin/billing/subscriptions'
+      preLoaderRoute: typeof AuthenticatedAdminBillingSubscriptionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/whatsapp/$connectionId': {
       id: '/api/public/whatsapp/$connectionId'
       path: '/api/public/whatsapp/$connectionId'
@@ -807,6 +927,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedQuizzesQuizIdRoute: typeof AuthenticatedQuizzesQuizIdRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedQuizzesIndexRoute: typeof AuthenticatedQuizzesIndexRoute
+  AuthenticatedAdminBillingDelinquencyRoute: typeof AuthenticatedAdminBillingDelinquencyRoute
+  AuthenticatedAdminBillingPaymentsRoute: typeof AuthenticatedAdminBillingPaymentsRoute
+  AuthenticatedAdminBillingPlansRoute: typeof AuthenticatedAdminBillingPlansRoute
+  AuthenticatedAdminBillingSettingsRoute: typeof AuthenticatedAdminBillingSettingsRoute
+  AuthenticatedAdminBillingSubscriptionsRoute: typeof AuthenticatedAdminBillingSubscriptionsRoute
+  AuthenticatedAdminBillingIndexRoute: typeof AuthenticatedAdminBillingIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -841,6 +967,16 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedQuizzesQuizIdRoute: AuthenticatedQuizzesQuizIdRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedQuizzesIndexRoute: AuthenticatedQuizzesIndexRoute,
+  AuthenticatedAdminBillingDelinquencyRoute:
+    AuthenticatedAdminBillingDelinquencyRoute,
+  AuthenticatedAdminBillingPaymentsRoute:
+    AuthenticatedAdminBillingPaymentsRoute,
+  AuthenticatedAdminBillingPlansRoute: AuthenticatedAdminBillingPlansRoute,
+  AuthenticatedAdminBillingSettingsRoute:
+    AuthenticatedAdminBillingSettingsRoute,
+  AuthenticatedAdminBillingSubscriptionsRoute:
+    AuthenticatedAdminBillingSubscriptionsRoute,
+  AuthenticatedAdminBillingIndexRoute: AuthenticatedAdminBillingIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

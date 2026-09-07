@@ -1081,6 +1081,215 @@ export type Database = {
           },
         ]
       }
+      billing_audit_log: {
+        Row: {
+          action: string
+          admin_user_id: string | null
+          created_at: string
+          data_after: Json | null
+          data_before: Json | null
+          id: string
+          resource: string
+          resource_id: string | null
+        }
+        Insert: {
+          action: string
+          admin_user_id?: string | null
+          created_at?: string
+          data_after?: Json | null
+          data_before?: Json | null
+          id?: string
+          resource: string
+          resource_id?: string | null
+        }
+        Update: {
+          action?: string
+          admin_user_id?: string | null
+          created_at?: string
+          data_after?: Json | null
+          data_before?: Json | null
+          id?: string
+          resource?: string
+          resource_id?: string | null
+        }
+        Relationships: []
+      }
+      billing_events: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          event_id: string
+          event_type: string
+          id: string
+          organization_id: string | null
+          payload: Json
+          payment_id: string | null
+          processed: boolean
+          processed_at: string | null
+          provider: string
+          subscription_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          event_id: string
+          event_type: string
+          id?: string
+          organization_id?: string | null
+          payload?: Json
+          payment_id?: string | null
+          processed?: boolean
+          processed_at?: string | null
+          provider?: string
+          subscription_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          event_id?: string
+          event_type?: string
+          id?: string
+          organization_id?: string | null
+          payload?: Json
+          payment_id?: string | null
+          processed?: boolean
+          processed_at?: string | null
+          provider?: string
+          subscription_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_events_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "billing_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_events_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          due_date: string | null
+          id: string
+          organization_id: string
+          overdue_at: string | null
+          paid_at: string | null
+          payment_method: string
+          plan_id: string | null
+          provider: string
+          provider_payment_id: string | null
+          status: string
+          subscription_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          organization_id: string
+          overdue_at?: string | null
+          paid_at?: string | null
+          payment_method?: string
+          plan_id?: string | null
+          provider?: string
+          provider_payment_id?: string | null
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          organization_id?: string
+          overdue_at?: string | null
+          paid_at?: string | null
+          payment_method?: string
+          plan_id?: string | null
+          provider?: string
+          provider_payment_id?: string | null
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_payments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_payments_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_settings: {
+        Row: {
+          allow_read_when_restricted: boolean
+          allow_write_when_restricted: boolean
+          created_at: string
+          grace_period_days: number
+          id: boolean
+          provider: string
+          provider_connected: boolean
+          suspend_after_days: number
+          updated_at: string
+        }
+        Insert: {
+          allow_read_when_restricted?: boolean
+          allow_write_when_restricted?: boolean
+          created_at?: string
+          grace_period_days?: number
+          id?: boolean
+          provider?: string
+          provider_connected?: boolean
+          suspend_after_days?: number
+          updated_at?: string
+        }
+        Update: {
+          allow_read_when_restricted?: boolean
+          allow_write_when_restricted?: boolean
+          created_at?: string
+          grace_period_days?: number
+          id?: boolean
+          provider?: string
+          provider_connected?: boolean
+          suspend_after_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       calendar_availability: {
         Row: {
           calendar_id: string
@@ -3321,38 +3530,56 @@ export type Database = {
       }
       plans: {
         Row: {
+          active: boolean
           billing_cycle: string
+          billing_interval: string
+          billing_interval_count: number
           created_at: string
           currency: string
           description: string | null
+          display_order: number
+          features: Json
           id: string
           limits: Json
           name: string
           price: number
+          slug: string | null
           status: string
           updated_at: string
         }
         Insert: {
+          active?: boolean
           billing_cycle?: string
+          billing_interval?: string
+          billing_interval_count?: number
           created_at?: string
           currency?: string
           description?: string | null
+          display_order?: number
+          features?: Json
           id?: string
           limits?: Json
           name: string
           price?: number
+          slug?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
+          active?: boolean
           billing_cycle?: string
+          billing_interval?: string
+          billing_interval_count?: number
           created_at?: string
           currency?: string
           description?: string | null
+          display_order?: number
+          features?: Json
           id?: string
           limits?: Json
           name?: string
           price?: number
+          slug?: string | null
           status?: string
           updated_at?: string
         }
@@ -4208,13 +4435,19 @@ export type Database = {
         Row: {
           amount: number | null
           billing_cycle: string
+          billing_interval: string
           canceled_at: string | null
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
+          grace_period_until: string | null
           id: string
+          next_billing_date: string | null
           organization_id: string
           plan_id: string | null
+          provider: string
+          provider_customer_id: string | null
+          provider_subscription_id: string | null
           started_at: string
           status: string
           trial_ends_at: string | null
@@ -4223,13 +4456,19 @@ export type Database = {
         Insert: {
           amount?: number | null
           billing_cycle?: string
+          billing_interval?: string
           canceled_at?: string | null
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          grace_period_until?: string | null
           id?: string
+          next_billing_date?: string | null
           organization_id: string
           plan_id?: string | null
+          provider?: string
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
           started_at?: string
           status?: string
           trial_ends_at?: string | null
@@ -4238,13 +4477,19 @@ export type Database = {
         Update: {
           amount?: number | null
           billing_cycle?: string
+          billing_interval?: string
           canceled_at?: string | null
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          grace_period_until?: string | null
           id?: string
+          next_billing_date?: string | null
           organization_id?: string
           plan_id?: string | null
+          provider?: string
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
           started_at?: string
           status?: string
           trial_ends_at?: string | null
@@ -4945,6 +5190,7 @@ export type Database = {
       is_platform_admin: { Args: { _user_id?: string }; Returns: boolean }
       is_workspace_member: { Args: { _org_id: string }; Returns: boolean }
       mark_overdue_entries: { Args: { _org_id: string }; Returns: number }
+      workspace_can_operate: { Args: { _org_id?: string }; Returns: boolean }
       workspace_role: { Args: { _org_id: string }; Returns: string }
     }
     Enums: {
