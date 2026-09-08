@@ -10,6 +10,7 @@ import {
   Users,
   ArrowLeft,
   Wallet,
+  FlaskConical,
 } from "lucide-react";
 import { amIPlatformAdmin } from "@/lib/platform.functions";
 import { cn } from "@/lib/utils";

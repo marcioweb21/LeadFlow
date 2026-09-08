@@ -59,6 +59,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { AccessGuard, myAccessQuery } from "@/components/access-guard";
+import { TrialBanner, TrialGate } from "@/components/trial-gate";
 import type { ModuleKey } from "@/lib/access-control";
 import { cn } from "@/lib/utils";
 
@@ -413,8 +414,11 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
             {actions}
           </div>
         </header>
+        <TrialBanner />
         <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">
-          {currentModule ? <AccessGuard module={currentModule}>{children}</AccessGuard> : children}
+          <TrialGate>
+            {currentModule ? <AccessGuard module={currentModule}>{children}</AccessGuard> : children}
+          </TrialGate>
         </main>
 
       </div>
