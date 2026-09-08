@@ -27,7 +27,7 @@ export const Route = createFileRoute("/convite-teste/$token")({
 function TestInvitePage() {
   const { token } = useParams({ from: "/convite-teste/$token" });
   const [form, setForm] = useState({ name: "", email: "", password: "", company: "" });
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<null | { autoApproved: boolean }>(null);
 
   const check = useQuery({
     queryKey: ["test-invite", token],
@@ -37,10 +37,11 @@ function TestInvitePage() {
 
   const submit = useMutation({
     mutationFn: () => requestTestAccount({ data: { token, ...form } }),
-    onSuccess: () => setSent(true),
+    onSuccess: (result) => setSent({ autoApproved: result?.autoApproved === true }),
     onError: (error: unknown) =>
       toast.error(error instanceof Error ? error.message : "Não foi possível enviar a solicitação"),
   });
+
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -59,12 +60,14 @@ function TestInvitePage() {
           </>
         ) : sent ? (
           <>
-            <h1 className="text-lg font-semibold">Solicitação enviada</h1>
+            <h1 className="text-lg font-semibold">{sent.autoApproved ? "Conta liberada" : "Solicitação enviada"}</h1>
             <p className="text-sm text-muted-foreground">
-              Sua solicitação foi enviada. Aguarde a aprovação do administrador. Você receberá o acesso com as
-              credenciais cadastradas assim que a conta for liberada.
+              {sent.autoApproved
+                ? "Sua conta de teste já está ativa. Entre com o e-mail e a senha que você cadastrou para começar a usar o Lead Flow."
+                : "Sua solicitação foi enviada. Aguarde a aprovação do administrador. Você receberá o acesso com as credenciais cadastradas assim que a conta for liberada."}
             </p>
           </>
+
         ) : (
           <>
             <div className="space-y-1">

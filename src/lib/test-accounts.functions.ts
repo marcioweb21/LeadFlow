@@ -500,7 +500,7 @@ export const requestTestAccount = createServerFn({ method: "POST" })
     const email = data.email.trim().toLowerCase();
     const { data: settings } = await supabaseAdmin
       .from("test_account_settings")
-      .select("allow_multiple_per_email, max_accounts")
+      .select("allow_multiple_per_email, max_accounts, require_approval, default_trial_days")
       .eq("id", true)
       .maybeSingle();
 
@@ -512,6 +512,23 @@ export const requestTestAccount = createServerFn({ method: "POST" })
         .maybeSingle();
       if (existing) throw new Error("Já existe uma solicitação para este e-mail.");
     }
+
+    // Limite global de contas de teste simultâneas (pendentes + ativas).
+    const maxAccounts = (settings?.max_accounts ?? 10) as number;
+    if (maxAccounts > 0) {
+      const { count } = await supabaseAdmin
+        .from("test_account_requests")
+        .select("id", { count: "exact", head: true })
+        .in("status", ["pending", "active"]);
+      if ((count ?? 0) >= maxAccounts) {
+        throw new Error("O limite de contas de teste simultâneas foi atingido. Fale com o administrador.");
+      }
+    }
+
+    // Quando a aprovação manual está desativada, a conta já entra ativa com prazo padrão.
+    const requireApproval = (settings?.require_approval ?? true) as boolean;
+    const trialDays = (settings?.default_trial_days ?? 30) as number;
+
 
     const { data: created, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email,
@@ -527,9 +544,22 @@ export const requestTestAccount = createServerFn({ method: "POST" })
     const { createOrganizationForUser } = await import("@/lib/org.server");
     const { orgId } = await createOrganizationForUser(newUserId, data.company, data.name, { setActive: true });
 
+    const now = new Date();
+    const autoExpires = new Date(now.getTime() + Math.max(1, trialDays) * 86400000).toISOString();
+
     await supabaseAdmin
       .from("organizations")
-      .update({ account_type: "test", trial_status: "pending", trial_invite_id: invite.id })
+      .update(
+        requireApproval
+          ? { account_type: "test", trial_status: "pending", trial_invite_id: invite.id }
+          : {
+              account_type: "test",
+              trial_status: "active",
+              trial_invite_id: invite.id,
+              trial_started_at: now.toISOString(),
+              trial_expires_at: autoExpires,
+            },
+      )
       .eq("id", orgId);
 
     const { data: request } = await supabaseAdmin
@@ -541,7 +571,8 @@ export const requestTestAccount = createServerFn({ method: "POST" })
         full_name: data.name,
         email,
         company: data.company,
-        status: "pending",
+        status: requireApproval ? "pending" : "active",
+        ...(requireApproval ? {} : { decided_at: now.toISOString() }),
       })
       .select("id")
       .single();
@@ -554,11 +585,12 @@ export const requestTestAccount = createServerFn({ method: "POST" })
     await logEvent(supabaseAdmin, {
       requestId: request?.id ?? null,
       organizationId: orgId,
-      action: "solicitação enviada",
+      action: requireApproval ? "solicitação enviada" : "conta liberada automaticamente",
       newValue: email,
     });
 
-    return { ok: true };
+    return { ok: true, autoApproved: !requireApproval };
+
   });
 
 /* ------------------------------------------------------------------ *
