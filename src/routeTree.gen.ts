@@ -32,6 +32,7 @@ import { Route as AuthenticatedReceitaEmRiscoRouteImport } from './routes/_authe
 import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/sos'
 import { Route as AuthenticatedTarefasRouteImport } from './routes/_authenticated/tarefas'
 import { Route as AgendaSlugRouteImport } from './routes/agenda.$slug'
+import { Route as ConviteTesteTokenRouteImport } from './routes/convite-teste.$token'
 import { Route as QSlugRouteImport } from './routes/q.$slug'
 import { Route as ReuniaoTokenRouteImport } from './routes/reuniao.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
@@ -40,6 +41,7 @@ import { Route as AuthenticatedAdminFinanceRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminSubscriptionsRouteImport } from './routes/_authenticated/admin.subscriptions'
+import { Route as AuthenticatedAdminTestAccountsRouteImport } from './routes/_authenticated/admin.test-accounts'
 import { Route as AuthenticatedAdminWorkspacesRouteImport } from './routes/_authenticated/admin.workspaces'
 import { Route as AuthenticatedAutomacoesFlowIdRouteImport } from './routes/_authenticated/automacoes_.$flowId'
 import { Route as AuthenticatedConviteTokenRouteImport } from './routes/_authenticated/convite.$token'
@@ -176,6 +178,11 @@ const AgendaSlugRoute = AgendaSlugRouteImport.update({
   path: '/agenda/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConviteTesteTokenRoute = ConviteTesteTokenRouteImport.update({
+  id: '/convite-teste/$token',
+  path: '/convite-teste/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QSlugRoute = QSlugRouteImport.update({
   id: '/q/$slug',
   path: '/q/$slug',
@@ -218,6 +225,12 @@ const AuthenticatedAdminSubscriptionsRoute =
   AuthenticatedAdminSubscriptionsRouteImport.update({
     id: '/admin/subscriptions',
     path: '/admin/subscriptions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminTestAccountsRoute =
+  AuthenticatedAdminTestAccountsRouteImport.update({
+    id: '/admin/test-accounts',
+    path: '/admin/test-accounts',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAdminWorkspacesRoute =
@@ -340,6 +353,7 @@ export interface FileRoutesByFullPath {
   '/sos': typeof AuthenticatedSosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
+  '/convite-teste/$token': typeof ConviteTesteTokenRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -347,6 +361,7 @@ export interface FileRoutesByFullPath {
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/admin/test-accounts': typeof AuthenticatedAdminTestAccountsRoute
   '/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/convite/$token': typeof AuthenticatedConviteTokenRoute
@@ -388,6 +403,7 @@ export interface FileRoutesByTo {
   '/sos': typeof AuthenticatedSosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
+  '/convite-teste/$token': typeof ConviteTesteTokenRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -395,6 +411,7 @@ export interface FileRoutesByTo {
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/admin/test-accounts': typeof AuthenticatedAdminTestAccountsRoute
   '/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/convite/$token': typeof AuthenticatedConviteTokenRoute
@@ -438,6 +455,7 @@ export interface FileRoutesById {
   '/_authenticated/sos': typeof AuthenticatedSosRoute
   '/_authenticated/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
+  '/convite-teste/$token': typeof ConviteTesteTokenRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -445,6 +463,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/_authenticated/admin/test-accounts': typeof AuthenticatedAdminTestAccountsRoute
   '/_authenticated/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/_authenticated/automacoes_/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/_authenticated/convite/$token': typeof AuthenticatedConviteTokenRoute
@@ -488,6 +507,7 @@ export interface FileRouteTypes {
     | '/sos'
     | '/tarefas'
     | '/agenda/$slug'
+    | '/convite-teste/$token'
     | '/q/$slug'
     | '/reuniao/$token'
     | '/admin/clients'
@@ -495,6 +515,7 @@ export interface FileRouteTypes {
     | '/admin/plans'
     | '/admin/settings'
     | '/admin/subscriptions'
+    | '/admin/test-accounts'
     | '/admin/workspaces'
     | '/automacoes/$flowId'
     | '/convite/$token'
@@ -536,6 +557,7 @@ export interface FileRouteTypes {
     | '/sos'
     | '/tarefas'
     | '/agenda/$slug'
+    | '/convite-teste/$token'
     | '/q/$slug'
     | '/reuniao/$token'
     | '/admin/clients'
@@ -543,6 +565,7 @@ export interface FileRouteTypes {
     | '/admin/plans'
     | '/admin/settings'
     | '/admin/subscriptions'
+    | '/admin/test-accounts'
     | '/admin/workspaces'
     | '/automacoes/$flowId'
     | '/convite/$token'
@@ -585,6 +608,7 @@ export interface FileRouteTypes {
     | '/_authenticated/sos'
     | '/_authenticated/tarefas'
     | '/agenda/$slug'
+    | '/convite-teste/$token'
     | '/q/$slug'
     | '/reuniao/$token'
     | '/_authenticated/admin/clients'
@@ -592,6 +616,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/plans'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/subscriptions'
+    | '/_authenticated/admin/test-accounts'
     | '/_authenticated/admin/workspaces'
     | '/_authenticated/automacoes_/$flowId'
     | '/_authenticated/convite/$token'
@@ -616,6 +641,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   AgendaSlugRoute: typeof AgendaSlugRoute
+  ConviteTesteTokenRoute: typeof ConviteTesteTokenRoute
   QSlugRoute: typeof QSlugRoute
   ReuniaoTokenRoute: typeof ReuniaoTokenRoute
   ApiPublicWhatsappConnectionIdRoute: typeof ApiPublicWhatsappConnectionIdRoute
@@ -785,6 +811,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgendaSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/convite-teste/$token': {
+      id: '/convite-teste/$token'
+      path: '/convite-teste/$token'
+      fullPath: '/convite-teste/$token'
+      preLoaderRoute: typeof ConviteTesteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/q/$slug': {
       id: '/q/$slug'
       path: '/q/$slug'
@@ -839,6 +872,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/subscriptions'
       fullPath: '/admin/subscriptions'
       preLoaderRoute: typeof AuthenticatedAdminSubscriptionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/test-accounts': {
+      id: '/_authenticated/admin/test-accounts'
+      path: '/admin/test-accounts'
+      fullPath: '/admin/test-accounts'
+      preLoaderRoute: typeof AuthenticatedAdminTestAccountsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/workspaces': {
@@ -981,6 +1021,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminSubscriptionsRoute: typeof AuthenticatedAdminSubscriptionsRoute
+  AuthenticatedAdminTestAccountsRoute: typeof AuthenticatedAdminTestAccountsRoute
   AuthenticatedAdminWorkspacesRoute: typeof AuthenticatedAdminWorkspacesRoute
   AuthenticatedAutomacoesFlowIdRoute: typeof AuthenticatedAutomacoesFlowIdRoute
   AuthenticatedConviteTokenRoute: typeof AuthenticatedConviteTokenRoute
@@ -1023,6 +1064,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminSubscriptionsRoute: AuthenticatedAdminSubscriptionsRoute,
+  AuthenticatedAdminTestAccountsRoute: AuthenticatedAdminTestAccountsRoute,
   AuthenticatedAdminWorkspacesRoute: AuthenticatedAdminWorkspacesRoute,
   AuthenticatedAutomacoesFlowIdRoute: AuthenticatedAutomacoesFlowIdRoute,
   AuthenticatedConviteTokenRoute: AuthenticatedConviteTokenRoute,
@@ -1054,6 +1096,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   AgendaSlugRoute: AgendaSlugRoute,
+  ConviteTesteTokenRoute: ConviteTesteTokenRoute,
   QSlugRoute: QSlugRoute,
   ReuniaoTokenRoute: ReuniaoTokenRoute,
   ApiPublicWhatsappConnectionIdRoute: ApiPublicWhatsappConnectionIdRoute,
