@@ -319,7 +319,12 @@ async function createPipelineInternal(
   clientId: string,
   template: PipelineTemplateKey,
   position: number,
-  override?: { name?: string; description?: string; icon?: string; viewMode?: string },
+  override?: {
+    name?: string | undefined;
+    description?: string | undefined;
+    icon?: string | undefined;
+    viewMode?: string | undefined;
+  },
 ) {
   const tpl = PIPELINE_TEMPLATES.find((t) => t.key === template) ?? PIPELINE_TEMPLATES[0]!;
   const { data: pipeline, error } = await supabase
