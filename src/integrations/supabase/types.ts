@@ -3149,6 +3149,7 @@ export type Database = {
       }
       organizations: {
         Row: {
+          account_type: string
           created_at: string
           created_by: string | null
           currency: string
@@ -3162,9 +3163,14 @@ export type Database = {
           slug: string
           status: string
           timezone: string
+          trial_expires_at: string | null
+          trial_invite_id: string | null
+          trial_started_at: string | null
+          trial_status: string | null
           updated_at: string
         }
         Insert: {
+          account_type?: string
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -3178,9 +3184,14 @@ export type Database = {
           slug: string
           status?: string
           timezone?: string
+          trial_expires_at?: string | null
+          trial_invite_id?: string | null
+          trial_started_at?: string | null
+          trial_status?: string | null
           updated_at?: string
         }
         Update: {
+          account_type?: string
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -3194,6 +3205,10 @@ export type Database = {
           slug?: string
           status?: string
           timezone?: string
+          trial_expires_at?: string | null
+          trial_invite_id?: string | null
+          trial_started_at?: string | null
+          trial_status?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -4734,6 +4749,186 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      test_account_events: {
+        Row: {
+          action: string
+          created_at: string
+          created_by: string | null
+          id: string
+          new_value: string | null
+          old_value: string | null
+          organization_id: string | null
+          request_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          organization_id?: string | null
+          request_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          organization_id?: string | null
+          request_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_account_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_account_events_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "test_account_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_account_requests: {
+        Row: {
+          company: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          email: string
+          full_name: string
+          id: string
+          invite_id: string | null
+          last_activity_at: string | null
+          organization_id: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          company: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email: string
+          full_name: string
+          id?: string
+          invite_id?: string | null
+          last_activity_at?: string | null
+          organization_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          company?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          invite_id?: string | null
+          last_activity_at?: string | null
+          organization_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_account_requests_invite_id_fkey"
+            columns: ["invite_id"]
+            isOneToOne: false
+            referencedRelation: "test_invites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_account_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      test_account_settings: {
+        Row: {
+          allow_multiple_per_email: boolean
+          allow_new_invite: boolean
+          created_at: string
+          default_trial_days: number
+          id: boolean
+          max_accounts: number
+          require_approval: boolean
+          updated_at: string
+        }
+        Insert: {
+          allow_multiple_per_email?: boolean
+          allow_new_invite?: boolean
+          created_at?: string
+          default_trial_days?: number
+          id?: boolean
+          max_accounts?: number
+          require_approval?: boolean
+          updated_at?: string
+        }
+        Update: {
+          allow_multiple_per_email?: boolean
+          allow_new_invite?: boolean
+          created_at?: string
+          default_trial_days?: number
+          id?: boolean
+          max_accounts?: number
+          require_approval?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      test_invites: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          max_signups: number
+          revoked_at: string | null
+          signup_count: number
+          status: string
+          token_hash: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          max_signups?: number
+          revoked_at?: string | null
+          signup_count?: number
+          status?: string
+          token_hash: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          max_signups?: number
+          revoked_at?: string | null
+          signup_count?: number
+          status?: string
+          token_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
