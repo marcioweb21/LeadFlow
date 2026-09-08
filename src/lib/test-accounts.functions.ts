@@ -500,7 +500,7 @@ export const requestTestAccount = createServerFn({ method: "POST" })
     const email = data.email.trim().toLowerCase();
     const { data: settings } = await supabaseAdmin
       .from("test_account_settings")
-      .select("allow_multiple_per_email, max_accounts")
+      .select("allow_multiple_per_email, max_accounts, require_approval, default_trial_days")
       .eq("id", true)
       .maybeSingle();
 
@@ -512,6 +512,23 @@ export const requestTestAccount = createServerFn({ method: "POST" })
         .maybeSingle();
       if (existing) throw new Error("Já existe uma solicitação para este e-mail.");
     }
+
+    // Limite global de contas de teste simultâneas (pendentes + ativas).
+    const maxAccounts = (settings?.max_accounts ?? 10) as number;
+    if (maxAccounts > 0) {
+      const { count } = await supabaseAdmin
+        .from("test_account_requests")
+        .select("id", { count: "exact", head: true })
+        .in("status", ["pending", "active"]);
+      if ((count ?? 0) >= maxAccounts) {
+        throw new Error("O limite de contas de teste simultâneas foi atingido. Fale com o administrador.");
+      }
+    }
+
+    // Quando a aprovação manual está desativada, a conta já entra ativa com prazo padrão.
+    const requireApproval = (settings?.require_approval ?? true) as boolean;
+    const trialDays = (settings?.default_trial_days ?? 30) as number;
+
 
     const { data: created, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email,
