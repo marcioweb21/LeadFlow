@@ -32,6 +32,7 @@ import { Route as AuthenticatedReceitaEmRiscoRouteImport } from './routes/_authe
 import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/sos'
 import { Route as AuthenticatedTarefasRouteImport } from './routes/_authenticated/tarefas'
 import { Route as AgendaSlugRouteImport } from './routes/agenda.$slug'
+import { Route as ConviteTesteTokenRouteImport } from './routes/convite-teste.$token'
 import { Route as QSlugRouteImport } from './routes/q.$slug'
 import { Route as ReuniaoTokenRouteImport } from './routes/reuniao.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
@@ -174,6 +175,11 @@ const AuthenticatedTarefasRoute = AuthenticatedTarefasRouteImport.update({
 const AgendaSlugRoute = AgendaSlugRouteImport.update({
   id: '/agenda/$slug',
   path: '/agenda/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConviteTesteTokenRoute = ConviteTesteTokenRouteImport.update({
+  id: '/convite-teste/$token',
+  path: '/convite-teste/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QSlugRoute = QSlugRouteImport.update({
@@ -340,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/sos': typeof AuthenticatedSosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
+  '/convite-teste/$token': typeof ConviteTesteTokenRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -388,6 +395,7 @@ export interface FileRoutesByTo {
   '/sos': typeof AuthenticatedSosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
+  '/convite-teste/$token': typeof ConviteTesteTokenRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -438,6 +446,7 @@ export interface FileRoutesById {
   '/_authenticated/sos': typeof AuthenticatedSosRoute
   '/_authenticated/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
+  '/convite-teste/$token': typeof ConviteTesteTokenRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -488,6 +497,7 @@ export interface FileRouteTypes {
     | '/sos'
     | '/tarefas'
     | '/agenda/$slug'
+    | '/convite-teste/$token'
     | '/q/$slug'
     | '/reuniao/$token'
     | '/admin/clients'
@@ -536,6 +546,7 @@ export interface FileRouteTypes {
     | '/sos'
     | '/tarefas'
     | '/agenda/$slug'
+    | '/convite-teste/$token'
     | '/q/$slug'
     | '/reuniao/$token'
     | '/admin/clients'
@@ -585,6 +596,7 @@ export interface FileRouteTypes {
     | '/_authenticated/sos'
     | '/_authenticated/tarefas'
     | '/agenda/$slug'
+    | '/convite-teste/$token'
     | '/q/$slug'
     | '/reuniao/$token'
     | '/_authenticated/admin/clients'
@@ -616,6 +628,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   AgendaSlugRoute: typeof AgendaSlugRoute
+  ConviteTesteTokenRoute: typeof ConviteTesteTokenRoute
   QSlugRoute: typeof QSlugRoute
   ReuniaoTokenRoute: typeof ReuniaoTokenRoute
   ApiPublicWhatsappConnectionIdRoute: typeof ApiPublicWhatsappConnectionIdRoute
@@ -783,6 +796,13 @@ declare module '@tanstack/react-router' {
       path: '/agenda/$slug'
       fullPath: '/agenda/$slug'
       preLoaderRoute: typeof AgendaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/convite-teste/$token': {
+      id: '/convite-teste/$token'
+      path: '/convite-teste/$token'
+      fullPath: '/convite-teste/$token'
+      preLoaderRoute: typeof ConviteTesteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/q/$slug': {
@@ -1054,6 +1074,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   AgendaSlugRoute: AgendaSlugRoute,
+  ConviteTesteTokenRoute: ConviteTesteTokenRoute,
   QSlugRoute: QSlugRoute,
   ReuniaoTokenRoute: ReuniaoTokenRoute,
   ApiPublicWhatsappConnectionIdRoute: ApiPublicWhatsappConnectionIdRoute,
