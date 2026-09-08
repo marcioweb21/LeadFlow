@@ -41,6 +41,7 @@ import { Route as AuthenticatedAdminFinanceRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminSubscriptionsRouteImport } from './routes/_authenticated/admin.subscriptions'
+import { Route as AuthenticatedAdminTestAccountsRouteImport } from './routes/_authenticated/admin.test-accounts'
 import { Route as AuthenticatedAdminWorkspacesRouteImport } from './routes/_authenticated/admin.workspaces'
 import { Route as AuthenticatedAutomacoesFlowIdRouteImport } from './routes/_authenticated/automacoes_.$flowId'
 import { Route as AuthenticatedConviteTokenRouteImport } from './routes/_authenticated/convite.$token'
@@ -226,6 +227,12 @@ const AuthenticatedAdminSubscriptionsRoute =
     path: '/admin/subscriptions',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminTestAccountsRoute =
+  AuthenticatedAdminTestAccountsRouteImport.update({
+    id: '/admin/test-accounts',
+    path: '/admin/test-accounts',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminWorkspacesRoute =
   AuthenticatedAdminWorkspacesRouteImport.update({
     id: '/admin/workspaces',
@@ -354,6 +361,7 @@ export interface FileRoutesByFullPath {
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/admin/test-accounts': typeof AuthenticatedAdminTestAccountsRoute
   '/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/convite/$token': typeof AuthenticatedConviteTokenRoute
@@ -403,6 +411,7 @@ export interface FileRoutesByTo {
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/admin/test-accounts': typeof AuthenticatedAdminTestAccountsRoute
   '/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/convite/$token': typeof AuthenticatedConviteTokenRoute
@@ -454,6 +463,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/_authenticated/admin/test-accounts': typeof AuthenticatedAdminTestAccountsRoute
   '/_authenticated/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/_authenticated/automacoes_/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/_authenticated/convite/$token': typeof AuthenticatedConviteTokenRoute
@@ -505,6 +515,7 @@ export interface FileRouteTypes {
     | '/admin/plans'
     | '/admin/settings'
     | '/admin/subscriptions'
+    | '/admin/test-accounts'
     | '/admin/workspaces'
     | '/automacoes/$flowId'
     | '/convite/$token'
@@ -554,6 +565,7 @@ export interface FileRouteTypes {
     | '/admin/plans'
     | '/admin/settings'
     | '/admin/subscriptions'
+    | '/admin/test-accounts'
     | '/admin/workspaces'
     | '/automacoes/$flowId'
     | '/convite/$token'
@@ -604,6 +616,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/plans'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/subscriptions'
+    | '/_authenticated/admin/test-accounts'
     | '/_authenticated/admin/workspaces'
     | '/_authenticated/automacoes_/$flowId'
     | '/_authenticated/convite/$token'
@@ -861,6 +874,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSubscriptionsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/test-accounts': {
+      id: '/_authenticated/admin/test-accounts'
+      path: '/admin/test-accounts'
+      fullPath: '/admin/test-accounts'
+      preLoaderRoute: typeof AuthenticatedAdminTestAccountsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/workspaces': {
       id: '/_authenticated/admin/workspaces'
       path: '/admin/workspaces'
@@ -1001,6 +1021,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminSubscriptionsRoute: typeof AuthenticatedAdminSubscriptionsRoute
+  AuthenticatedAdminTestAccountsRoute: typeof AuthenticatedAdminTestAccountsRoute
   AuthenticatedAdminWorkspacesRoute: typeof AuthenticatedAdminWorkspacesRoute
   AuthenticatedAutomacoesFlowIdRoute: typeof AuthenticatedAutomacoesFlowIdRoute
   AuthenticatedConviteTokenRoute: typeof AuthenticatedConviteTokenRoute
@@ -1043,6 +1064,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminSubscriptionsRoute: AuthenticatedAdminSubscriptionsRoute,
+  AuthenticatedAdminTestAccountsRoute: AuthenticatedAdminTestAccountsRoute,
   AuthenticatedAdminWorkspacesRoute: AuthenticatedAdminWorkspacesRoute,
   AuthenticatedAutomacoesFlowIdRoute: AuthenticatedAutomacoesFlowIdRoute,
   AuthenticatedConviteTokenRoute: AuthenticatedConviteTokenRoute,

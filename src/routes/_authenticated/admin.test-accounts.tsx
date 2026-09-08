@@ -83,16 +83,19 @@ function AdminTestAccounts() {
   const [historyFor, setHistoryFor] = useState<Row | null>(null);
 
   const { data, isLoading } = useQuery({ queryKey: ["test-accounts"], queryFn: () => getTestAccountsPanel() });
-  const [settings, setSettings] = useState<null | typeof data extends never ? never : any>(null);
+  const [settings, setSettings] = useState<{
+    defaultTrialDays: number;
+    maxAccounts: number;
+    requireApproval: boolean;
+    allowMultiplePerEmail: boolean;
+    allowNewInvite: boolean;
+  } | null>(null);
 
   const current = settings ?? data?.settings ?? null;
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ["test-accounts"] });
   };
-
-  const run = <T,>(fn: (input: T) => Promise<unknown>, success: string) =>
-    useMutationLike(fn, success, invalidate);
 
   const generate = useMutation({
     mutationFn: () => generateTestInvite({ data: {} }),
@@ -562,7 +565,3 @@ function AdminTestAccounts() {
   );
 }
 
-/** Placeholder para manter a assinatura de utilidades locais sem hooks condicionais. */
-function useMutationLike<T>(_fn: (input: T) => Promise<unknown>, _success: string, _after: () => Promise<void>) {
-  return null;
-}
