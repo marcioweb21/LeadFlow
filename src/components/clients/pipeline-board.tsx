@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,6 +51,8 @@ export function PipelineBoard({ pipelineId, clientId }: { pipelineId: string; cl
   const [composerText, setComposerText] = useState("");
   const [dragColumn, setDragColumn] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ assignee: "all", priority: "all", onlyLate: false });
+  const [removing, setRemoving] = useState<{ id: string; name: string; tasks: number } | null>(null);
+  const [moveTo, setMoveTo] = useState("archive");
 
   const { data, isLoading } = useQuery({
     queryKey: ["client-board", pipelineId],
@@ -177,10 +181,8 @@ export function PipelineBoard({ pipelineId, clientId }: { pipelineId: string; cl
                         <DropdownMenuItem
                           className="text-destructive"
                           onClick={() => {
-                            const hasTasks = list.length > 0;
-                            if (hasTasks && !confirm("Existem tarefas nesta coluna. Elas serão arquivadas. Continuar?")) return;
-                            if (!hasTasks && !confirm("Excluir esta coluna?")) return;
-                            mutate.mutate(() => dropColumn({ data: { columnId: column.id, tasks: "archive" } }));
+                            setMoveTo("archive");
+                            setRemoving({ id: column.id, name: column.name, tasks: list.length });
                           }}
                         >
                           <Trash2 className="mr-2 h-4 w-4" /> Excluir
@@ -297,6 +299,61 @@ export function PipelineBoard({ pipelineId, clientId }: { pipelineId: string; cl
           </form>
         </div>
       </div>
+
+      <Dialog open={removing !== null} onOpenChange={(v) => !v && setRemoving(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir coluna “{removing?.name}”?</DialogTitle>
+          </DialogHeader>
+          {removing && removing.tasks > 0 ? (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Existem {removing.tasks} tarefa(s) nesta coluna. Escolha o que fazer com elas.
+              </p>
+              <div className="space-y-1.5">
+                <Label>Tarefas</Label>
+                <Select value={moveTo} onValueChange={setMoveTo}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="archive">Arquivar as tarefas</SelectItem>
+                    {data.columns
+                      .filter((c) => c.id !== removing.id)
+                      .map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          Mover para {c.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Esta ação não pode ser desfeita.</p>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRemoving(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                const target = removing;
+                if (!target) return;
+                const payload =
+                  moveTo === "archive"
+                    ? { columnId: target.id, tasks: "archive" as const }
+                    : { columnId: target.id, tasks: "move" as const, moveToColumnId: moveTo };
+                mutate.mutate(() => dropColumn({ data: payload }));
+                setRemoving(null);
+              }}
+            >
+              Excluir coluna
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <TaskDialog taskId={openTask} onClose={() => setOpenTask(null)} onChanged={invalidate} />
     </div>
