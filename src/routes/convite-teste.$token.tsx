@@ -27,7 +27,7 @@ export const Route = createFileRoute("/convite-teste/$token")({
 function TestInvitePage() {
   const { token } = useParams({ from: "/convite-teste/$token" });
   const [form, setForm] = useState({ name: "", email: "", password: "", company: "" });
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<null | { autoApproved: boolean }>(null);
 
   const check = useQuery({
     queryKey: ["test-invite", token],
@@ -37,10 +37,11 @@ function TestInvitePage() {
 
   const submit = useMutation({
     mutationFn: () => requestTestAccount({ data: { token, ...form } }),
-    onSuccess: () => setSent(true),
+    onSuccess: (result) => setSent({ autoApproved: result?.autoApproved === true }),
     onError: (error: unknown) =>
       toast.error(error instanceof Error ? error.message : "Não foi possível enviar a solicitação"),
   });
+
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
