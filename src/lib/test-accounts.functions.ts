@@ -544,9 +544,22 @@ export const requestTestAccount = createServerFn({ method: "POST" })
     const { createOrganizationForUser } = await import("@/lib/org.server");
     const { orgId } = await createOrganizationForUser(newUserId, data.company, data.name, { setActive: true });
 
+    const now = new Date();
+    const autoExpires = new Date(now.getTime() + Math.max(1, trialDays) * 86400000).toISOString();
+
     await supabaseAdmin
       .from("organizations")
-      .update({ account_type: "test", trial_status: "pending", trial_invite_id: invite.id })
+      .update(
+        requireApproval
+          ? { account_type: "test", trial_status: "pending", trial_invite_id: invite.id }
+          : {
+              account_type: "test",
+              trial_status: "active",
+              trial_invite_id: invite.id,
+              trial_started_at: now.toISOString(),
+              trial_expires_at: autoExpires,
+            },
+      )
       .eq("id", orgId);
 
     const { data: request } = await supabaseAdmin
@@ -558,7 +571,8 @@ export const requestTestAccount = createServerFn({ method: "POST" })
         full_name: data.name,
         email,
         company: data.company,
-        status: "pending",
+        status: requireApproval ? "pending" : "active",
+        ...(requireApproval ? {} : { decided_at: now.toISOString() }),
       })
       .select("id")
       .single();
@@ -571,11 +585,12 @@ export const requestTestAccount = createServerFn({ method: "POST" })
     await logEvent(supabaseAdmin, {
       requestId: request?.id ?? null,
       organizationId: orgId,
-      action: "solicitação enviada",
+      action: requireApproval ? "solicitação enviada" : "conta liberada automaticamente",
       newValue: email,
     });
 
-    return { ok: true };
+    return { ok: true, autoApproved: !requireApproval };
+
   });
 
 /* ------------------------------------------------------------------ *
