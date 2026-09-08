@@ -29,11 +29,11 @@ export const MagicLinkEmail = ({
       <Container style={container}>
         <Heading style={h1}>Seu link de acesso</Heading>
         <Text style={text}>
-          Click the button below to log in to {siteName}. This link will expire
-          shortly.
+          Clique no botão abaixo para entrar no {siteName}. Este link expira em
+          instantes.
         </Text>
         <Button className="dm-btn" style={button} href={confirmationUrl}>
-          Log In
+          Entrar
         </Button>
         <Text style={footer}>
           Se você não solicitou este link, pode ignorar este e-mail com segurança.

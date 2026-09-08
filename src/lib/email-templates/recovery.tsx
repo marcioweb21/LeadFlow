@@ -29,15 +29,15 @@ export const RecoveryEmail = ({
       <Container style={container}>
         <Heading style={h1}>Redefinir sua senha</Heading>
         <Text style={text}>
-          We received a request to reset your password for {siteName}. Click
-          the button below to choose a new password.
+          Recebemos um pedido para redefinir sua senha no {siteName}. Clique no
+          botão abaixo para escolher uma nova senha.
         </Text>
         <Button className="dm-btn" style={button} href={confirmationUrl}>
-          Reset Password
+          Redefinir senha
         </Button>
         <Text style={footer}>
-          If you didn't request a password reset, you can safely ignore this
-          email. Your password will not be changed.
+          Se você não pediu a redefinição, pode ignorar este e-mail. Sua senha
+          continuará a mesma.
         </Text>
       </Container>
     </Body>
