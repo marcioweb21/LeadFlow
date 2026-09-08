@@ -22,6 +22,7 @@ import {
 import { EmptyState, relativeTime } from "@/components/ui-bits";
 import { PipelineBoard } from "@/components/clients/pipeline-board";
 import { TaskDialog } from "@/components/clients/task-dialog";
+import { NewTaskDialog } from "@/components/clients/new-task-dialog";
 import { clientStatusLabel, PIPELINE_ICONS, PIPELINE_TEMPLATES, priorityLabel } from "@/lib/client-workspace";
 import {
   createPipeline,
@@ -72,6 +73,7 @@ function ClientWorkspace() {
   const [activePipeline, setActivePipeline] = useState<string | null>(null);
   const [openTask, setOpenTask] = useState<string | null>(null);
   const [dialog, setDialog] = useState(false);
+  const [taskDialog, setTaskDialog] = useState(false);
   const [form, setForm] = useState({ name: "", description: "", icon: "Layers", viewMode: "kanban", template: "blank" });
 
   const { data, isLoading } = useQuery({
@@ -118,6 +120,9 @@ function ClientWorkspace() {
           </div>
         </div>
         <div className="flex gap-2">
+          <Button onClick={() => setTaskDialog(true)} disabled={data.pipelines.length === 0}>
+            <Plus className="mr-1.5 h-4 w-4" /> Nova tarefa
+          </Button>
           <Button variant="outline" onClick={() => setDialog(true)}>
             <Plus className="mr-1.5 h-4 w-4" /> Nova esteira
           </Button>
@@ -450,6 +455,15 @@ function ClientWorkspace() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <NewTaskDialog
+        open={taskDialog}
+        onOpenChange={setTaskDialog}
+        clientId={clientId}
+        pipelines={data.pipelines.map((p) => ({ id: p.id, name: p.name }))}
+        members={data.members}
+        onCreated={invalidate}
+      />
 
       <TaskDialog taskId={openTask} onClose={() => setOpenTask(null)} onChanged={invalidate} />
     </div>
