@@ -60,12 +60,14 @@ function TestInvitePage() {
           </>
         ) : sent ? (
           <>
-            <h1 className="text-lg font-semibold">Solicitação enviada</h1>
+            <h1 className="text-lg font-semibold">{sent.autoApproved ? "Conta liberada" : "Solicitação enviada"}</h1>
             <p className="text-sm text-muted-foreground">
-              Sua solicitação foi enviada. Aguarde a aprovação do administrador. Você receberá o acesso com as
-              credenciais cadastradas assim que a conta for liberada.
+              {sent.autoApproved
+                ? "Sua conta de teste já está ativa. Entre com o e-mail e a senha que você cadastrou para começar a usar o Lead Flow."
+                : "Sua solicitação foi enviada. Aguarde a aprovação do administrador. Você receberá o acesso com as credenciais cadastradas assim que a conta for liberada."}
             </p>
           </>
+
         ) : (
           <>
             <div className="space-y-1">
