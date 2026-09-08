@@ -57,6 +57,8 @@ import { Route as AuthenticatedAdminBillingSettingsRouteImport } from './routes/
 import { Route as AuthenticatedAdminBillingSubscriptionsRouteImport } from './routes/_authenticated/admin.billing.subscriptions'
 import { Route as AuthenticatedAdminBillingWebhooksRouteImport } from './routes/_authenticated/admin.billing.webhooks'
 import { Route as ApiPublicWhatsappConnectionIdRouteImport } from './routes/api/public/whatsapp/$connectionId'
+import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as ApiPublicBillingWebhooksProviderRouteImport } from './routes/api/public/billing/webhooks/$provider'
 
 const IndexRoute = IndexRouteImport.update({
@@ -323,6 +325,16 @@ const ApiPublicWhatsappConnectionIdRoute =
     path: '/api/public/whatsapp/$connectionId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
+  id: '/lovable/email/auth/preview',
+  path: '/lovable/email/auth/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
+  id: '/lovable/email/auth/webhook',
+  path: '/lovable/email/auth/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicBillingWebhooksProviderRoute =
   ApiPublicBillingWebhooksProviderRouteImport.update({
     id: '/api/public/billing/webhooks/$provider',
@@ -377,6 +389,8 @@ export interface FileRoutesByFullPath {
   '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/admin/billing/webhooks': typeof AuthenticatedAdminBillingWebhooksRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
   '/api/public/billing/webhooks/$provider': typeof ApiPublicBillingWebhooksProviderRoute
 }
@@ -427,6 +441,8 @@ export interface FileRoutesByTo {
   '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/admin/billing/webhooks': typeof AuthenticatedAdminBillingWebhooksRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/admin/billing': typeof AuthenticatedAdminBillingIndexRoute
   '/api/public/billing/webhooks/$provider': typeof ApiPublicBillingWebhooksProviderRoute
 }
@@ -479,6 +495,8 @@ export interface FileRoutesById {
   '/_authenticated/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/_authenticated/admin/billing/webhooks': typeof AuthenticatedAdminBillingWebhooksRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/_authenticated/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
   '/api/public/billing/webhooks/$provider': typeof ApiPublicBillingWebhooksProviderRoute
 }
@@ -531,6 +549,8 @@ export interface FileRouteTypes {
     | '/admin/billing/subscriptions'
     | '/admin/billing/webhooks'
     | '/api/public/whatsapp/$connectionId'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/admin/billing/'
     | '/api/public/billing/webhooks/$provider'
   fileRoutesByTo: FileRoutesByTo
@@ -581,6 +601,8 @@ export interface FileRouteTypes {
     | '/admin/billing/subscriptions'
     | '/admin/billing/webhooks'
     | '/api/public/whatsapp/$connectionId'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/admin/billing'
     | '/api/public/billing/webhooks/$provider'
   id:
@@ -632,6 +654,8 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/billing/subscriptions'
     | '/_authenticated/admin/billing/webhooks'
     | '/api/public/whatsapp/$connectionId'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/_authenticated/admin/billing/'
     | '/api/public/billing/webhooks/$provider'
   fileRoutesById: FileRoutesById
@@ -645,6 +669,8 @@ export interface RootRouteChildren {
   QSlugRoute: typeof QSlugRoute
   ReuniaoTokenRoute: typeof ReuniaoTokenRoute
   ApiPublicWhatsappConnectionIdRoute: typeof ApiPublicWhatsappConnectionIdRoute
+  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
+  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   ApiPublicBillingWebhooksProviderRoute: typeof ApiPublicBillingWebhooksProviderRoute
 }
 
@@ -986,6 +1012,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWhatsappConnectionIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/auth/preview': {
+      id: '/lovable/email/auth/preview'
+      path: '/lovable/email/auth/preview'
+      fullPath: '/lovable/email/auth/preview'
+      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/webhook': {
+      id: '/lovable/email/auth/webhook'
+      path: '/lovable/email/auth/webhook'
+      fullPath: '/lovable/email/auth/webhook'
+      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/billing/webhooks/$provider': {
       id: '/api/public/billing/webhooks/$provider'
       path: '/api/public/billing/webhooks/$provider'
@@ -1100,6 +1140,8 @@ const rootRouteChildren: RootRouteChildren = {
   QSlugRoute: QSlugRoute,
   ReuniaoTokenRoute: ReuniaoTokenRoute,
   ApiPublicWhatsappConnectionIdRoute: ApiPublicWhatsappConnectionIdRoute,
+  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
+  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   ApiPublicBillingWebhooksProviderRoute: ApiPublicBillingWebhooksProviderRoute,
 }
 export const routeTree = rootRouteImport
