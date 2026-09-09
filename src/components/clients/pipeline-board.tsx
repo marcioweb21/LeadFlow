@@ -33,7 +33,15 @@ import { cn } from "@/lib/utils";
 
 type Filters = { assignee: string; priority: string; onlyLate: boolean };
 
-export function PipelineBoard({ pipelineId, clientId }: { pipelineId: string; clientId: string }) {
+export function PipelineBoard({
+  pipelineId,
+  clientId,
+  onMove,
+}: {
+  pipelineId: string;
+  clientId: string;
+  onMove?: (task: { id: string; title: string }) => void;
+}) {
   const queryClient = useQueryClient();
   const fetchBoard = useServerFn(getPipelineBoard);
   const addTask = useServerFn(createTask);
