@@ -217,7 +217,7 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
     const { supabase, userId } = context as unknown as Ctx;
     const orgId = await orgIdOf(supabase, userId);
 
-    const [clientRes, pipelinesRes, tasksRes, activityRes, profilesRes] = await Promise.all([
+    const [clientRes, pipelinesRes, tasksRes, activityRes, profilesRes, columnsRes] = await Promise.all([
       supabase.from("clients").select("*").eq("id", data.clientId).maybeSingle(),
       supabase.from("client_pipelines").select("*").eq("client_id", data.clientId).order("position"),
       supabase.from("client_tasks").select("*").eq("client_id", data.clientId),
@@ -228,6 +228,7 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
         .order("created_at", { ascending: false })
         .limit(25),
       supabase.from("profiles").select("id, full_name, email").eq("organization_id", orgId),
+      supabase.from("client_pipeline_columns").select("id, pipeline_id, name, position").eq("organization_id", orgId).order("position"),
     ]);
 
     if (!clientRes.data) throw new Error("Cliente não encontrado");
@@ -239,6 +240,11 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
     const pipelines = ((pipelinesRes.data ?? []) as any[]).filter((p) => !p.archived_at);
     const today = new Date().toISOString().slice(0, 10);
     const lower = (id: string) => String(pipelines.find((p) => p.id === id)?.name ?? "").toLowerCase();
+
+    const columns = (columnsRes.data ?? []) as any[];
+    const firstColumnOf = new Map<string, string>();
+    for (const c of columns) if (!firstColumnOf.has(c.pipeline_id)) firstColumnOf.set(c.pipeline_id, c.id);
+    const columnNameOf = new Map(columns.map((c) => [c.id, c.name as string]));
 
     return {
       client: clientRes.data,
@@ -257,6 +263,7 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
           name: p.name,
           description: p.description,
           icon: p.icon,
+          color: p.color ?? "#6366f1",
           viewMode: p.view_mode,
           tasks: list.length,
           overdue: list.filter((t) => t.due_date && t.due_date < today).length,
@@ -267,8 +274,11 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
         .filter((p) => p.archived_at)
         .map((p) => ({ id: p.id, name: p.name, icon: p.icon })),
       stats: {
+        lists: pipelines.length,
+        total: tasks.length,
         open: tasks.filter((t) => !t.completed_at).length,
         overdue: tasks.filter((t) => !t.completed_at && t.due_date && t.due_date < today).length,
+        inProgress: tasks.filter((t) => !t.completed_at && t.column_id !== firstColumnOf.get(t.pipeline_id)).length,
         creatives: tasks.filter((t) => !t.completed_at && lower(t.pipeline_id).includes("criativ")).length,
         copies: tasks.filter((t) => !t.completed_at && lower(t.pipeline_id).includes("copy")).length,
         pending: tasks.filter((t) => !t.completed_at && !t.due_date).length,
@@ -297,6 +307,7 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
         title: t.title,
         pipelineId: t.pipeline_id,
         columnId: t.column_id,
+        columnName: columnNameOf.get(t.column_id) ?? "—",
         priority: t.priority,
         dueDate: t.due_date,
         assigneeId: t.assignee_id,
@@ -324,6 +335,7 @@ async function createPipelineInternal(
     description?: string | undefined;
     icon?: string | undefined;
     viewMode?: string | undefined;
+    color?: string | undefined;
   },
 ) {
   const tpl = PIPELINE_TEMPLATES.find((t) => t.key === template) ?? PIPELINE_TEMPLATES[0]!;
@@ -335,6 +347,7 @@ async function createPipelineInternal(
       name: override?.name?.trim() || tpl.label,
       description: override?.description ?? null,
       icon: override?.icon ?? tpl.icon,
+      color: override?.color ?? "#6366f1",
       view_mode: override?.viewMode ?? "kanban",
       position,
       created_by: userId,
@@ -363,6 +376,7 @@ export const createPipeline = createServerFn({ method: "POST" })
         name: z.string().optional(),
         description: z.string().optional(),
         icon: z.string().optional(),
+        color: z.string().optional(),
         viewMode: z.enum(["kanban", "list"]).default("kanban"),
         template: z.string().default("blank"),
       })
@@ -379,10 +393,76 @@ export const createPipeline = createServerFn({ method: "POST" })
       data.clientId,
       data.template as PipelineTemplateKey,
       position,
-      { name: data.name, description: data.description, icon: data.icon, viewMode: data.viewMode },
+      { name: data.name, description: data.description, icon: data.icon, viewMode: data.viewMode, color: data.color },
     );
-    await logActivity(supabase, orgId, data.clientId, userId, `criou a esteira "${data.name || data.template}"`);
+    await logActivity(supabase, orgId, data.clientId, userId, `criou a lista "${data.name || data.template}"`);
     return { id };
+  });
+
+/** Reordena as listas de um cliente conforme a ordem enviada pelo drag and drop. */
+export const reorderPipelines = createServerFn({ method: "POST" })
+  .middleware([guard])
+  .inputValidator((d: unknown) => z.object({ ids: z.array(z.string().uuid()) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabase } = context as unknown as Ctx;
+    for (const [index, id] of data.ids.entries()) {
+      await supabase.from("client_pipelines").update({ position: index }).eq("id", id);
+    }
+    return { ok: true };
+  });
+
+/**
+ * Transfere a MESMA tarefa para outra lista do mesmo cliente.
+ * Apenas o relacionamento (pipeline_id/column_id) muda — nada é duplicado.
+ */
+export const moveTaskToList = createServerFn({ method: "POST" })
+  .middleware([guard])
+  .inputValidator((d: unknown) => z.object({ taskId: z.string().uuid(), pipelineId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const orgId = await orgIdOf(supabase, userId);
+
+    const { data: task } = await supabase
+      .from("client_tasks")
+      .select("id, title, client_id, pipeline_id")
+      .eq("id", data.taskId)
+      .maybeSingle();
+    if (!task) throw new Error("Tarefa não encontrada");
+    if (task.pipeline_id === data.pipelineId) return { ok: true };
+
+    const { data: target } = await supabase
+      .from("client_pipelines")
+      .select("id, name, client_id")
+      .eq("id", data.pipelineId)
+      .maybeSingle();
+    if (!target || target.client_id !== task.client_id) throw new Error("Lista inválida para este cliente");
+
+    const { data: columns } = await supabase
+      .from("client_pipeline_columns")
+      .select("id")
+      .eq("pipeline_id", data.pipelineId)
+      .is("archived_at", null)
+      .order("position")
+      .limit(1);
+    const columnId = (columns ?? [])[0]?.id as string | undefined;
+    if (!columnId) throw new Error("A lista de destino não possui colunas.");
+
+    const position = await nextPosition(supabase, "client_tasks", { column_id: columnId });
+    const { error } = await supabase
+      .from("client_tasks")
+      .update({ pipeline_id: data.pipelineId, column_id: columnId, position })
+      .eq("id", data.taskId);
+    if (error) throw new Error(error.message);
+
+    const { data: origin } = await supabase.from("client_pipelines").select("name").eq("id", task.pipeline_id).maybeSingle();
+    await logActivity(
+      supabase,
+      orgId,
+      task.client_id,
+      userId,
+      `moveu "${task.title}" de ${origin?.name ?? "—"} para ${target.name}`,
+    );
+    return { ok: true };
   });
 
 export const updatePipeline = createServerFn({ method: "POST" })
@@ -395,6 +475,7 @@ export const updatePipeline = createServerFn({ method: "POST" })
           name: z.string().optional(),
           description: z.string().nullable().optional(),
           icon: z.string().optional(),
+          color: z.string().optional(),
           view_mode: z.enum(["kanban", "list"]).optional(),
           archived_at: z.string().nullable().optional(),
           position: z.number().optional(),

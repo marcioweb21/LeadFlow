@@ -1,0 +1,1 @@
+ALTER TABLE public.client_pipelines ADD COLUMN IF NOT EXISTS color text NOT NULL DEFAULT '#6366f1';

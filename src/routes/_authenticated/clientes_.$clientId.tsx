@@ -2,16 +2,25 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Archive, ArrowLeft, Copy, MoreVertical, Plus, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArrowLeft,
+  Copy,
+  FolderOpen,
+  GripVertical,
+  LayoutGrid,
+  List as ListIconLucide,
+  MoreVertical,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AccessGuard } from "@/components/access-guard";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,15 +30,20 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EmptyState, relativeTime } from "@/components/ui-bits";
 import { PipelineBoard } from "@/components/clients/pipeline-board";
-import { TaskDialog } from "@/components/clients/task-dialog";
+import { ListTable } from "@/components/clients/list-table";
+import { ListIcon } from "@/components/clients/list-icon";
+import { ListDialog, type ListFormValue } from "@/components/clients/list-dialog";
+import { MoveTaskDialog } from "@/components/clients/move-task-dialog";
 import { NewTaskDialog } from "@/components/clients/new-task-dialog";
-import { clientStatusLabel, PIPELINE_ICONS, PIPELINE_TEMPLATES, priorityLabel } from "@/lib/client-workspace";
+import { clientStatusLabel } from "@/lib/client-workspace";
 import {
   createPipeline,
   deletePipeline,
   duplicatePipeline,
   getClientWorkspace,
   listClientAttachments,
+  moveTaskToList,
+  reorderPipelines,
   updatePipeline,
 } from "@/lib/clients.functions";
 import { cn } from "@/lib/utils";
@@ -37,44 +51,47 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/clientes_/$clientId")({
   head: () => ({
     meta: [
-      { title: "Workspace do cliente — Lead Flow" },
-      { name: "description", content: "Ambiente operacional do cliente: esteiras, colunas, tarefas, arquivos e histórico." },
-      { property: "og:title", content: "Workspace do cliente — Lead Flow" },
-      { property: "og:description", content: "Esteiras, tarefas e entregas de cada cliente em um só lugar." },
+      { title: "Espaço do cliente — Lead Flow" },
+      { name: "description", content: "Ambiente operacional do cliente: listas, tarefas, arquivos e histórico." },
+      { property: "og:title", content: "Espaço do cliente — Lead Flow" },
+      { property: "og:description", content: "Listas, tarefas e entregas de cada cliente em um só lugar." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: () => (
     <AccessGuard module="clients">
-      <ClientWorkspace />
+      <ClientSpace />
     </AccessGuard>
   ),
 });
 
-const TABS = ["Visão geral", "Tarefas", "Criativos", "Copy", "Esteiras", "Arquivos", "Atividades"] as const;
+type View = { kind: "overview" | "files" } | { kind: "list"; id: string };
 
 function formatDate(value: string | null | undefined) {
   if (!value) return "—";
   return new Date(`${String(value).slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
 }
 
-function ClientWorkspace() {
+function ClientSpace() {
   const { clientId } = Route.useParams();
   const queryClient = useQueryClient();
   const fetchWorkspace = useServerFn(getClientWorkspace);
   const fetchFiles = useServerFn(listClientAttachments);
-  const newPipeline = useServerFn(createPipeline);
-  const patchPipeline = useServerFn(updatePipeline);
-  const dropPipeline = useServerFn(deletePipeline);
-  const copyPipeline = useServerFn(duplicatePipeline);
+  const newList = useServerFn(createPipeline);
+  const patchList = useServerFn(updatePipeline);
+  const dropList = useServerFn(deletePipeline);
+  const copyList = useServerFn(duplicatePipeline);
+  const reorder = useServerFn(reorderPipelines);
+  const moveTask = useServerFn(moveTaskToList);
 
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Visão geral");
-  const [activePipeline, setActivePipeline] = useState<string | null>(null);
-  const [openTask, setOpenTask] = useState<string | null>(null);
-  const [dialog, setDialog] = useState(false);
+  const [view, setView] = useState<View>({ kind: "overview" });
+  const [mode, setMode] = useState<"list" | "board">("board");
   const [taskDialog, setTaskDialog] = useState(false);
-  const [form, setForm] = useState({ name: "", description: "", icon: "Layers", viewMode: "kanban", template: "blank" });
+  const [listDialog, setListDialog] = useState<{ mode: "create" | "edit"; id?: string; initial?: Partial<ListFormValue> } | null>(null);
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  const [moving, setMoving] = useState<{ id: string; title: string } | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["client-workspace", clientId],
@@ -83,10 +100,13 @@ function ClientWorkspace() {
   const files = useQuery({
     queryKey: ["client-files", clientId],
     queryFn: () => fetchFiles({ data: { clientId } }),
-    enabled: tab === "Arquivos",
+    enabled: view.kind === "files",
   });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["client-workspace", clientId] });
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["client-workspace", clientId] });
+    queryClient.invalidateQueries({ queryKey: ["client-board"] });
+  };
   const run = useMutation({
     mutationFn: async (action: () => Promise<unknown>) => action(),
     onSuccess: invalidate,
@@ -96,10 +116,18 @@ function ClientWorkspace() {
   if (isLoading || !data) return <p className="p-6 text-sm text-muted-foreground">Carregando…</p>;
 
   const client = data.client;
-  const board = activePipeline ?? data.pipelines[0]?.id ?? null;
+  const lists = data.pipelines;
+  const current = view.kind === "list" ? lists.find((l) => l.id === view.id) ?? null : null;
+  const onDropList = (targetId: string) => {
+    if (!dragId || dragId === targetId) return setDragId(null);
+    const ids = lists.map((l) => l.id).filter((id) => id !== dragId);
+    ids.splice(lists.findIndex((l) => l.id === targetId), 0, dragId);
+    run.mutate(() => reorder({ data: { ids } }));
+    setDragId(null);
+  };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-5 p-4 sm:p-6">
       <Link to="/clientes" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> Clientes
       </Link>
@@ -119,398 +147,370 @@ function ClientWorkspace() {
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => setTaskDialog(true)} disabled={data.pipelines.length === 0}>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <Button className="flex-1 sm:flex-none" onClick={() => setTaskDialog(true)} disabled={lists.length === 0}>
             <Plus className="mr-1.5 h-4 w-4" /> Nova tarefa
           </Button>
-          <Button variant="outline" onClick={() => setDialog(true)}>
-            <Plus className="mr-1.5 h-4 w-4" /> Nova esteira
+          <Button className="flex-1 sm:flex-none" variant="outline" onClick={() => setListDialog({ mode: "create" })}>
+            <Plus className="mr-1.5 h-4 w-4" /> Nova lista
           </Button>
         </div>
       </header>
 
-      <div className="flex flex-wrap gap-1 border-b pb-2">
-        {TABS.map((t) => (
-          <Button key={t} size="sm" variant={tab === t ? "secondary" : "ghost"} onClick={() => setTab(t)}>
-            {t}
-          </Button>
-        ))}
-      </div>
+      <div className="grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        {/* Navegação do espaço do cliente */}
+        <aside className="space-y-4">
+          <nav className="space-y-1">
+            <SideItem active={view.kind === "overview"} onClick={() => setView({ kind: "overview" })}>
+              <LayoutGrid className="h-4 w-4" /> Visão geral
+            </SideItem>
+            <SideItem active={view.kind === "files"} onClick={() => setView({ kind: "files" })}>
+              <FolderOpen className="h-4 w-4" /> Arquivos
+            </SideItem>
+          </nav>
 
-      {tab === "Visão geral" && (
-        <div className="space-y-6">
-          <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
-            {[
-              { label: "Tarefas abertas", value: data.stats.open },
-              { label: "Tarefas atrasadas", value: data.stats.overdue },
-              { label: "Criativos em produção", value: data.stats.creatives },
-              { label: "Copies em produção", value: data.stats.copies },
-              { label: "Pendências", value: data.stats.pending },
-              { label: "Próximas entregas", value: data.stats.upcoming },
-            ].map((item) => (
-              <div key={item.label} className="rounded-2xl border bg-card p-4">
-                <p className="text-2xl font-semibold tabular-nums">{item.value}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{item.label}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border bg-card p-5">
-              <p className="mb-3 text-sm font-semibold">Atividades recentes</p>
-              {data.activity.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma atividade ainda.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {data.activity.slice(0, 8).map((a) => (
-                    <li key={a.id} className="text-sm">
-                      <p>
-                        <span className="font-medium">{a.userName}</span> {a.description}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{relativeTime(a.createdAt)}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div className="rounded-2xl border bg-card p-5">
-              <p className="mb-3 text-sm font-semibold">Próximas entregas</p>
-              {data.upcoming.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma entrega programada.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {data.upcoming.map((t) => (
-                    <li key={t.id} className="flex items-center justify-between gap-3 text-sm">
-                      <button className="truncate text-left hover:underline" onClick={() => setOpenTask(t.id)}>
-                        {t.title}
-                      </button>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {formatDate(t.dueDate)} · {t.pipelineName}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {(tab === "Tarefas" || tab === "Criativos" || tab === "Copy") && (
-        <TaskList
-          tasks={data.tasks.filter((t) => {
-            if (tab === "Tarefas") return true;
-            const name = String(data.pipelines.find((p) => p.id === t.pipelineId)?.name ?? "").toLowerCase();
-            return tab === "Criativos" ? name.includes("criativ") : name.includes("copy");
-          })}
-          pipelines={data.pipelines}
-          onOpen={setOpenTask}
-        />
-      )}
-
-      {tab === "Esteiras" && (
-        <div className="space-y-5">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {data.pipelines.map((p) => (
-              <div
-                key={p.id}
-                className={cn(
-                  "rounded-2xl border bg-card p-4 transition hover:shadow-sm",
-                  board === p.id && "border-primary/50 ring-1 ring-primary/20",
-                )}
-              >
-                <div className="flex items-start gap-2">
-                  <button className="flex-1 text-left" onClick={() => setActivePipeline(p.id)}>
-                    <p className="font-semibold">{p.name}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {p.tasks} tarefas · {p.overdue} atrasadas
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Última atividade: {p.lastActivity ? relativeTime(p.lastActivity) : "—"}
-                    </p>
+          <div>
+            <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Listas</p>
+            <div className="space-y-1">
+              {lists.map((l) => (
+                <div
+                  key={l.id}
+                  draggable
+                  onDragStart={() => setDragId(l.id)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => onDropList(l.id)}
+                  className={cn(
+                    "group flex items-center gap-1 rounded-lg px-1.5 py-1 transition",
+                    view.kind === "list" && view.id === l.id ? "bg-primary/8" : "hover:bg-muted/60",
+                  )}
+                >
+                  <GripVertical className="h-3.5 w-3.5 cursor-grab text-muted-foreground/50 opacity-0 group-hover:opacity-100" />
+                  <button
+                    className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-sm"
+                    onClick={() => setView({ kind: "list", id: l.id })}
+                  >
+                    <ListIcon name={l.icon} color={l.color} />
+                    <span className="truncate">{l.name}</span>
+                    <span className="ml-auto text-xs tabular-nums text-muted-foreground">{l.tasks}</span>
                   </button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button size="icon" variant="ghost" className="h-7 w-7">
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onClick={() => {
-                          const name = prompt("Novo nome da esteira", p.name);
-                          if (name?.trim()) run.mutate(() => patchPipeline({ data: { pipelineId: p.id, patch: { name: name.trim() } } }));
-                        }}
-                      >
-                        Renomear
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          const description = prompt("Descrição da esteira", p.description ?? "");
-                          if (description !== null)
-                            run.mutate(() => patchPipeline({ data: { pipelineId: p.id, patch: { description } } }));
-                        }}
-                      >
-                        Editar descrição
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          const withTasks = confirm("Deseja duplicar também as tarefas?");
-                          run.mutate(() => copyPipeline({ data: { pipelineId: p.id, withTasks } }));
-                        }}
-                      >
-                        <Copy className="mr-2 h-4 w-4" /> Duplicar
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() =>
-                          run.mutate(() => patchPipeline({ data: { pipelineId: p.id, patch: { archived_at: new Date().toISOString() } } }))
-                        }
-                      >
-                        <Archive className="mr-2 h-4 w-4" /> Arquivar
-                      </DropdownMenuItem>
-                      {data.canDelete && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => {
-                              if (!confirm("Excluir esteira? Esta ação removerá a esteira e todas as tarefas vinculadas a ela.")) return;
-                              run.mutate(() => dropPipeline({ data: { pipelineId: p.id } }));
-                            }}
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" /> Excluir esteira
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <ListMenu
+                    canDelete={data.canDelete}
+                    onEdit={() =>
+                      setListDialog({
+                        mode: "edit",
+                        id: l.id,
+                        initial: { name: l.name, description: l.description ?? "", icon: l.icon, color: l.color },
+                      })
+                    }
+                    onDuplicate={() => run.mutate(() => copyList({ data: { pipelineId: l.id, withTasks: confirm("Duplicar também as tarefas?") } }))}
+                    onArchive={() => run.mutate(() => patchList({ data: { pipelineId: l.id, patch: { archived_at: new Date().toISOString() } } }))}
+                    onDelete={() => setRemoving({ id: l.id, name: l.name })}
+                  />
                 </div>
-              </div>
-            ))}
-            <button
-              onClick={() => setDialog(true)}
-              className="flex min-h-[7rem] items-center justify-center rounded-2xl border border-dashed text-sm text-muted-foreground hover:bg-muted/40"
-            >
-              <Plus className="mr-1.5 h-4 w-4" /> Nova esteira
-            </button>
-          </div>
-
-          {board ? (
-            <div className="space-y-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                {data.pipelines.find((p) => p.id === board)?.name}
-              </h2>
-              <PipelineBoard pipelineId={board} clientId={clientId} />
+              ))}
+              <button
+                onClick={() => setListDialog({ mode: "create" })}
+                className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted/60"
+              >
+                <Plus className="h-4 w-4" /> Nova lista
+              </button>
             </div>
-          ) : (
-            <EmptyState title="Nenhuma esteira" description="Crie a primeira esteira para organizar a operação deste cliente." />
-          )}
+          </div>
 
           {data.archivedPipelines.length > 0 && (
-            <div className="rounded-2xl border bg-card p-4">
-              <p className="mb-2 text-sm font-semibold">Arquivadas</p>
-              <ul className="space-y-2 text-sm">
+            <div className="rounded-xl border bg-card p-3">
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Listas arquivadas</p>
+              <ul className="space-y-1 text-sm">
                 {data.archivedPipelines.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between">
-                    <span>{p.name}</span>
+                  <li key={p.id} className="flex items-center justify-between gap-2">
+                    <span className="truncate text-muted-foreground">{p.name}</span>
                     <Button
-                      size="sm"
+                      size="icon"
                       variant="ghost"
-                      onClick={() => run.mutate(() => patchPipeline({ data: { pipelineId: p.id, patch: { archived_at: null } } }))}
+                      className="h-7 w-7"
+                      title="Restaurar"
+                      onClick={() => run.mutate(() => patchList({ data: { pipelineId: p.id, patch: { archived_at: null } } }))}
                     >
-                      Restaurar
+                      <RotateCcw className="h-3.5 w-3.5" />
                     </Button>
                   </li>
                 ))}
               </ul>
             </div>
           )}
-        </div>
-      )}
+        </aside>
 
-      {tab === "Arquivos" && (
-        <div className="rounded-2xl border bg-card p-5">
-          {files.isLoading ? (
-            <p className="text-sm text-muted-foreground">Carregando…</p>
-          ) : (files.data ?? []).length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum arquivo ou link vinculado às tarefas deste cliente.</p>
-          ) : (
-            <ul className="space-y-2 text-sm">
-              {(files.data ?? []).map((f) => (
-                <li key={f.id} className="flex items-center justify-between gap-3 border-b pb-2 last:border-0">
-                  <a href={f.url} target="_blank" rel="noreferrer" className="truncate hover:underline">
-                    {f.name}
-                  </a>
-                  <span className="shrink-0 text-xs text-muted-foreground">{f.taskTitle}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {tab === "Atividades" && (
-        <div className="rounded-2xl border bg-card p-5">
-          {data.activity.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma atividade registrada.</p>
-          ) : (
-            <ul className="space-y-3 text-sm">
-              {data.activity.map((a) => (
-                <li key={a.id}>
-                  <p>
-                    <span className="font-medium">{a.userName}</span> {a.description}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{relativeTime(a.createdAt)}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      <Dialog open={dialog} onOpenChange={setDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Nova esteira</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Nome</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Edição de Criativos" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Descrição</Label>
-              <Textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>Ícone</Label>
-                <Select value={form.icon} onValueChange={(v) => setForm({ ...form, icon: v })}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PIPELINE_ICONS.map((icon) => (
-                      <SelectItem key={icon} value={icon}>
-                        {icon}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+        <section className="min-w-0 space-y-5">
+          {view.kind === "overview" && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                {[
+                  { label: "Listas", value: data.stats.lists },
+                  { label: "Tarefas", value: data.stats.total },
+                  { label: "Abertas", value: data.stats.open },
+                  { label: "Atrasadas", value: data.stats.overdue },
+                  { label: "Em andamento", value: data.stats.inProgress },
+                  { label: "Concluídas", value: data.stats.done },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-2xl border bg-card p-4">
+                    <p className="text-2xl font-semibold tabular-nums">{item.value}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{item.label}</p>
+                  </div>
+                ))}
               </div>
-              <div className="space-y-1.5">
-                <Label>Visualização</Label>
-                <Select value={form.viewMode} onValueChange={(v) => setForm({ ...form, viewMode: v })}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="kanban">Kanban</SelectItem>
-                    <SelectItem value="list">Lista</SelectItem>
-                  </SelectContent>
-                </Select>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="rounded-2xl border bg-card p-5">
+                  <p className="mb-3 text-sm font-semibold">Listas</p>
+                  {lists.length === 0 ? (
+                    <EmptyState title="Nenhuma lista" description="Crie a primeira lista para organizar a operação deste cliente." />
+                  ) : (
+                    <ul className="space-y-2">
+                      {lists.map((l) => (
+                        <li key={l.id}>
+                          <button
+                            onClick={() => setView({ kind: "list", id: l.id })}
+                            className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-muted/60"
+                          >
+                            <ListIcon name={l.icon} color={l.color} />
+                            <span className="truncate">{l.name}</span>
+                            <span className="ml-auto text-xs text-muted-foreground">
+                              {l.tasks} abertas{l.overdue > 0 ? ` · ${l.overdue} atrasadas` : ""}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border bg-card p-5">
+                  <p className="mb-3 text-sm font-semibold">Atividade recente</p>
+                  {data.activity.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Nenhuma atividade ainda.</p>
+                  ) : (
+                    <ul className="space-y-3">
+                      {data.activity.slice(0, 10).map((a) => (
+                        <li key={a.id} className="text-sm">
+                          <p>
+                            <span className="font-medium">{a.userName}</span> {a.description}
+                          </p>
+                          <p className="text-xs text-muted-foreground">{relativeTime(a.createdAt)}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Template</Label>
-              <Select value={form.template} onValueChange={(v) => setForm({ ...form, template: v })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PIPELINE_TEMPLATES.map((t) => (
-                    <SelectItem key={t.key} value={t.key}>
-                      {t.label}
-                    </SelectItem>
+            </>
+          )}
+
+          {view.kind === "files" && (
+            <div className="rounded-2xl border bg-card p-5">
+              {files.isLoading ? (
+                <p className="text-sm text-muted-foreground">Carregando…</p>
+              ) : (files.data ?? []).length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhum arquivo ou link vinculado às tarefas deste cliente.</p>
+              ) : (
+                <ul className="space-y-2 text-sm">
+                  {(files.data ?? []).map((f) => (
+                    <li key={f.id} className="flex items-center justify-between gap-3 border-b pb-2 last:border-0">
+                      <a href={f.url} target="_blank" rel="noreferrer" className="truncate hover:underline">
+                        {f.name}
+                      </a>
+                      <span className="shrink-0 text-xs text-muted-foreground">{f.taskTitle}</span>
+                    </li>
                   ))}
-                </SelectContent>
-              </Select>
+                </ul>
+              )}
             </div>
-          </div>
+          )}
+
+          {view.kind === "list" &&
+            (current ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <ListIcon name={current.icon} color={current.color} className="h-5 w-5" />
+                    <div className="min-w-0">
+                      <h2 className="truncate text-lg font-semibold">{current.name}</h2>
+                      {current.description && <p className="truncate text-xs text-muted-foreground">{current.description}</p>}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 rounded-lg border p-0.5">
+                    <Button size="sm" variant={mode === "list" ? "secondary" : "ghost"} onClick={() => setMode("list")}>
+                      <ListIconLucide className="mr-1.5 h-4 w-4" /> Lista
+                    </Button>
+                    <Button size="sm" variant={mode === "board" ? "secondary" : "ghost"} onClick={() => setMode("board")}>
+                      <LayoutGrid className="mr-1.5 h-4 w-4" /> Quadro
+                    </Button>
+                  </div>
+                </div>
+
+                {mode === "list" ? (
+                  <ListTable pipelineId={current.id} clientId={clientId} onMove={setMoving} />
+                ) : (
+                  <PipelineBoard pipelineId={current.id} clientId={clientId} onMove={setMoving} />
+                )}
+              </>
+            ) : (
+              <EmptyState title="Lista não encontrada" description="Selecione outra lista no menu lateral." />
+            ))}
+        </section>
+      </div>
+
+      {/* Criar / editar lista */}
+      <ListDialog
+        open={listDialog !== null}
+        onOpenChange={(open) => !open && setListDialog(null)}
+        mode={listDialog?.mode ?? "create"}
+        initial={listDialog?.initial ?? {}}
+        pending={run.isPending}
+        onSubmit={(value) => {
+          if (listDialog?.mode === "edit" && listDialog.id) {
+            run.mutate(() =>
+              patchList({
+                data: {
+                  pipelineId: listDialog.id!,
+                  patch: { name: value.name, description: value.description || null, icon: value.icon, color: value.color },
+                },
+              }),
+            );
+          } else {
+            run.mutate(async () => {
+              const created = await newList({
+                data: {
+                  clientId,
+                  name: value.name,
+                  description: value.description || undefined,
+                  icon: value.icon,
+                  color: value.color,
+                  template: value.template,
+                  viewMode: "kanban",
+                },
+              });
+              setView({ kind: "list", id: created.id });
+              return created;
+            });
+          }
+          setListDialog(null);
+        }}
+      />
+
+      {/* Excluir lista */}
+      <Dialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Excluir lista?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Esta ação excluirá a lista “{removing?.name}” e suas tarefas. Essa ação não poderá ser desfeita.
+          </p>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDialog(false)}>
+            <Button variant="ghost" onClick={() => setRemoving(null)}>
               Cancelar
             </Button>
             <Button
+              variant="destructive"
               onClick={() => {
-                run.mutate(() =>
-                  newPipeline({
-                    data: {
-                      clientId,
-                      name: form.name || undefined,
-                      description: form.description || undefined,
-                      icon: form.icon,
-                      viewMode: form.viewMode as "kanban" | "list",
-                      template: form.template,
-                    },
-                  }),
-                );
-                setDialog(false);
-                setForm({ name: "", description: "", icon: "Layers", viewMode: "kanban", template: "blank" });
-                setTab("Esteiras");
+                const target = removing;
+                if (!target) return;
+                run.mutate(() => dropList({ data: { pipelineId: target.id } }));
+                if (view.kind === "list" && view.id === target.id) setView({ kind: "overview" });
+                setRemoving(null);
               }}
             >
-              Criar esteira
+              Excluir
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
+      {/* Mover tarefa entre listas */}
+      <MoveTaskDialog
+        open={moving !== null}
+        onOpenChange={(open) => !open && setMoving(null)}
+        taskTitle={moving?.title ?? ""}
+        currentListName={current?.name ?? data.tasks.find((t) => t.id === moving?.id)?.columnName ?? "—"}
+        lists={lists.filter((l) => l.id !== current?.id).map((l) => ({ id: l.id, name: l.name, icon: l.icon, color: l.color }))}
+        pending={run.isPending}
+        onConfirm={(pipelineId) => {
+          const target = moving;
+          if (!target) return;
+          run.mutate(async () => {
+            const result = await moveTask({ data: { taskId: target.id, pipelineId } });
+            toast.success("Tarefa movida");
+            return result;
+          });
+          setMoving(null);
+        }}
+      />
+
       <NewTaskDialog
         open={taskDialog}
         onOpenChange={setTaskDialog}
         clientId={clientId}
-        pipelines={data.pipelines.map((p) => ({ id: p.id, name: p.name }))}
+        pipelines={lists.map((l) => ({ id: l.id, name: l.name }))}
         members={data.members}
         onCreated={invalidate}
       />
-
-      <TaskDialog taskId={openTask} onClose={() => setOpenTask(null)} onChanged={invalidate} />
     </div>
   );
 }
 
-function TaskList({
-  tasks,
-  pipelines,
-  onOpen,
-}: {
-  tasks: {
-    id: string;
-    title: string;
-    pipelineId: string;
-    priority: string;
-    dueDate: string | null;
-    assigneeName: string | null;
-  }[];
-  pipelines: { id: string; name: string }[];
-  onOpen: (id: string) => void;
-}) {
-  if (tasks.length === 0) return <EmptyState title="Nenhuma tarefa" description="As tarefas criadas nas esteiras aparecem aqui." />;
+function SideItem({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
-          <tr>
-            <th className="px-4 py-3">Tarefa</th>
-            <th className="px-4 py-3">Esteira</th>
-            <th className="px-4 py-3">Responsável</th>
-            <th className="px-4 py-3">Prioridade</th>
-            <th className="px-4 py-3">Prazo</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tasks.map((t) => (
-            <tr key={t.id} className="cursor-pointer border-t hover:bg-muted/30" onClick={() => onOpen(t.id)}>
-              <td className="px-4 py-3 font-medium">{t.title}</td>
-              <td className="px-4 py-3 text-muted-foreground">{pipelines.find((p) => p.id === t.pipelineId)?.name ?? "—"}</td>
-              <td className="px-4 py-3 text-muted-foreground">{t.assigneeName ?? "—"}</td>
-              <td className="px-4 py-3">{priorityLabel(t.priority)}</td>
-              <td className="px-4 py-3">{formatDate(t.dueDate)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <button
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition",
+        active ? "bg-primary/8 font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ListMenu({
+  canDelete,
+  onEdit,
+  onDuplicate,
+  onArchive,
+  onDelete,
+}: {
+  canDelete: boolean;
+  onEdit: () => void;
+  onDuplicate: () => void;
+  onArchive: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0">
+          <MoreVertical className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={onEdit}>
+          <Pencil className="mr-2 h-4 w-4" /> Renomear e editar
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onDuplicate}>
+          <Copy className="mr-2 h-4 w-4" /> Duplicar
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onArchive}>
+          <Archive className="mr-2 h-4 w-4" /> Arquivar
+        </DropdownMenuItem>
+        {canDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-destructive" onClick={onDelete}>
+              <Trash2 className="mr-2 h-4 w-4" /> Excluir
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
