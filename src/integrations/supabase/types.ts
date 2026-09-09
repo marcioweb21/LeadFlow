@@ -1469,6 +1469,118 @@ export type Database = {
           },
         ]
       }
+      client_custom_fields: {
+        Row: {
+          client_id: string
+          config: Json
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          organization_id: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          config?: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          config?: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_custom_fields_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_custom_fields_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_list_columns: {
+        Row: {
+          created_at: string
+          custom_field_id: string | null
+          field_key: string | null
+          id: string
+          organization_id: string
+          pipeline_id: string
+          position: number
+          updated_at: string
+          visible: boolean
+          width: number | null
+        }
+        Insert: {
+          created_at?: string
+          custom_field_id?: string | null
+          field_key?: string | null
+          id?: string
+          organization_id: string
+          pipeline_id: string
+          position?: number
+          updated_at?: string
+          visible?: boolean
+          width?: number | null
+        }
+        Update: {
+          created_at?: string
+          custom_field_id?: string | null
+          field_key?: string | null
+          id?: string
+          organization_id?: string
+          pipeline_id?: string
+          position?: number
+          updated_at?: string
+          visible?: boolean
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_list_columns_custom_field_id_fkey"
+            columns: ["custom_field_id"]
+            isOneToOne: false
+            referencedRelation: "client_custom_fields"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_list_columns_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_list_columns_pipeline_id_fkey"
+            columns: ["pipeline_id"]
+            isOneToOne: false
+            referencedRelation: "client_pipelines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_pipeline_columns: {
         Row: {
           archived_at: string | null
@@ -1823,6 +1935,61 @@ export type Database = {
           },
           {
             foreignKeyName: "client_task_comments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "client_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_task_field_values: {
+        Row: {
+          created_at: string
+          custom_field_id: string
+          id: string
+          organization_id: string
+          task_id: string
+          updated_at: string
+          updated_by: string | null
+          value: Json | null
+        }
+        Insert: {
+          created_at?: string
+          custom_field_id: string
+          id?: string
+          organization_id: string
+          task_id: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json | null
+        }
+        Update: {
+          created_at?: string
+          custom_field_id?: string
+          id?: string
+          organization_id?: string
+          task_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_task_field_values_custom_field_id_fkey"
+            columns: ["custom_field_id"]
+            isOneToOne: false
+            referencedRelation: "client_custom_fields"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_task_field_values_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_task_field_values_task_id_fkey"
             columns: ["task_id"]
             isOneToOne: false
             referencedRelation: "client_tasks"

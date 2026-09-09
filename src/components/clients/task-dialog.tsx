@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDateTime } from "@/components/ui-bits";
+import { TaskCustomFields } from "@/components/clients/task-fields";
 import { PRIORITIES } from "@/lib/client-workspace";
 import {
   addAttachment,
@@ -156,6 +157,10 @@ export function TaskDialog({
                 />
               </div>
             </div>
+
+            <TaskCustomFields taskId={task.id} pipelineId={task.pipeline_id} members={detail.data?.members ?? []} onChanged={onChanged} />
+
+
 
             <div className="mt-2 flex flex-wrap gap-1 border-b pb-2">
               {TABS.map((t) => (
