@@ -418,25 +418,25 @@ export const updateTask = createServerFn({ method: "POST" })
     assertEdit(task, userId, perms);
 
     const patch: Record<string, unknown> = {};
-    if (data.title !== undefined) patch.title = data.title;
-    if (data.description !== undefined) patch.description = data.description;
-    if (data.notes !== undefined) patch.notes = data.notes;
-    if (data.priority !== undefined) patch.priority = data.priority;
-    if (data.status !== undefined) patch.status = data.status;
-    if (data.dueAt !== undefined) patch.due_at = data.dueAt || null;
-    if (data.leadId !== undefined) patch.lead_id = data.leadId;
-    if (data.clientId !== undefined) patch.client_id = data.clientId;
-    if (data.pipelineId !== undefined) patch.pipeline_id = data.pipelineId;
-    if (data.stageId !== undefined) patch.stage_id = data.stageId;
-    if (data.tags !== undefined) patch.tags = data.tags;
-    if (data.recurrence !== undefined) patch.recurrence = data.recurrence;
+    if (data.title !== undefined) patch["title"] = data.title;
+    if (data.description !== undefined) patch["description"] = data.description;
+    if (data.notes !== undefined) patch["notes"] = data.notes;
+    if (data.priority !== undefined) patch["priority"] = data.priority;
+    if (data.status !== undefined) patch["status"] = data.status;
+    if (data.dueAt !== undefined) patch["due_at"] = data.dueAt || null;
+    if (data.leadId !== undefined) patch["lead_id"] = data.leadId;
+    if (data.clientId !== undefined) patch["client_id"] = data.clientId;
+    if (data.pipelineId !== undefined) patch["pipeline_id"] = data.pipelineId;
+    if (data.stageId !== undefined) patch["stage_id"] = data.stageId;
+    if (data.tags !== undefined) patch["tags"] = data.tags;
+    if (data.recurrence !== undefined) patch["recurrence"] = data.recurrence;
     if (data.assignedTo !== undefined) {
       if (!perms.isManager && data.assignedTo !== userId) throw new Error("Você não pode reatribuir esta tarefa.");
-      patch.assigned_to = data.assignedTo;
+      patch["assigned_to"] = data.assignedTo;
     }
     if (data.status === "done" && task.status !== "done") {
-      patch.completed_at = new Date().toISOString();
-      patch.completed_by = userId;
+      patch["completed_at"] = new Date().toISOString();
+      patch["completed_by"] = userId;
     }
 
     const { error } = await supabase.from("tasks").update(patch).eq("id", data.id).eq("organization_id", orgId);
@@ -467,11 +467,11 @@ export const setTaskStatus = createServerFn({ method: "POST" })
 
     const patch: Record<string, unknown> = { status: data.status };
     if (data.status === "done") {
-      patch.completed_at = new Date().toISOString();
-      patch.completed_by = userId;
+      patch["completed_at"] = new Date().toISOString();
+      patch["completed_by"] = userId;
     } else {
-      patch.completed_at = null;
-      patch.completed_by = null;
+      patch["completed_at"] = null;
+      patch["completed_by"] = null;
     }
     const { error } = await supabase.from("tasks").update(patch).eq("id", data.id).eq("organization_id", orgId);
     if (error) throw new Error(error.message);

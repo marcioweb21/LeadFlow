@@ -47,19 +47,19 @@ export function groupTasks(tasks: TaskRow[]): TaskGroup[] {
 
   for (const task of tasks) {
     if (task.status === "done" || task.status === "cancelled") {
-      buckets.done!.push(task);
+      buckets["done"]!.push(task);
       continue;
     }
     if (!task.due_at) {
-      buckets.none!.push(task);
+      buckets["none"]!.push(task);
       continue;
     }
     const due = new Date(task.due_at);
-    if (due < new Date() && due < tomorrow) buckets.overdue!.push(task);
-    else if (due < tomorrow) buckets.today!.push(task);
-    else if (due < new Date(tomorrow.getTime() + 86400000)) buckets.tomorrow!.push(task);
-    else if (due < in7) buckets.week!.push(task);
-    else buckets.later!.push(task);
+    if (due < new Date() && due < tomorrow) buckets["overdue"]!.push(task);
+    else if (due < tomorrow) buckets["today"]!.push(task);
+    else if (due < new Date(tomorrow.getTime() + 86400000)) buckets["tomorrow"]!.push(task);
+    else if (due < in7) buckets["week"]!.push(task);
+    else buckets["later"]!.push(task);
   }
 
   const labels: Array<[string, string]> = [
