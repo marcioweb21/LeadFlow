@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { activityIcon } from "@/lib/activity-icons";
 import { AppShell, workspaceQuery } from "@/components/app-shell";
-import { AccessGuard } from "@/components/access-guard";
+
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
