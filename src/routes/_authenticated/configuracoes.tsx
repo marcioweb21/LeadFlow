@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RolePermissionsCard } from "@/components/settings/role-permissions";
+import { CrmFieldsCard } from "@/components/settings/crm-fields";
 import { WorkspaceCard } from "@/components/settings/workspace-card";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NotificationSettingsCard } from "@/components/settings/notification-settings";
