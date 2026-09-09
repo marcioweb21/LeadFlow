@@ -286,7 +286,7 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
     <aside
       className={cn(
         "flex h-screen flex-col border-r border-sidebar-border bg-sidebar transition-all",
-        collapsed ? "w-[76px]" : "w-[288px]",
+        collapsed ? "w-[76px]" : "w-[288px] max-w-[85vw]",
       )}
     >
       <div className={cn("flex h-16 items-center px-4", collapsed ? "justify-center" : "gap-3")}>
@@ -410,7 +410,7 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
       )}
 
       <div className="flex min-w-0 flex-1 flex-col h-full overflow-hidden">
-        <header className="shrink-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
+        <header className="shrink-0 z-30 flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background/85 px-4 py-3 backdrop-blur sm:flex-nowrap sm:py-0 lg:px-8">
           <button className="rounded-md p-2 hover:bg-muted lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
             <Menu className="h-5 w-5" />
           </button>
@@ -418,12 +418,12 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
             <h1 className="truncate text-base font-semibold">{title}</h1>
             {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex w-full items-center gap-2 sm:w-auto [&_button]:min-w-0 [&>div]:w-full sm:[&>div]:w-auto">
             {actions}
           </div>
         </header>
         <TrialBanner />
-        <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-8">
+        <main className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 lg:px-8">
           <TrialGate>
             {currentModule ? <AccessGuard module={currentModule}>{children}</AccessGuard> : children}
           </TrialGate>

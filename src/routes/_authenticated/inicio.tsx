@@ -139,7 +139,7 @@ function HomePage() {
       title={`${greeting(new Date())}, ${firstName} 👋`}
       subtitle="Aqui está o resumo da sua operação hoje."
       actions={
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
           <Button size="sm" onClick={() => navigate({ to: "/leads", search: { new: true } })}>
             <Plus className="mr-1.5 h-4 w-4" /> Novo lead
           </Button>
