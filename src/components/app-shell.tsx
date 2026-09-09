@@ -271,12 +271,13 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
           "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
           collapsed && "justify-center px-2",
           active
-            ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-            : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+            ? "bg-primary/8 font-medium text-foreground"
+            : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
         )}
       >
-        <item.icon className={cn("h-4 w-4 shrink-0", active && "text-foreground")} />
+        <item.icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
         {!collapsed && <span className="truncate">{item.label}</span>}
+
       </Link>
     );
   };
