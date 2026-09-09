@@ -41,12 +41,12 @@ import {
 import { PRIORITY_UI, STATUS_UI, formatDue, groupTasks, isOverdue } from "@/lib/task-ui";
 import { cn } from "@/lib/utils";
 
-type Search = { quick?: string; task?: string };
+type Search = { quick?: string | undefined; task?: string | undefined };
 
 export const Route = createFileRoute("/_authenticated/tarefas")({
   validateSearch: (search: Record<string, unknown>): Search => ({
-    quick: typeof search.quick === "string" ? search.quick : undefined,
-    task: typeof search.task === "string" ? search.task : undefined,
+    quick: typeof search["quick"] === "string" ? (search["quick"] as string) : undefined,
+    task: typeof search["task"] === "string" ? (search["task"] as string) : undefined,
   }),
   head: () => ({
     meta: [
@@ -132,10 +132,10 @@ function TasksPage() {
   const groups = useMemo(() => groupTasks(tasks), [tasks]);
   const openTaskId = search.task ?? null;
 
-  const openTask = (id: string | null) => navigate({ search: (prev) => ({ ...prev, task: id ?? undefined }) });
+  const openTask = (id: string | null) => navigate({ search: (prev: Search) => ({ ...prev, task: id ?? undefined }) as Search });
   const applyQuick = (key: string) => {
     setQuick(key);
-    navigate({ search: (prev) => ({ ...prev, quick: key === "all" ? undefined : key }) });
+    navigate({ search: (prev: Search) => ({ ...prev, quick: key === "all" ? undefined : key }) as Search });
   };
 
   const handleEdit = (id: string) => {
@@ -414,7 +414,7 @@ function TaskLine({
   onArchive: () => void;
   onDelete: () => void;
 }) {
-  const priority = PRIORITY_UI[task.priority] ?? PRIORITY_UI.medium!;
+  const priority = PRIORITY_UI[task.priority] ?? PRIORITY_UI["medium"]!;
   return (
     <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
       <Checkbox checked={task.status === "done"} onCheckedChange={onComplete} aria-label="Concluir tarefa" />
