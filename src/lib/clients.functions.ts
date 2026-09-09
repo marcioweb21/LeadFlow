@@ -217,7 +217,7 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
     const { supabase, userId } = context as unknown as Ctx;
     const orgId = await orgIdOf(supabase, userId);
 
-    const [clientRes, pipelinesRes, tasksRes, activityRes, profilesRes] = await Promise.all([
+    const [clientRes, pipelinesRes, tasksRes, activityRes, profilesRes, columnsRes] = await Promise.all([
       supabase.from("clients").select("*").eq("id", data.clientId).maybeSingle(),
       supabase.from("client_pipelines").select("*").eq("client_id", data.clientId).order("position"),
       supabase.from("client_tasks").select("*").eq("client_id", data.clientId),
@@ -228,6 +228,7 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
         .order("created_at", { ascending: false })
         .limit(25),
       supabase.from("profiles").select("id, full_name, email").eq("organization_id", orgId),
+      supabase.from("client_pipeline_columns").select("id, pipeline_id, name, position").eq("organization_id", orgId).order("position"),
     ]);
 
     if (!clientRes.data) throw new Error("Cliente não encontrado");
@@ -239,6 +240,11 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
     const pipelines = ((pipelinesRes.data ?? []) as any[]).filter((p) => !p.archived_at);
     const today = new Date().toISOString().slice(0, 10);
     const lower = (id: string) => String(pipelines.find((p) => p.id === id)?.name ?? "").toLowerCase();
+
+    const columns = (columnsRes.data ?? []) as any[];
+    const firstColumnOf = new Map<string, string>();
+    for (const c of columns) if (!firstColumnOf.has(c.pipeline_id)) firstColumnOf.set(c.pipeline_id, c.id);
+    const columnNameOf = new Map(columns.map((c) => [c.id, c.name as string]));
 
     return {
       client: clientRes.data,
@@ -257,6 +263,7 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
           name: p.name,
           description: p.description,
           icon: p.icon,
+          color: p.color ?? "#6366f1",
           viewMode: p.view_mode,
           tasks: list.length,
           overdue: list.filter((t) => t.due_date && t.due_date < today).length,
@@ -267,8 +274,11 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
         .filter((p) => p.archived_at)
         .map((p) => ({ id: p.id, name: p.name, icon: p.icon })),
       stats: {
+        lists: pipelines.length,
+        total: tasks.length,
         open: tasks.filter((t) => !t.completed_at).length,
         overdue: tasks.filter((t) => !t.completed_at && t.due_date && t.due_date < today).length,
+        inProgress: tasks.filter((t) => !t.completed_at && t.column_id !== firstColumnOf.get(t.pipeline_id)).length,
         creatives: tasks.filter((t) => !t.completed_at && lower(t.pipeline_id).includes("criativ")).length,
         copies: tasks.filter((t) => !t.completed_at && lower(t.pipeline_id).includes("copy")).length,
         pending: tasks.filter((t) => !t.completed_at && !t.due_date).length,
