@@ -74,6 +74,7 @@ function SettingsPage() {
           <TabsTrigger value="workspace">Workspace</TabsTrigger>
           <TabsTrigger value="perms">Permissões</TabsTrigger>
           <TabsTrigger value="notifications">Notificações</TabsTrigger>
+          <TabsTrigger value="crm-fields">Campos do CRM</TabsTrigger>
           <TabsTrigger value="funnel">Funil</TabsTrigger>
           <TabsTrigger value="loss">Motivos de perda</TabsTrigger>
           <TabsTrigger value="data">Dados</TabsTrigger>
@@ -91,6 +92,9 @@ function SettingsPage() {
         </TabsContent>
         <TabsContent value="perms">
           <RolePermissionsCard />
+        </TabsContent>
+        <TabsContent value="crm-fields">
+          <CrmFieldsCard />
         </TabsContent>
         <TabsContent value="notifications">
           <div className="space-y-4">
