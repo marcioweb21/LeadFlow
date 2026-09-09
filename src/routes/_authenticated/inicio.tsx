@@ -43,11 +43,7 @@ export const Route = createFileRoute("/_authenticated/inicio")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: () => (
-    <AccessGuard module="commercial">
-      <HomePage />
-    </AccessGuard>
-  ),
+  component: HomePage,
 });
 
 function greeting(date: Date): string {
