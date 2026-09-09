@@ -80,7 +80,7 @@ export const getHomeOverview = createServerFn({ method: "GET" })
       base("whatsapp_conversations").eq("status", "open"),
       base("appointments").gte("starts_at", startOfToday.toISOString()).lte("starts_at", endOfToday.toISOString()).neq("status", "cancelled"),
       base("leads").eq("status", "open"),
-      base("tasks").eq("status", "pending").lt("due_at", now.toISOString()),
+      base("tasks").in("status", ["pending", "in_progress"]).is("deleted_at", null).is("archived_at", null).lt("due_at", now.toISOString()),
       base("leads").eq("status", "open").lt("updated_at", staleCutoff.toISOString()),
       base("appointments").gte("starts_at", now.toISOString()).lte("starts_at", soon.toISOString()).neq("status", "cancelled"),
       (supabase.from("leads") as any)
@@ -107,6 +107,25 @@ export const getHomeOverview = createServerFn({ method: "GET" })
         .eq("organization_id", orgId)
         .eq("is_active", true)
         .order("position"),
+    ]);
+
+    // Tarefas do usuário: contagem de hoje + as 5 próximas para a Home.
+    const [tasksTodayRes, nextTasksRes] = await Promise.all([
+      base("tasks")
+        .in("status", ["pending", "in_progress"])
+        .is("deleted_at", null)
+        .is("archived_at", null)
+        .gte("due_at", startOfToday.toISOString())
+        .lte("due_at", endOfToday.toISOString()),
+      (supabase.from("tasks") as any)
+        .select("id, title, due_at, priority, status")
+        .eq("organization_id", orgId)
+        .eq("assigned_to", userId)
+        .in("status", ["pending", "in_progress"])
+        .is("deleted_at", null)
+        .is("archived_at", null)
+        .order("due_at", { ascending: true, nullsFirst: false })
+        .limit(5),
     ]);
 
     // Contagem/valor por etapa: apenas as colunas necessárias.
@@ -165,7 +184,14 @@ export const getHomeOverview = createServerFn({ method: "GET" })
         awaitingLeads: awaitingLeads.count ?? 0,
         upcomingMeetings: upcomingMeetings.count ?? 0,
         staleDeals: staleDeals.count ?? 0,
+        tasksToday: tasksTodayRes.count ?? 0,
       },
+      myTasks: ((nextTasksRes.data ?? []) as any[]).map((t) => ({
+        id: t.id as string,
+        title: t.title as string,
+        dueAt: (t.due_at ?? null) as string | null,
+        priority: t.priority as string,
+      })),
       appointments: ((appointments.data ?? []) as any[]).map<HomeAppointment>((a) => ({
         id: a.id,
         startsAt: a.starts_at,

@@ -233,7 +233,7 @@ export const getBusinessView = createServerFn({ method: "GET" })
     const sourceMap = new Map<string, number>();
     for (const lead of current) sourceMap.set(lead.source ?? "Direto", (sourceMap.get(lead.source ?? "Direto") ?? 0) + 1);
 
-    const overdueTasks = (tasks ?? []).filter((t) => new Date(t.due_at).getTime() < now).length;
+    const overdueTasks = (tasks ?? []).filter((t) => t.due_at !== null && new Date(t.due_at).getTime() < now).length;
     const withoutNextAction = current.filter((l) => !l.next_action_at && l.status === "open").length;
     const unconfirmed = apptCurrent.filter((a) => a.status === "scheduled" && new Date(a.starts_at).getTime() > now).length;
 
