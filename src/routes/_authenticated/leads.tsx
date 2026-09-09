@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { DealValueField, DeleteLeadButton } from "@/components/lead-actions";
 import { LeadDrawer } from "@/components/lead-drawer";
 
-const searchSchema = z.object({ lead: z.string().optional() });
+const searchSchema = z.object({ lead: z.string().optional(), new: z.boolean().optional() });
 
 export const Route = createFileRoute("/_authenticated/leads")({
   validateSearch: searchSchema,
@@ -32,11 +32,11 @@ export const Route = createFileRoute("/_authenticated/leads")({
 });
 
 function LeadsPage() {
-  const { lead: leadParam } = Route.useSearch();
+  const { lead: leadParam, new: openNew } = Route.useSearch();
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(Boolean(openNew));
   const [form, setForm] = useState({ name: "", company: "", whatsapp: "", email: "" });
 
   const fetchLeads = useServerFn(listLeads);
