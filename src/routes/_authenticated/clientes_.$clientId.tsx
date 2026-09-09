@@ -19,7 +19,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AccessGuard } from "@/components/access-guard";
+import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -64,9 +64,9 @@ export const Route = createFileRoute("/_authenticated/clientes_/$clientId")({
     ],
   }),
   component: () => (
-    <AccessGuard module="clients">
+    <AppShell title="Clientes" subtitle="Espaço operacional do cliente">
       <ClientSpace />
-    </AccessGuard>
+    </AppShell>
   ),
 });
 
@@ -133,7 +133,7 @@ function ClientSpace() {
   };
 
   return (
-    <div className="space-y-5 p-4 sm:p-6">
+    <div className="space-y-5">
       <Link to="/clientes" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> Clientes
       </Link>
