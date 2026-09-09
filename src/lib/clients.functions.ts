@@ -324,6 +324,7 @@ async function createPipelineInternal(
     description?: string | undefined;
     icon?: string | undefined;
     viewMode?: string | undefined;
+    color?: string | undefined;
   },
 ) {
   const tpl = PIPELINE_TEMPLATES.find((t) => t.key === template) ?? PIPELINE_TEMPLATES[0]!;
@@ -335,6 +336,7 @@ async function createPipelineInternal(
       name: override?.name?.trim() || tpl.label,
       description: override?.description ?? null,
       icon: override?.icon ?? tpl.icon,
+      color: override?.color ?? "#6366f1",
       view_mode: override?.viewMode ?? "kanban",
       position,
       created_by: userId,
@@ -363,6 +365,7 @@ export const createPipeline = createServerFn({ method: "POST" })
         name: z.string().optional(),
         description: z.string().optional(),
         icon: z.string().optional(),
+        color: z.string().optional(),
         viewMode: z.enum(["kanban", "list"]).default("kanban"),
         template: z.string().default("blank"),
       })
@@ -379,10 +382,76 @@ export const createPipeline = createServerFn({ method: "POST" })
       data.clientId,
       data.template as PipelineTemplateKey,
       position,
-      { name: data.name, description: data.description, icon: data.icon, viewMode: data.viewMode },
+      { name: data.name, description: data.description, icon: data.icon, viewMode: data.viewMode, color: data.color },
     );
-    await logActivity(supabase, orgId, data.clientId, userId, `criou a esteira "${data.name || data.template}"`);
+    await logActivity(supabase, orgId, data.clientId, userId, `criou a lista "${data.name || data.template}"`);
     return { id };
+  });
+
+/** Reordena as listas de um cliente conforme a ordem enviada pelo drag and drop. */
+export const reorderPipelines = createServerFn({ method: "POST" })
+  .middleware([guard])
+  .inputValidator((d: unknown) => z.object({ ids: z.array(z.string().uuid()) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabase } = context as unknown as Ctx;
+    for (const [index, id] of data.ids.entries()) {
+      await supabase.from("client_pipelines").update({ position: index }).eq("id", id);
+    }
+    return { ok: true };
+  });
+
+/**
+ * Transfere a MESMA tarefa para outra lista do mesmo cliente.
+ * Apenas o relacionamento (pipeline_id/column_id) muda — nada é duplicado.
+ */
+export const moveTaskToList = createServerFn({ method: "POST" })
+  .middleware([guard])
+  .inputValidator((d: unknown) => z.object({ taskId: z.string().uuid(), pipelineId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const orgId = await orgIdOf(supabase, userId);
+
+    const { data: task } = await supabase
+      .from("client_tasks")
+      .select("id, title, client_id, pipeline_id")
+      .eq("id", data.taskId)
+      .maybeSingle();
+    if (!task) throw new Error("Tarefa não encontrada");
+    if (task.pipeline_id === data.pipelineId) return { ok: true };
+
+    const { data: target } = await supabase
+      .from("client_pipelines")
+      .select("id, name, client_id")
+      .eq("id", data.pipelineId)
+      .maybeSingle();
+    if (!target || target.client_id !== task.client_id) throw new Error("Lista inválida para este cliente");
+
+    const { data: columns } = await supabase
+      .from("client_pipeline_columns")
+      .select("id")
+      .eq("pipeline_id", data.pipelineId)
+      .is("archived_at", null)
+      .order("position")
+      .limit(1);
+    const columnId = (columns ?? [])[0]?.id as string | undefined;
+    if (!columnId) throw new Error("A lista de destino não possui colunas.");
+
+    const position = await nextPosition(supabase, "client_tasks", { column_id: columnId });
+    const { error } = await supabase
+      .from("client_tasks")
+      .update({ pipeline_id: data.pipelineId, column_id: columnId, position })
+      .eq("id", data.taskId);
+    if (error) throw new Error(error.message);
+
+    const { data: origin } = await supabase.from("client_pipelines").select("name").eq("id", task.pipeline_id).maybeSingle();
+    await logActivity(
+      supabase,
+      orgId,
+      task.client_id,
+      userId,
+      `moveu "${task.title}" de ${origin?.name ?? "—"} para ${target.name}`,
+    );
+    return { ok: true };
   });
 
 export const updatePipeline = createServerFn({ method: "POST" })
