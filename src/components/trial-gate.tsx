@@ -3,6 +3,14 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, Lock } from "lucide-react";
 import { getMyTrialState } from "@/lib/test-accounts.functions";
+import { getMyVeazzyAccess } from "@/lib/business.functions";
+import { veazzyAccessLabel } from "@/lib/workspace-type";
+
+export const veazzyAccessQuery = {
+  queryKey: ["my-veazzy-access"],
+  queryFn: () => getMyVeazzyAccess(),
+  refetchInterval: 10 * 60 * 1000,
+};
 
 export const trialStateQuery = {
   queryKey: ["my-trial-state"],
