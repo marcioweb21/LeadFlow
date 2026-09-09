@@ -93,6 +93,7 @@ const MODULE_BY_PATH: { prefix: string; module: ModuleKey }[] = [
   { prefix: "/contratos", module: "management" },
   { prefix: "/analytics", module: "management" },
   { prefix: "/clientes", module: "clients" },
+  { prefix: "/produtos", module: "management" },
   { prefix: "/automacoes", module: "automations" },
   { prefix: "/integracoes", module: "automations" },
   { prefix: "/configuracoes", module: "settings" },
