@@ -147,7 +147,7 @@ function HomePage() {
             <Plus className="mr-1.5 h-4 w-4" /> Nova tarefa
           </Button>
           <Button size="sm" variant="outline" onClick={() => navigate({ to: "/agenda" })}>
-            <Plus className="mr-1.5 h-4 w-4" /> Agendamento
+            <CalendarPlus className="mr-1.5 h-4 w-4" /> Agendamento
           </Button>
         </div>
       }
