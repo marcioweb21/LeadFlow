@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ChevronLeft, ChevronRight, Search, Building2, Video, Tag,
-  MoreHorizontal, Clock, AlertCircle, UserPlus, Zap, CheckCircle2,
+  MoreHorizontal, Clock, AlertCircle, UserRoundPlus, ListChecks, CheckCircle2,
   CalendarCheck2, XCircle, User, Filter, ArrowRight, Ban, RotateCcw
 } from "lucide-react";
 import { format, addDays, startOfWeek, addWeeks, subWeeks, isSameDay, parseISO, eachDayOfInterval, startOfDay, set } from "date-fns";
@@ -194,7 +194,7 @@ export function AgendaView() {
 
         <aside className="w-full lg:w-80 shrink-0 space-y-4">
           <div className="rounded-xl border border-border bg-card p-4">
-            <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider mb-4"><Zap className="h-4 w-4 text-primary" /> Ações de hoje</h3>
+            <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider mb-4"><ListChecks className="h-4 w-4 text-primary" /> Ações de hoje</h3>
             <div className="space-y-3">
               {isLoadingActions ? (
                 <p className="text-xs text-muted-foreground">Carregando...</p>

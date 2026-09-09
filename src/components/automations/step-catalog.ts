@@ -14,7 +14,7 @@ import {
   ListChecks,
   Bell,
   CheckCircle2,
-  Zap,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 
@@ -70,7 +70,7 @@ export const STEP_DEFINITIONS: StepDefinition[] = [
     label: "Gatilho",
     description: "Evento que inicia a automação.",
     category: "Gatilho",
-    icon: Zap,
+    icon: Workflow,
     tone: "bg-primary/10 text-primary",
     defaultName: "Gatilho",
     defaultConfiguration: {},

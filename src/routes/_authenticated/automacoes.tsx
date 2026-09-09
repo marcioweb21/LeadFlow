@@ -1,7 +1,7 @@
 import { AppShell } from "@/components/app-shell";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { 
-  Zap, 
+  Workflow, 
   Plus, 
   Search, 
   Filter, 
@@ -148,7 +148,7 @@ function AutomationsPage() {
           </div>
         ) : filteredAutomations?.length === 0 ? (
           <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed p-8 text-center">
-            <Zap className="h-10 w-10 text-muted-foreground/40" />
+            <Workflow className="h-10 w-10 text-muted-foreground/40" />
             <h3 className="mt-4 text-lg font-semibold">Nenhuma automação encontrada</h3>
             <p className="mt-2 text-sm text-muted-foreground">
               Você ainda não criou automações para esta categoria ou termo de busca.
@@ -172,7 +172,7 @@ function AutomationsPage() {
               >
                 <div className="flex items-start justify-between">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Zap className="h-5 w-5" />
+                    <Workflow className="h-5 w-5" />
                   </div>
                   <Badge variant={automation.status === 'active' ? 'default' : 'secondary'} className="capitalize">
                     {automation.status === 'active' ? 'Ativo' : 'Rascunho'}
