@@ -3,21 +3,26 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  AlertTriangle,
+  Activity,
   ArrowRight,
-  CalendarClock,
+  BadgeDollarSign,
+  BriefcaseBusiness,
+  CalendarCheck,
   CalendarDays,
+  CalendarPlus,
   CheckCircle2,
   ChevronRight,
   Clock,
-  Handshake,
+  Clock3,
+  ClockAlert,
+  GitBranch,
   MessageSquare,
   Plus,
-  TrendingUp,
-  UserPlus,
-  Users,
-  Zap,
+  TriangleAlert,
+  UserRound,
+  UsersRound,
 } from "lucide-react";
+import { activityIcon } from "@/lib/activity-icons";
 import { AppShell, workspaceQuery } from "@/components/app-shell";
 import { AccessGuard } from "@/components/access-guard";
 import { Button } from "@/components/ui/button";
@@ -102,11 +107,11 @@ function HomePage() {
   const cards = home.data?.cards;
   const baseCards = cards
     ? [
-        { key: "leads", icon: UserPlus, label: "Novos leads", value: String(cards.newLeads), hint: cards.newLeadsDelta === null ? "hoje" : `${cards.newLeadsDelta >= 0 ? "+" : ""}${cards.newLeadsDelta}% vs ontem`, to: "/leads" },
+        { key: "leads", icon: UsersRound, label: "Novos leads", value: String(cards.newLeads), hint: cards.newLeadsDelta === null ? "hoje" : `${cards.newLeadsDelta >= 0 ? "+" : ""}${cards.newLeadsDelta}% vs ontem`, to: "/leads" },
         { key: "conversas", icon: MessageSquare, label: "Conversas abertas", value: String(cards.openConversations), hint: "aguardando atendimento", to: "/conversas" },
-        { key: "reunioes", icon: CalendarDays, label: "Reuniões hoje", value: String(cards.meetingsToday), hint: "na sua agenda", to: "/agenda" },
-        { key: "negocios", icon: Handshake, label: "Negócios em andamento", value: String(cards.openDeals), hint: "oportunidades abertas", to: "/pipeline" },
-        { key: "vendas", icon: TrendingUp, label: "Vendas do mês", value: formatCurrency(cards.salesMonth), hint: `${cards.wonCount} negócios ganhos`, to: "/pipeline" },
+        { key: "reunioes", icon: CalendarCheck, label: "Reuniões hoje", value: String(cards.meetingsToday), hint: "na sua agenda", to: "/agenda" },
+        { key: "negocios", icon: BriefcaseBusiness, label: "Negócios em andamento", value: String(cards.openDeals), hint: "oportunidades abertas", to: "/pipeline" },
+        { key: "vendas", icon: BadgeDollarSign, label: "Vendas do mês", value: formatCurrency(cards.salesMonth), hint: `${cards.wonCount} negócios ganhos`, to: "/pipeline" },
       ]
     : [];
 
@@ -121,11 +126,11 @@ function HomePage() {
   const attention = home.data?.attention;
   const attentionItems = attention
     ? [
-        { key: "tarefas", icon: AlertTriangle, count: attention.overdueTasks, label: (n: number) => `${n} ${n === 1 ? "tarefa atrasada" : "tarefas atrasadas"}`, to: "/tarefas", search: { quick: "overdue" }, tone: "text-rose-600" },
+        { key: "tarefas", icon: ClockAlert, count: attention.overdueTasks, label: (n: number) => `${n} ${n === 1 ? "tarefa atrasada" : "tarefas atrasadas"}`, to: "/tarefas", search: { quick: "overdue" }, tone: "text-rose-600" },
         { key: "tarefas-hoje", icon: Clock, count: attention.tasksToday, label: (n: number) => `${n} ${n === 1 ? "tarefa para hoje" : "tarefas para hoje"}`, to: "/tarefas", search: { quick: "today" }, tone: "text-amber-600" },
-        { key: "sem-resposta", icon: Users, count: attention.awaitingLeads, label: (n: number) => `${n} ${n === 1 ? "lead aguardando retorno" : "leads aguardando retorno"}`, to: "/leads", search: {}, tone: "text-amber-600" },
-        { key: "reunioes", icon: CalendarClock, count: attention.upcomingMeetings, label: (n: number) => `${n} ${n === 1 ? "reunião nas próximas horas" : "reuniões nas próximas horas"}`, to: "/agenda", search: {}, tone: "text-sky-600" },
-        { key: "parados", icon: Clock, count: attention.staleDeals, label: (n: number) => `${n} ${n === 1 ? "oportunidade sem movimentação" : "oportunidades sem movimentação"}`, to: "/pipeline", search: {}, tone: "text-violet-600" },
+        { key: "sem-resposta", icon: UserRound, count: attention.awaitingLeads, label: (n: number) => `${n} ${n === 1 ? "lead aguardando retorno" : "leads aguardando retorno"}`, to: "/leads", search: {}, tone: "text-amber-600" },
+        { key: "reunioes", icon: CalendarCheck, count: attention.upcomingMeetings, label: (n: number) => `${n} ${n === 1 ? "reunião nas próximas horas" : "reuniões nas próximas horas"}`, to: "/agenda", search: {}, tone: "text-sky-600" },
+        { key: "parados", icon: Clock3, count: attention.staleDeals, label: (n: number) => `${n} ${n === 1 ? "oportunidade sem movimentação" : "oportunidades sem movimentação"}`, to: "/pipeline", search: {}, tone: "text-violet-600" },
       ].filter((i) => i.count > 0)
     : [];
 
@@ -134,7 +139,7 @@ function HomePage() {
       title={`${greeting(new Date())}, ${firstName} 👋`}
       subtitle="Aqui está o resumo da sua operação hoje."
       actions={
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
           <Button size="sm" onClick={() => navigate({ to: "/leads", search: { new: true } })}>
             <Plus className="mr-1.5 h-4 w-4" /> Novo lead
           </Button>
@@ -142,7 +147,7 @@ function HomePage() {
             <Plus className="mr-1.5 h-4 w-4" /> Nova tarefa
           </Button>
           <Button size="sm" variant="outline" onClick={() => navigate({ to: "/agenda" })}>
-            <Plus className="mr-1.5 h-4 w-4" /> Agendamento
+            <CalendarPlus className="mr-1.5 h-4 w-4" /> Agendamento
           </Button>
         </div>
       }
@@ -180,7 +185,7 @@ function HomePage() {
             {/* Precisa da sua atenção */}
             <section className="card-soft p-5">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
-                <Zap className="h-4 w-4 text-primary" /> Precisa da sua atenção
+                <TriangleAlert className="h-4 w-4 text-primary" /> Precisa da sua atenção
               </h2>
               {attentionItems.length === 0 ? (
                 <div className="mt-6 flex flex-col items-center gap-1 py-6 text-center">
@@ -272,7 +277,7 @@ function HomePage() {
           <section className="card-soft p-5">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
-                <Handshake className="h-4 w-4 text-primary" /> Pipeline comercial
+                <GitBranch className="h-4 w-4 text-primary" /> Pipeline comercial
               </h2>
               <Link to="/pipeline" className="text-xs font-medium text-primary hover:underline">
                 Ver pipeline →
@@ -303,7 +308,7 @@ function HomePage() {
           <section className="card-soft p-5">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
-                <Clock className="h-4 w-4 text-primary" /> Atividade recente
+                <Activity className="h-4 w-4 text-primary" /> Atividade recente
               </h2>
               <Link to="/leads" className="text-xs font-medium text-primary hover:underline">
                 Ver todas as atividades →
@@ -313,10 +318,12 @@ function HomePage() {
               <p className="py-8 text-center text-sm text-muted-foreground">Nenhuma atividade registrada ainda.</p>
             ) : (
               <ul className="mt-3 divide-y divide-border">
-                {home.data.activities.map((a) => (
+                {home.data.activities.map((a) => {
+                  const ActivityIcon = activityIcon(a.type);
+                  return (
                   <li key={a.id} className="flex items-start gap-3 py-3">
                     <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                      <Zap className="h-3.5 w-3.5" />
+                      <ActivityIcon className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm">{a.title}</p>
@@ -326,7 +333,8 @@ function HomePage() {
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground">{relativeTime(a.createdAt)}</span>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </section>

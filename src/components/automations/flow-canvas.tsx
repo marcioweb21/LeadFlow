@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { Crosshair, Maximize2, MoreHorizontal, Minus, Plus, Zap } from "lucide-react";
+import { Crosshair, Maximize2, MoreHorizontal, Minus, Plus, Workflow } from "lucide-react";
 import { fallbackDefinition, summarizeStep } from "./step-catalog";
 
 export interface FlowStep {
@@ -173,7 +173,7 @@ function TriggerNode({ label }: { label: string }) {
       style={{ width: NODE_WIDTH, minHeight: NODE_HEIGHT }}
     >
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        <Zap className="h-4 w-4" />
+        <Workflow className="h-4 w-4" />
       </div>
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Gatilho</p>

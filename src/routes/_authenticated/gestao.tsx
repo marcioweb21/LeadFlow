@@ -14,7 +14,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, Sparkles, ShieldAlert } from "lucide-react";
+import { AlertTriangle, Target, ShieldAlert } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { EmptyState, formatCurrency } from "@/components/ui-bits";
 import { MetricCard, formatMetric, type MetricView } from "@/components/intelligence/metric-card";
@@ -239,7 +239,7 @@ function BusinessOverviewPage() {
               )}
             </Panel>
 
-            <Panel title="Oportunidades" icon={<Sparkles className="h-4 w-4" />}>
+            <Panel title="Oportunidades" icon={<Target className="h-4 w-4" />}>
               {data.opportunities.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhuma oportunidade identificada neste momento.</p>
               ) : (

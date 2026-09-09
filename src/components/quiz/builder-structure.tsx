@@ -13,7 +13,7 @@ import {
   Star,
   Trash2,
   Type,
-  Zap,
+  GitBranch,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -121,7 +121,7 @@ export function StructurePanel({
               </span>
               <span className="flex shrink-0 items-center gap-0.5">
                 {q.required && <Asterisk className="h-3 w-3 text-primary" aria-label="Obrigatória" />}
-                {hasLogic(q) && <Zap className="h-3 w-3 text-amber-500" aria-label="Possui lógica" />}
+                {hasLogic(q) && <GitBranch className="h-3 w-3 text-amber-500" aria-label="Possui lógica" />}
                 {hasScore(q) && <Star className="h-3 w-3 text-amber-500" aria-label="Possui pontuação" />}
               </span>
               <DropdownMenu>

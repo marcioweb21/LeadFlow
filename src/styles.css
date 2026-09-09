@@ -228,3 +228,11 @@ lovable-badge {
 @media (prefers-reduced-motion: reduce) {
   .quiz-glow-a, .quiz-glow-b, .quiz-glow-c { animation: none !important; }
 }
+
+
+/* Sistema de ícones: peso de traço único em toda a interface (Lucide). */
+svg.lucide {
+  stroke-width: 1.8px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
