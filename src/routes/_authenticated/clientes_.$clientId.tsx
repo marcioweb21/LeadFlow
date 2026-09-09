@@ -118,10 +118,6 @@ function ClientSpace() {
   const client = data.client;
   const lists = data.pipelines;
   const current = view.kind === "list" ? lists.find((l) => l.id === view.id) ?? null : null;
-  const currentTaskList = current
-    ? data.tasks.filter((t) => t.pipelineId === current.id)
-    : [];
-
   const onDropList = (targetId: string) => {
     if (!dragId || dragId === targetId) return setDragId(null);
     const ids = lists.map((l) => l.id).filter((id) => id !== dragId);
@@ -458,8 +454,6 @@ function ClientSpace() {
         members={data.members}
         onCreated={invalidate}
       />
-
-      {currentTaskList.length === 0 && view.kind === "list" && mode === "list" && null}
     </div>
   );
 }
