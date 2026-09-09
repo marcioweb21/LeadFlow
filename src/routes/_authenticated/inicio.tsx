@@ -121,7 +121,8 @@ function HomePage() {
   const attention = home.data?.attention;
   const attentionItems = attention
     ? [
-        { key: "tarefas", icon: AlertTriangle, count: attention.overdueTasks, label: (n: number) => `${n} ${n === 1 ? "tarefa atrasada" : "tarefas atrasadas"}`, to: "/tarefas", tone: "text-rose-600" },
+        { key: "tarefas", icon: AlertTriangle, count: attention.overdueTasks, label: (n: number) => `${n} ${n === 1 ? "tarefa atrasada" : "tarefas atrasadas"}`, to: "/tarefas", search: { quick: "overdue" }, tone: "text-rose-600" },
+        { key: "tarefas-hoje", icon: Clock, count: attention.tasksToday, label: (n: number) => `${n} ${n === 1 ? "tarefa para hoje" : "tarefas para hoje"}`, to: "/tarefas", search: { quick: "today" }, tone: "text-amber-600" },
         { key: "sem-resposta", icon: Users, count: attention.awaitingLeads, label: (n: number) => `${n} ${n === 1 ? "lead aguardando retorno" : "leads aguardando retorno"}`, to: "/leads", tone: "text-amber-600" },
         { key: "reunioes", icon: CalendarClock, count: attention.upcomingMeetings, label: (n: number) => `${n} ${n === 1 ? "reunião nas próximas horas" : "reuniões nas próximas horas"}`, to: "/agenda", tone: "text-sky-600" },
         { key: "parados", icon: Clock, count: attention.staleDeals, label: (n: number) => `${n} ${n === 1 ? "oportunidade sem movimentação" : "oportunidades sem movimentação"}`, to: "/pipeline", tone: "text-violet-600" },
@@ -137,7 +138,7 @@ function HomePage() {
           <Button size="sm" onClick={() => navigate({ to: "/leads", search: { new: true } })}>
             <Plus className="mr-1.5 h-4 w-4" /> Novo lead
           </Button>
-          <Button size="sm" variant="outline" onClick={() => navigate({ to: "/tarefas" })}>
+          <Button size="sm" variant="outline" onClick={() => navigate({ to: "/tarefas", search: { quick: "mine" } })}>
             <Plus className="mr-1.5 h-4 w-4" /> Nova tarefa
           </Button>
           <Button size="sm" variant="outline" onClick={() => navigate({ to: "/agenda" })}>
