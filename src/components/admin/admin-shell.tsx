@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Wallet,
   FlaskConical,
+  BadgeCheck,
 } from "lucide-react";
 import { amIPlatformAdmin } from "@/lib/platform.functions";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ const NAV = [
   { to: "/admin", label: "Visão Geral", icon: Gauge, exact: true },
   { to: "/admin/clients", label: "Clientes", icon: Users, exact: false },
   { to: "/admin/workspaces", label: "Workspaces", icon: Building2, exact: false },
+  { to: "/admin/veazzy-clients", label: "Clientes Veazzy", icon: BadgeCheck, exact: false },
   { to: "/admin/test-accounts", label: "Contas de Teste", icon: FlaskConical, exact: false },
   { to: "/admin/billing", label: "Billing", icon: Wallet, exact: false },
   { to: "/admin/subscriptions", label: "Assinaturas", icon: ReceiptText, exact: false },

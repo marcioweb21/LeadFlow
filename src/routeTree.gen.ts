@@ -28,6 +28,7 @@ import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedIntegracoesRouteImport } from './routes/_authenticated/integracoes'
 import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated/leads'
 import { Route as AuthenticatedPipelineRouteImport } from './routes/_authenticated/pipeline'
+import { Route as AuthenticatedProdutosRouteImport } from './routes/_authenticated/produtos'
 import { Route as AuthenticatedReceitaEmRiscoRouteImport } from './routes/_authenticated/receita-em-risco'
 import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/sos'
 import { Route as AuthenticatedTarefasRouteImport } from './routes/_authenticated/tarefas'
@@ -42,6 +43,7 @@ import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminSubscriptionsRouteImport } from './routes/_authenticated/admin.subscriptions'
 import { Route as AuthenticatedAdminTestAccountsRouteImport } from './routes/_authenticated/admin.test-accounts'
+import { Route as AuthenticatedAdminVeazzyClientsRouteImport } from './routes/_authenticated/admin.veazzy-clients'
 import { Route as AuthenticatedAdminWorkspacesRouteImport } from './routes/_authenticated/admin.workspaces'
 import { Route as AuthenticatedAutomacoesFlowIdRouteImport } from './routes/_authenticated/automacoes_.$flowId'
 import { Route as AuthenticatedClientesClientIdRouteImport } from './routes/_authenticated/clientes_.$clientId'
@@ -160,6 +162,11 @@ const AuthenticatedPipelineRoute = AuthenticatedPipelineRouteImport.update({
   path: '/pipeline',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProdutosRoute = AuthenticatedProdutosRouteImport.update({
+  id: '/produtos',
+  path: '/produtos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedReceitaEmRiscoRoute =
   AuthenticatedReceitaEmRiscoRouteImport.update({
     id: '/receita-em-risco',
@@ -234,6 +241,12 @@ const AuthenticatedAdminTestAccountsRoute =
   AuthenticatedAdminTestAccountsRouteImport.update({
     id: '/admin/test-accounts',
     path: '/admin/test-accounts',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminVeazzyClientsRoute =
+  AuthenticatedAdminVeazzyClientsRouteImport.update({
+    id: '/admin/veazzy-clients',
+    path: '/admin/veazzy-clients',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAdminWorkspacesRoute =
@@ -368,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/integracoes': typeof AuthenticatedIntegracoesRoute
   '/leads': typeof AuthenticatedLeadsRoute
   '/pipeline': typeof AuthenticatedPipelineRoute
+  '/produtos': typeof AuthenticatedProdutosRoute
   '/receita-em-risco': typeof AuthenticatedReceitaEmRiscoRoute
   '/sos': typeof AuthenticatedSosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
@@ -381,6 +395,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
   '/admin/test-accounts': typeof AuthenticatedAdminTestAccountsRoute
+  '/admin/veazzy-clients': typeof AuthenticatedAdminVeazzyClientsRoute
   '/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/clientes/$clientId': typeof AuthenticatedClientesClientIdRoute
@@ -421,6 +436,7 @@ export interface FileRoutesByTo {
   '/integracoes': typeof AuthenticatedIntegracoesRoute
   '/leads': typeof AuthenticatedLeadsRoute
   '/pipeline': typeof AuthenticatedPipelineRoute
+  '/produtos': typeof AuthenticatedProdutosRoute
   '/receita-em-risco': typeof AuthenticatedReceitaEmRiscoRoute
   '/sos': typeof AuthenticatedSosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
@@ -434,6 +450,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
   '/admin/test-accounts': typeof AuthenticatedAdminTestAccountsRoute
+  '/admin/veazzy-clients': typeof AuthenticatedAdminVeazzyClientsRoute
   '/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/automacoes/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/clientes/$clientId': typeof AuthenticatedClientesClientIdRoute
@@ -476,6 +493,7 @@ export interface FileRoutesById {
   '/_authenticated/integracoes': typeof AuthenticatedIntegracoesRoute
   '/_authenticated/leads': typeof AuthenticatedLeadsRoute
   '/_authenticated/pipeline': typeof AuthenticatedPipelineRoute
+  '/_authenticated/produtos': typeof AuthenticatedProdutosRoute
   '/_authenticated/receita-em-risco': typeof AuthenticatedReceitaEmRiscoRoute
   '/_authenticated/sos': typeof AuthenticatedSosRoute
   '/_authenticated/tarefas': typeof AuthenticatedTarefasRoute
@@ -489,6 +507,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
   '/_authenticated/admin/test-accounts': typeof AuthenticatedAdminTestAccountsRoute
+  '/_authenticated/admin/veazzy-clients': typeof AuthenticatedAdminVeazzyClientsRoute
   '/_authenticated/admin/workspaces': typeof AuthenticatedAdminWorkspacesRoute
   '/_authenticated/automacoes_/$flowId': typeof AuthenticatedAutomacoesFlowIdRoute
   '/_authenticated/clientes_/$clientId': typeof AuthenticatedClientesClientIdRoute
@@ -531,6 +550,7 @@ export interface FileRouteTypes {
     | '/integracoes'
     | '/leads'
     | '/pipeline'
+    | '/produtos'
     | '/receita-em-risco'
     | '/sos'
     | '/tarefas'
@@ -544,6 +564,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/subscriptions'
     | '/admin/test-accounts'
+    | '/admin/veazzy-clients'
     | '/admin/workspaces'
     | '/automacoes/$flowId'
     | '/clientes/$clientId'
@@ -584,6 +605,7 @@ export interface FileRouteTypes {
     | '/integracoes'
     | '/leads'
     | '/pipeline'
+    | '/produtos'
     | '/receita-em-risco'
     | '/sos'
     | '/tarefas'
@@ -597,6 +619,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/subscriptions'
     | '/admin/test-accounts'
+    | '/admin/veazzy-clients'
     | '/admin/workspaces'
     | '/automacoes/$flowId'
     | '/clientes/$clientId'
@@ -638,6 +661,7 @@ export interface FileRouteTypes {
     | '/_authenticated/integracoes'
     | '/_authenticated/leads'
     | '/_authenticated/pipeline'
+    | '/_authenticated/produtos'
     | '/_authenticated/receita-em-risco'
     | '/_authenticated/sos'
     | '/_authenticated/tarefas'
@@ -651,6 +675,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/subscriptions'
     | '/_authenticated/admin/test-accounts'
+    | '/_authenticated/admin/veazzy-clients'
     | '/_authenticated/admin/workspaces'
     | '/_authenticated/automacoes_/$flowId'
     | '/_authenticated/clientes_/$clientId'
@@ -822,6 +847,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPipelineRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/produtos': {
+      id: '/_authenticated/produtos'
+      path: '/produtos'
+      fullPath: '/produtos'
+      preLoaderRoute: typeof AuthenticatedProdutosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/receita-em-risco': {
       id: '/_authenticated/receita-em-risco'
       path: '/receita-em-risco'
@@ -918,6 +950,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/test-accounts'
       fullPath: '/admin/test-accounts'
       preLoaderRoute: typeof AuthenticatedAdminTestAccountsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/veazzy-clients': {
+      id: '/_authenticated/admin/veazzy-clients'
+      path: '/admin/veazzy-clients'
+      fullPath: '/admin/veazzy-clients'
+      preLoaderRoute: typeof AuthenticatedAdminVeazzyClientsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/workspaces': {
@@ -1073,6 +1112,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIntegracoesRoute: typeof AuthenticatedIntegracoesRoute
   AuthenticatedLeadsRoute: typeof AuthenticatedLeadsRoute
   AuthenticatedPipelineRoute: typeof AuthenticatedPipelineRoute
+  AuthenticatedProdutosRoute: typeof AuthenticatedProdutosRoute
   AuthenticatedReceitaEmRiscoRoute: typeof AuthenticatedReceitaEmRiscoRoute
   AuthenticatedSosRoute: typeof AuthenticatedSosRoute
   AuthenticatedTarefasRoute: typeof AuthenticatedTarefasRoute
@@ -1082,6 +1122,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminSubscriptionsRoute: typeof AuthenticatedAdminSubscriptionsRoute
   AuthenticatedAdminTestAccountsRoute: typeof AuthenticatedAdminTestAccountsRoute
+  AuthenticatedAdminVeazzyClientsRoute: typeof AuthenticatedAdminVeazzyClientsRoute
   AuthenticatedAdminWorkspacesRoute: typeof AuthenticatedAdminWorkspacesRoute
   AuthenticatedAutomacoesFlowIdRoute: typeof AuthenticatedAutomacoesFlowIdRoute
   AuthenticatedClientesClientIdRoute: typeof AuthenticatedClientesClientIdRoute
@@ -1117,6 +1158,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIntegracoesRoute: AuthenticatedIntegracoesRoute,
   AuthenticatedLeadsRoute: AuthenticatedLeadsRoute,
   AuthenticatedPipelineRoute: AuthenticatedPipelineRoute,
+  AuthenticatedProdutosRoute: AuthenticatedProdutosRoute,
   AuthenticatedReceitaEmRiscoRoute: AuthenticatedReceitaEmRiscoRoute,
   AuthenticatedSosRoute: AuthenticatedSosRoute,
   AuthenticatedTarefasRoute: AuthenticatedTarefasRoute,
@@ -1126,6 +1168,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminSubscriptionsRoute: AuthenticatedAdminSubscriptionsRoute,
   AuthenticatedAdminTestAccountsRoute: AuthenticatedAdminTestAccountsRoute,
+  AuthenticatedAdminVeazzyClientsRoute: AuthenticatedAdminVeazzyClientsRoute,
   AuthenticatedAdminWorkspacesRoute: AuthenticatedAdminWorkspacesRoute,
   AuthenticatedAutomacoesFlowIdRoute: AuthenticatedAutomacoesFlowIdRoute,
   AuthenticatedClientesClientIdRoute: AuthenticatedClientesClientIdRoute,

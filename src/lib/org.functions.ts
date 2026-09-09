@@ -42,7 +42,13 @@ export const getWorkspace = createServerFn({ method: "GET" })
 
 
     const [{ data: organization }, { data: roles }, { data: memberRows }, { data: pipeline }] = await Promise.all([
-      supabase.from("organizations").select("id, name, logo_url").eq("id", profile.organization_id).maybeSingle(),
+      supabase
+        .from("organizations")
+        .select(
+          "id, name, logo_url, workspace_type, is_veazzy_client, segment, onboarding_completed_at",
+        )
+        .eq("id", profile.organization_id)
+        .maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", userId).eq("organization_id", profile.organization_id),
       supabase
         .from("workspace_members")

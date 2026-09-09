@@ -3,6 +3,14 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, Lock } from "lucide-react";
 import { getMyTrialState } from "@/lib/test-accounts.functions";
+import { getMyVeazzyAccess } from "@/lib/business.functions";
+import { veazzyAccessLabel } from "@/lib/workspace-type";
+
+export const veazzyAccessQuery = {
+  queryKey: ["my-veazzy-access"],
+  queryFn: () => getMyVeazzyAccess(),
+  refetchInterval: 10 * 60 * 1000,
+};
 
 export const trialStateQuery = {
   queryKey: ["my-trial-state"],
@@ -24,17 +32,30 @@ function formatRemaining(msLeft: number | null): string {
 }
 
 /**
- * Indicador de prazo — visível apenas para contas de teste.
- * Clientes pagantes e administradores não veem nada.
+ * Indicador do topo. Contas de teste veem o prazo do teste; clientes oficiais
+ * da Veazzy veem a identificação de acesso oficial, nunca linguagem de teste.
  */
 export function TrialBanner() {
   const { data } = useQuery(trialStateQuery);
+  const { data: veazzy } = useQuery(veazzyAccessQuery);
   const [, tick] = useState(0);
 
   useEffect(() => {
     const id = setInterval(() => tick((n) => n + 1), 60000);
     return () => clearInterval(id);
   }, []);
+
+  if (veazzy?.isVeazzyClient) {
+    return (
+      <div className="flex items-center gap-2 border-b border-emerald-500/25 bg-emerald-500/10 px-4 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 lg:px-8">
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        <span className="uppercase tracking-wide">Cliente Veazzy</span>
+        <span className="text-emerald-700/80 dark:text-emerald-400/80">
+          {veazzyAccessLabel(veazzy.msLeft ?? null)}
+        </span>
+      </div>
+    );
+  }
 
   if (!data?.isTest || data.status !== "active") return null;
   const urgent = data.msLeft != null && data.msLeft <= 2 * 86400000;

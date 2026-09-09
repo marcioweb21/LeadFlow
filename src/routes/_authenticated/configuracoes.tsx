@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RolePermissionsCard } from "@/components/settings/role-permissions";
+import { CrmFieldsCard } from "@/components/settings/crm-fields";
 import { WorkspaceCard } from "@/components/settings/workspace-card";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NotificationSettingsCard } from "@/components/settings/notification-settings";
@@ -74,6 +75,7 @@ function SettingsPage() {
           <TabsTrigger value="workspace">Workspace</TabsTrigger>
           <TabsTrigger value="perms">Permissões</TabsTrigger>
           <TabsTrigger value="notifications">Notificações</TabsTrigger>
+          <TabsTrigger value="crm-fields">Campos do CRM</TabsTrigger>
           <TabsTrigger value="funnel">Funil</TabsTrigger>
           <TabsTrigger value="loss">Motivos de perda</TabsTrigger>
           <TabsTrigger value="data">Dados</TabsTrigger>
@@ -91,6 +93,9 @@ function SettingsPage() {
         </TabsContent>
         <TabsContent value="perms">
           <RolePermissionsCard />
+        </TabsContent>
+        <TabsContent value="crm-fields">
+          <CrmFieldsCard />
         </TabsContent>
         <TabsContent value="notifications">
           <div className="space-y-4">

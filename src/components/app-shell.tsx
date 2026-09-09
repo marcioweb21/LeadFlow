@@ -66,6 +66,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { AccessGuard, myAccessQuery } from "@/components/access-guard";
+import { BusinessOnboarding } from "@/components/business-onboarding";
+import { normalizeWorkspaceType } from "@/lib/workspace-type";
 import { TrialBanner, TrialGate } from "@/components/trial-gate";
 import type { ModuleKey } from "@/lib/access-control";
 import { cn } from "@/lib/utils";
@@ -93,6 +95,7 @@ const MODULE_BY_PATH: { prefix: string; module: ModuleKey }[] = [
   { prefix: "/contratos", module: "management" },
   { prefix: "/analytics", module: "management" },
   { prefix: "/clientes", module: "clients" },
+  { prefix: "/produtos", module: "management" },
   { prefix: "/automacoes", module: "automations" },
   { prefix: "/integracoes", module: "automations" },
   { prefix: "/configuracoes", module: "settings" },
@@ -175,6 +178,85 @@ const GROUPS: NavGroup[] = [
   },
 ];
 
+/**
+ * Navegação da experiência Business: mesmas páginas, com agrupamento e
+ * terminologia universais (sem termos exclusivos de agência).
+ */
+const BUSINESS_GROUPS: NavGroup[] = [
+  {
+    id: "principal",
+    label: "Menu principal",
+    collapsible: false,
+    items: [
+      { to: "/inicio", label: "Início", icon: Home, roles: ALL },
+      { to: "/clientes", label: "Clientes", icon: UsersRound, roles: LEADERSHIP },
+    ],
+  },
+  {
+    id: "vendas",
+    label: "Vendas",
+    collapsible: true,
+    items: [
+      { to: "/dashboard", label: "Dashboard", icon: ChartNoAxesCombined, roles: COMMERCIAL },
+      { to: "/leads", label: "CRM", icon: ContactRound, roles: COMMERCIAL },
+      { to: "/conversas", label: "Conversas", icon: MessageSquare, roles: COMMERCIAL },
+      { to: "/quizzes", label: "Formulários", icon: FileText, roles: LEADERSHIP },
+      { to: "/agendamentos", label: "Agendamentos", icon: CalendarCheck, roles: COMMERCIAL },
+      { to: "/pipeline", label: "Pipeline", icon: GitBranch, roles: COMMERCIAL },
+      { to: "/agenda", label: "Agenda", icon: CalendarDays, roles: COMMERCIAL },
+    ],
+  },
+  {
+    id: "operacao",
+    label: "Operação",
+    collapsible: true,
+    items: [
+      { to: "/tarefas", label: "Tarefas", icon: SquareCheck, roles: COMMERCIAL },
+      { to: "/calendario", label: "Calendário", icon: Calendar, roles: COMMERCIAL },
+      { to: "/automacoes", label: "Automações", icon: Workflow, roles: LEADERSHIP },
+      { to: "/integracoes", label: "Integrações", icon: Plug, roles: LEADERSHIP },
+    ],
+  },
+  {
+    id: "gestao",
+    label: "Gestão",
+    collapsible: true,
+    items: [
+      { to: "/gestao", label: "Visão do Negócio", icon: ChartNoAxesCombined, roles: LEADERSHIP },
+      { to: "/gestao-pessoas", label: "Equipe", icon: Users, roles: LEADERSHIP },
+      { to: "/produtos", label: "Produtos e Serviços", icon: Briefcase, roles: LEADERSHIP },
+      { to: "/contratos", label: "Contratos", icon: FileSignature, roles: LEADERSHIP },
+      { to: "/financeiro/metas", label: "Metas", icon: Target, roles: LEADERSHIP },
+    ],
+  },
+  {
+    id: "financeiro",
+    label: "Financeiro",
+    collapsible: true,
+    items: [
+      { to: "/financeiro/overview", label: "Overview", icon: Wallet, roles: LEADERSHIP },
+      { to: "/financeiro/aprovacoes", label: "Aprovações", icon: CheckCircle2, roles: LEADERSHIP },
+      { to: "/financeiro/lancamentos", label: "Lançamentos", icon: FileText, roles: LEADERSHIP },
+      { to: "/financeiro/a-receber", label: "A Receber", icon: Receipt, roles: LEADERSHIP },
+      { to: "/financeiro/inadimplencia", label: "Inadimplência", icon: AlertTriangle, roles: LEADERSHIP },
+      { to: "/financeiro/fluxo-de-caixa", label: "Fluxo de Caixa", icon: ArrowLeftRight, roles: LEADERSHIP },
+      { to: "/financeiro/despesas", label: "Despesas", icon: CreditCard, roles: LEADERSHIP },
+      { to: "/financeiro/clientes", label: "Clientes", icon: UsersRound, roles: LEADERSHIP },
+      { to: "/financeiro/rentabilidade", label: "Rentabilidade", icon: TrendingUp, roles: LEADERSHIP },
+      { to: "/financeiro/previsao", label: "Previsão", icon: LineChart, roles: LEADERSHIP },
+      { to: "/financeiro/inteligencia", label: "Inteligência", icon: Gauge, roles: LEADERSHIP },
+      { to: "/financeiro/churn", label: "Churn", icon: UserMinus, roles: LEADERSHIP },
+      { to: "/financeiro/timeline", label: "Timeline", icon: History, roles: LEADERSHIP },
+    ],
+  },
+  {
+    id: "sistema",
+    label: "Sistema",
+    collapsible: true,
+    items: [{ to: "/configuracoes", label: "Configurações", icon: Settings, roles: LEADERSHIP }],
+  },
+];
+
 function OnboardingCard({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
   const bootstrap = useServerFn(bootstrapOrganization);
@@ -249,7 +331,20 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
     await navigate({ to: "/auth", replace: true });
   };
 
-  const visibleGroups = GROUPS.map((g) => ({
+  const org = data.organization as unknown as {
+    workspace_type?: string | null;
+    is_veazzy_client?: boolean | null;
+    segment?: string | null;
+    onboarding_completed_at?: string | null;
+  };
+  const workspaceType = normalizeWorkspaceType(org.workspace_type);
+  const groupsForType = workspaceType === "business" ? BUSINESS_GROUPS : GROUPS;
+
+  if (workspaceType === "business" && !org.onboarding_completed_at) {
+    return <BusinessOnboarding onDone={() => refetch()} />;
+  }
+
+  const visibleGroups = groupsForType.map((g) => ({
     ...g,
     items: g.items.filter(
       (i) => (!i.roles || i.roles.includes(role)) && canAccess(i.module ?? moduleForPath(i.to)),
