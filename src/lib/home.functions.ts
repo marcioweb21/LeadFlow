@@ -184,7 +184,14 @@ export const getHomeOverview = createServerFn({ method: "GET" })
         awaitingLeads: awaitingLeads.count ?? 0,
         upcomingMeetings: upcomingMeetings.count ?? 0,
         staleDeals: staleDeals.count ?? 0,
+        tasksToday: tasksTodayRes.count ?? 0,
       },
+      myTasks: ((nextTasksRes.data ?? []) as any[]).map((t) => ({
+        id: t.id as string,
+        title: t.title as string,
+        dueAt: (t.due_at ?? null) as string | null,
+        priority: t.priority as string,
+      })),
       appointments: ((appointments.data ?? []) as any[]).map<HomeAppointment>((a) => ({
         id: a.id,
         startsAt: a.starts_at,
