@@ -109,6 +109,25 @@ export const getHomeOverview = createServerFn({ method: "GET" })
         .order("position"),
     ]);
 
+    // Tarefas do usuário: contagem de hoje + as 5 próximas para a Home.
+    const [tasksTodayRes, nextTasksRes] = await Promise.all([
+      base("tasks")
+        .in("status", ["pending", "in_progress"])
+        .is("deleted_at", null)
+        .is("archived_at", null)
+        .gte("due_at", startOfToday.toISOString())
+        .lte("due_at", endOfToday.toISOString()),
+      (supabase.from("tasks") as any)
+        .select("id, title, due_at, priority, status")
+        .eq("organization_id", orgId)
+        .eq("assigned_to", userId)
+        .in("status", ["pending", "in_progress"])
+        .is("deleted_at", null)
+        .is("archived_at", null)
+        .order("due_at", { ascending: true, nullsFirst: false })
+        .limit(5),
+    ]);
+
     // Contagem/valor por etapa: apenas as colunas necessárias.
     const { data: openLeadRows } = await (supabase.from("leads") as any)
       .select("stage_id, deal_value")
