@@ -66,7 +66,7 @@ export function FieldPanel({ open, onOpenChange, pipelineId, fields, columns }: 
 
   const submitNew = () => {
     if (!type || !name.trim()) return;
-    const config: Record<string, unknown> = {};
+    const config: Record<string, string | string[]> = {};
     if (type === "money") config["currency"] = currency;
     if (type === "select" || type === "multi_select") {
       config["options"] = optionsText.split("\n").map((o) => o.trim()).filter(Boolean);

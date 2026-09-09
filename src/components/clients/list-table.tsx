@@ -19,7 +19,7 @@ import { FieldCell } from "@/components/clients/field-cell";
 import { ColumnsMenu } from "@/components/clients/columns-menu";
 import { FieldPanel } from "@/components/clients/field-panel";
 import { priorityClass, priorityLabel, PRIORITIES } from "@/lib/client-workspace";
-import { builtinLabel, prettyUrl, withProtocol, type FieldType, type ListColumn } from "@/lib/client-fields";
+import { builtinLabel, prettyUrl, withProtocol, type FieldType, type FieldValue, type ListColumn } from "@/lib/client-fields";
 import { getListConfig, reorderListColumns, setTaskFieldValue } from "@/lib/client-fields.functions";
 import { createTask, deleteTask, duplicateTask, getPipelineBoard, updateTask } from "@/lib/clients.functions";
 import { cn } from "@/lib/utils";
@@ -76,7 +76,7 @@ export function ListTable({
     onError: (e: Error) => toast.error(e.message),
   });
   const saveField = useMutation({
-    mutationFn: (input: { taskId: string; fieldId: string; value: unknown }) => saveValue({ data: input }),
+    mutationFn: (input: { taskId: string; fieldId: string; value: FieldValue }) => saveValue({ data: input }),
     onSuccess: invalidateConfig,
     onError: (e: Error) => toast.error(e.message),
   });

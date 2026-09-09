@@ -4,19 +4,19 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatMoney, prettyUrl, withProtocol, type FieldType } from "@/lib/client-fields";
+import { formatMoney, prettyUrl, withProtocol, type FieldConfig, type FieldType, type FieldValue } from "@/lib/client-fields";
 import { cn } from "@/lib/utils";
 
 type Props = {
   type: FieldType;
-  value: unknown;
-  config: Record<string, unknown>;
+  value: FieldValue;
+  config: FieldConfig;
   people?: { id: string; name: string }[];
-  onSave: (value: unknown) => void;
+  onSave: (value: FieldValue) => void;
   compact?: boolean;
 };
 
-function options(config: Record<string, unknown>): string[] {
+function options(config: FieldConfig): string[] {
   const raw = config["options"];
   return Array.isArray(raw) ? raw.map(String) : [];
 }

@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireModule } from "@/lib/access-control";
-import { DEFAULT_COLUMN_KEYS, type ClientField, type FieldType, type ListColumn } from "@/lib/client-fields";
+import { DEFAULT_COLUMN_KEYS, type ClientField, type FieldConfig, type FieldType, type FieldValue, type ListColumn } from "@/lib/client-fields";
+
+const FIELD_VALUE = z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()]);
 
 /**
  * Campos, colunas e valores personalizados das listas do espaço do cliente.
@@ -94,7 +96,7 @@ export const getListConfig = createServerFn({ method: "POST" })
       id: f.id,
       name: f.name,
       type: f.type as FieldType,
-      config: (f.config ?? {}) as Record<string, unknown>,
+      config: (f.config ?? {}) as FieldConfig,
     }));
     const fieldById = new Map(fields.map((f) => [f.id, f]));
 
@@ -114,7 +116,7 @@ export const getListConfig = createServerFn({ method: "POST" })
     });
 
     const taskIds = ((tasksRes.data ?? []) as { id: string }[]).map((t) => t.id);
-    const values: Record<string, Record<string, unknown>> = {};
+    const values: Record<string, Record<string, FieldValue>> = {};
     if (taskIds.length > 0) {
       const { data: rows } = await supabase.from("client_task_field_values").select("task_id, custom_field_id, value").in("task_id", taskIds);
       for (const row of (rows ?? []) as any[]) {
@@ -133,7 +135,7 @@ export const createCustomField = createServerFn({ method: "POST" })
         pipelineId: z.string().uuid(),
         name: z.string().min(1),
         type: FIELD_TYPE,
-        config: z.record(z.string(), z.unknown()).default({}),
+        config: z.record(z.string(), FIELD_VALUE).default({}),
         addToList: z.boolean().default(true),
       })
       .parse(d),
@@ -176,7 +178,7 @@ export const updateCustomField = createServerFn({ method: "POST" })
       .object({
         fieldId: z.string().uuid(),
         name: z.string().min(1).optional(),
-        config: z.record(z.string(), z.unknown()).optional(),
+        config: z.record(z.string(), FIELD_VALUE).optional(),
       })
       .parse(d),
   )
@@ -278,7 +280,7 @@ export const reorderListColumns = createServerFn({ method: "POST" })
 export const setTaskFieldValue = createServerFn({ method: "POST" })
   .middleware([guard])
   .inputValidator((d: unknown) =>
-    z.object({ taskId: z.string().uuid(), fieldId: z.string().uuid(), value: z.unknown() }).parse(d),
+    z.object({ taskId: z.string().uuid(), fieldId: z.string().uuid(), value: FIELD_VALUE }).parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
@@ -307,13 +309,13 @@ export const getTaskFieldValues = createServerFn({ method: "POST" })
       supabase.from("client_custom_fields").select("*").eq("client_id", pipeline.client_id).order("created_at"),
       supabase.from("client_task_field_values").select("custom_field_id, value").eq("task_id", data.taskId),
     ]);
-    const values: Record<string, unknown> = {};
+    const values: Record<string, FieldValue> = {};
     for (const row of (valuesRes.data ?? []) as any[]) values[row.custom_field_id] = row.value;
     const fields: ClientField[] = ((fieldsRes.data ?? []) as any[]).map((f) => ({
       id: f.id,
       name: f.name,
       type: f.type as FieldType,
-      config: (f.config ?? {}) as Record<string, unknown>,
+      config: (f.config ?? {}) as FieldConfig,
     }));
     return { fields, values };
   });

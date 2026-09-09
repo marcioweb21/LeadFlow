@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { FieldCell } from "@/components/clients/field-cell";
 import { getTaskFieldValues, setTaskFieldValue } from "@/lib/client-fields.functions";
+import type { FieldValue } from "@/lib/client-fields";
 
 /** Campos personalizados exibidos e editáveis dentro da tarefa. */
 export function TaskCustomFields({
@@ -27,7 +28,7 @@ export function TaskCustomFields({
   });
 
   const mutate = useMutation({
-    mutationFn: (input: { fieldId: string; value: unknown }) => save({ data: { taskId, ...input } }),
+    mutationFn: (input: { fieldId: string; value: FieldValue }) => save({ data: { taskId, ...input } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["task-fields", taskId] });
       queryClient.invalidateQueries({ queryKey: ["list-config", pipelineId] });

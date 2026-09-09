@@ -70,6 +70,9 @@ export function builtinLabel(key: string) {
   return BUILTIN_COLUMNS.find((c) => c.key === key)?.label ?? key;
 }
 
+export type FieldValue = string | number | boolean | string[] | null;
+export type FieldConfig = Record<string, FieldValue>;
+
 export type ListColumn = {
   id: string;
   source: "builtin" | "custom";
@@ -77,7 +80,7 @@ export type ListColumn = {
   fieldId: string | null;
   name: string;
   type: FieldType | "builtin";
-  config: Record<string, unknown>;
+  config: FieldConfig;
   position: number;
   visible: boolean;
 };
@@ -86,7 +89,7 @@ export type ClientField = {
   id: string;
   name: string;
   type: FieldType;
-  config: Record<string, unknown>;
+  config: FieldConfig;
 };
 
 export const CURRENCIES = [
@@ -95,14 +98,14 @@ export const CURRENCIES = [
   { key: "EUR", label: "€ (Euro)" },
 ];
 
-export function formatMoney(value: unknown, currency = "BRL") {
+export function formatMoney(value: FieldValue, currency = "BRL") {
   const n = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(n)) return "—";
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(n);
 }
 
 /** Exibe apenas o domínio do link, mantendo a URL completa no href/title. */
-export function prettyUrl(value: unknown) {
+export function prettyUrl(value: FieldValue) {
   const raw = String(value ?? "").trim();
   if (!raw) return "";
   try {
@@ -112,13 +115,13 @@ export function prettyUrl(value: unknown) {
   }
 }
 
-export function withProtocol(value: unknown) {
+export function withProtocol(value: FieldValue) {
   const raw = String(value ?? "").trim();
   return raw.startsWith("http") ? raw : `https://${raw}`;
 }
 
 /** Texto curto para exibir um valor em contexto compacto. */
-export function fieldPreview(type: string, value: unknown, config: Record<string, unknown> = {}) {
+export function fieldPreview(type: string, value: FieldValue, config: FieldConfig = {}) {
   if (value === null || value === undefined || value === "") return "—";
   switch (type) {
     case "money":
