@@ -80,7 +80,7 @@ export const getHomeOverview = createServerFn({ method: "GET" })
       base("whatsapp_conversations").eq("status", "open"),
       base("appointments").gte("starts_at", startOfToday.toISOString()).lte("starts_at", endOfToday.toISOString()).neq("status", "cancelled"),
       base("leads").eq("status", "open"),
-      base("tasks").eq("status", "pending").lt("due_at", now.toISOString()),
+      base("tasks").in("status", ["pending", "in_progress"]).is("deleted_at", null).is("archived_at", null).lt("due_at", now.toISOString()),
       base("leads").eq("status", "open").lt("updated_at", staleCutoff.toISOString()),
       base("appointments").gte("starts_at", now.toISOString()).lte("starts_at", soon.toISOString()).neq("status", "cancelled"),
       (supabase.from("leads") as any)
