@@ -277,7 +277,7 @@ function HomePage() {
           <section className="card-soft p-5">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
-                <Handshake className="h-4 w-4 text-primary" /> Pipeline comercial
+                <GitBranch className="h-4 w-4 text-primary" /> Pipeline comercial
               </h2>
               <Link to="/pipeline" className="text-xs font-medium text-primary hover:underline">
                 Ver pipeline →
