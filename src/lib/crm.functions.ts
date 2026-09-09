@@ -573,12 +573,14 @@ export const getDashboard = createServerFn({ method: "GET" })
     endOfDay.setHours(23, 59, 59, 999);
     const pending = tasks ?? [];
     const todayActivity = {
-      overdue: pending.filter((t) => new Date(t.due_at).getTime() < nowMs).length,
+      overdue: pending.filter((t) => t.due_at !== null && new Date(t.due_at).getTime() < nowMs).length,
       now: pending.filter((t) => {
+        if (!t.due_at) return false;
         const d = new Date(t.due_at).getTime();
         return d >= nowMs && d <= nowMs + 3600000;
       }).length,
       today: pending.filter((t) => {
+        if (!t.due_at) return false;
         const d = new Date(t.due_at).getTime();
         return d > nowMs + 3600000 && d <= endOfDay.getTime();
       }).length,
