@@ -3,10 +3,17 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  LayoutDashboard,
-  Users,
+  UsersRound,
   Home,
-  Contact,
+  ChartNoAxesCombined,
+  CalendarCheck,
+  SquareCheck,
+  Workflow,
+  ListFilter,
+  FileSignature,
+  CircleHelp,
+  ContactRound,
+  Users,
   MessageSquare,
   ClipboardList,
   Calendar,
@@ -18,7 +25,7 @@ import {
   TrendingUp,
   LineChart,
   Target,
-  Brain,
+  Gauge,
   Wallet,
   CheckCircle2,
   FileText,
@@ -103,7 +110,7 @@ const GROUPS: NavGroup[] = [
     collapsible: false,
     items: [
       { to: "/inicio", label: "Início", icon: Home, roles: ALL },
-      { to: "/clientes", label: "Clientes", icon: Users, roles: LEADERSHIP },
+      { to: "/clientes", label: "Clientes", icon: UsersRound, roles: LEADERSHIP },
     ],
   },
   {
@@ -111,11 +118,11 @@ const GROUPS: NavGroup[] = [
     label: "Comercial",
     collapsible: true,
     items: [
-      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: COMMERCIAL },
-      { to: "/leads", label: "CRM", icon: Contact, roles: COMMERCIAL },
+      { to: "/dashboard", label: "Dashboard", icon: ChartNoAxesCombined, roles: COMMERCIAL },
+      { to: "/leads", label: "CRM", icon: ContactRound, roles: COMMERCIAL },
       { to: "/conversas", label: "Conversas", icon: MessageSquare, roles: COMMERCIAL },
-      { to: "/quizzes", label: "Formulários", icon: ClipboardList, roles: LEADERSHIP },
-      { to: "/agendamentos", label: "Agendamentos", icon: Calendar, roles: COMMERCIAL },
+      { to: "/quizzes", label: "Formulários", icon: FileText, roles: LEADERSHIP },
+      { to: "/agendamentos", label: "Agendamentos", icon: CalendarCheck, roles: COMMERCIAL },
       { to: "/pipeline", label: "Pipeline", icon: GitBranch, roles: COMMERCIAL },
       { to: "/agenda", label: "Agenda", icon: CalendarDays, roles: COMMERCIAL },
     ],
@@ -125,9 +132,9 @@ const GROUPS: NavGroup[] = [
     label: "Operação",
     collapsible: true,
     items: [
-      { to: "/tarefas", label: "Tarefas", icon: CheckSquare, roles: COMMERCIAL },
-      { to: "/calendario", label: "Calendário", icon: CalendarDays, roles: COMMERCIAL },
-      { to: "/automacoes", label: "Automações", icon: Zap, roles: LEADERSHIP },
+      { to: "/tarefas", label: "Tarefas", icon: SquareCheck, roles: COMMERCIAL },
+      { to: "/calendario", label: "Calendário", icon: Calendar, roles: COMMERCIAL },
+      { to: "/automacoes", label: "Automações", icon: Workflow, roles: LEADERSHIP },
       { to: "/integracoes", label: "Integrações", icon: Plug, roles: LEADERSHIP },
       { to: "/configuracoes", label: "Configurações", icon: Settings, roles: LEADERSHIP },
     ],
@@ -137,10 +144,10 @@ const GROUPS: NavGroup[] = [
     label: "Gestão",
     collapsible: true,
     items: [
-      { to: "/gestao", label: "Visão do Negócio", icon: Briefcase, roles: LEADERSHIP },
-      { to: "/analytics", label: "Funil comercial", icon: Briefcase, roles: LEADERSHIP },
-      { to: "/contratos", label: "Contratos e Serviços", icon: FileText, roles: LEADERSHIP },
-      { to: "/gestao-pessoas", label: "Gestão de Pessoas", icon: UserCog, roles: LEADERSHIP },
+      { to: "/gestao", label: "Visão do Negócio", icon: ChartNoAxesCombined, roles: LEADERSHIP },
+      { to: "/analytics", label: "Funil comercial", icon: ListFilter, roles: LEADERSHIP },
+      { to: "/contratos", label: "Contratos e Serviços", icon: FileSignature, roles: LEADERSHIP },
+      { to: "/gestao-pessoas", label: "Gestão de Pessoas", icon: UsersRound, roles: LEADERSHIP },
       { to: "/sos", label: "SOS", icon: LifeBuoy, roles: LEADERSHIP },
       { to: "/receita-em-risco", label: "Receita em Risco", icon: TrendingDown, roles: LEADERSHIP },
     ],
@@ -157,11 +164,11 @@ const GROUPS: NavGroup[] = [
       { to: "/financeiro/inadimplencia", label: "Inadimplência", icon: AlertTriangle, roles: LEADERSHIP },
       { to: "/financeiro/fluxo-de-caixa", label: "Fluxo de Caixa", icon: ArrowLeftRight, roles: LEADERSHIP },
       { to: "/financeiro/despesas", label: "Despesas", icon: CreditCard, roles: LEADERSHIP },
-      { to: "/financeiro/clientes", label: "Clientes", icon: Users, roles: LEADERSHIP },
+      { to: "/financeiro/clientes", label: "Clientes", icon: UsersRound, roles: LEADERSHIP },
       { to: "/financeiro/rentabilidade", label: "Rentabilidade", icon: TrendingUp, roles: LEADERSHIP },
       { to: "/financeiro/previsao", label: "Previsão", icon: LineChart, roles: LEADERSHIP },
       { to: "/financeiro/metas", label: "Metas", icon: Target, roles: LEADERSHIP },
-      { to: "/financeiro/inteligencia", label: "Inteligência", icon: Brain, roles: LEADERSHIP },
+      { to: "/financeiro/inteligencia", label: "Inteligência", icon: Gauge, roles: LEADERSHIP },
       { to: "/financeiro/churn", label: "Churn", icon: UserMinus, roles: LEADERSHIP },
       { to: "/financeiro/timeline", label: "Timeline", icon: History, roles: LEADERSHIP },
     ],
@@ -350,7 +357,7 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
             collapsed && "justify-center px-2",
           )}
         >
-          <HelpCircle className="h-4 w-4 shrink-0" />
+          <CircleHelp className="h-4 w-4 shrink-0" />
           {!collapsed && "Central de Ajuda"}
         </Link>
 
