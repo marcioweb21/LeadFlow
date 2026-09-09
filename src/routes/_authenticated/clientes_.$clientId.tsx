@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   Archive,
   ArrowLeft,
+  Columns3,
   Copy,
   FolderOpen,
   GripVertical,
@@ -14,6 +15,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -35,6 +37,8 @@ import { ListIcon } from "@/components/clients/list-icon";
 import { ListDialog, type ListFormValue } from "@/components/clients/list-dialog";
 import { MoveTaskDialog } from "@/components/clients/move-task-dialog";
 import { NewTaskDialog } from "@/components/clients/new-task-dialog";
+import { StatusManager } from "@/components/clients/status-manager";
+import { DuplicateListDialog } from "@/components/clients/duplicate-list-dialog";
 import { clientStatusLabel } from "@/lib/client-workspace";
 import {
   createPipeline,
@@ -90,6 +94,8 @@ function ClientSpace() {
   const [taskDialog, setTaskDialog] = useState(false);
   const [listDialog, setListDialog] = useState<{ mode: "create" | "edit"; id?: string; initial?: Partial<ListFormValue> } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  const [duplicating, setDuplicating] = useState<{ id: string; name: string } | null>(null);
+  const [statusList, setStatusList] = useState<string | null>(null);
   const [moving, setMoving] = useState<{ id: string; title: string } | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
 
@@ -202,10 +208,16 @@ function ClientSpace() {
                         initial: { name: l.name, description: l.description ?? "", icon: l.icon, color: l.color },
                       })
                     }
-                    onDuplicate={() => run.mutate(() => copyList({ data: { pipelineId: l.id, withTasks: confirm("Duplicar também as tarefas?") } }))}
+                    onColumns={() => {
+                      setView({ kind: "list", id: l.id });
+                      setMode("list");
+                    }}
+                    onStatuses={() => setStatusList(l.id)}
+                    onDuplicate={() => setDuplicating({ id: l.id, name: l.name })}
                     onArchive={() => run.mutate(() => patchList({ data: { pipelineId: l.id, patch: { archived_at: new Date().toISOString() } } }))}
                     onDelete={() => setRemoving({ id: l.id, name: l.name })}
                   />
+
                 </div>
               ))}
               <button
@@ -454,6 +466,30 @@ function ClientSpace() {
         members={data.members}
         onCreated={invalidate}
       />
+
+      {/* Status personalizados da lista */}
+      {statusList && (
+        <StatusManager open onOpenChange={(open) => !open && setStatusList(null)} pipelineId={statusList} />
+      )}
+
+      {/* Duplicar lista */}
+      <DuplicateListDialog
+        open={duplicating !== null}
+        onOpenChange={(open) => !open && setDuplicating(null)}
+        listName={duplicating?.name ?? ""}
+        pending={run.isPending}
+        onConfirm={(withTasks) => {
+          const target = duplicating;
+          if (!target) return;
+          run.mutate(async () => {
+            const created = await copyList({ data: { pipelineId: target.id, withTasks } });
+            toast.success("Lista duplicada");
+            return created;
+          });
+          setDuplicating(null);
+        }}
+      />
+
     </div>
   );
 }
@@ -475,12 +511,16 @@ function SideItem({ active, onClick, children }: { active: boolean; onClick: () 
 function ListMenu({
   canDelete,
   onEdit,
+  onColumns,
+  onStatuses,
   onDuplicate,
   onArchive,
   onDelete,
 }: {
   canDelete: boolean;
   onEdit: () => void;
+  onColumns: () => void;
+  onStatuses: () => void;
   onDuplicate: () => void;
   onArchive: () => void;
   onDelete: () => void;
@@ -496,12 +536,19 @@ function ListMenu({
         <DropdownMenuItem onClick={onEdit}>
           <Pencil className="mr-2 h-4 w-4" /> Renomear e editar
         </DropdownMenuItem>
+        <DropdownMenuItem onClick={onColumns}>
+          <Columns3 className="mr-2 h-4 w-4" /> Colunas e campos
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onStatuses}>
+          <SlidersHorizontal className="mr-2 h-4 w-4" /> Status
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={onDuplicate}>
           <Copy className="mr-2 h-4 w-4" /> Duplicar
         </DropdownMenuItem>
         <DropdownMenuItem onClick={onArchive}>
           <Archive className="mr-2 h-4 w-4" /> Arquivar
         </DropdownMenuItem>
+
         {canDelete && (
           <>
             <DropdownMenuSeparator />

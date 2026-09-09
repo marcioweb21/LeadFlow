@@ -551,32 +551,73 @@ export const duplicatePipeline = createServerFn({ method: "POST" })
       map.set(col.id, newCol.id);
     }
 
+    // Configuração de colunas/campos da lista (os campos são do cliente e são reaproveitados)
+    const { data: listColumns } = await supabase
+      .from("client_list_columns")
+      .select("field_key, custom_field_id, position, visible")
+      .eq("pipeline_id", data.pipelineId)
+      .order("position");
+    if ((listColumns ?? []).length > 0) {
+      await supabase.from("client_list_columns").insert(
+        ((listColumns ?? []) as any[]).map((c) => ({
+          organization_id: orgId,
+          pipeline_id: copy.id,
+          field_key: c.field_key,
+          custom_field_id: c.custom_field_id,
+          position: c.position,
+          visible: c.visible,
+        })),
+      );
+    }
+
     if (data.withTasks) {
+
       const { data: tasks } = await supabase.from("client_tasks").select("*").eq("pipeline_id", data.pipelineId).is("archived_at", null);
       for (const t of (tasks ?? []) as any[]) {
         const columnId = map.get(t.column_id);
         if (!columnId) continue;
-        await supabase.from("client_tasks").insert({
-          organization_id: orgId,
-          client_id: t.client_id,
-          pipeline_id: copy.id,
-          column_id: columnId,
-          title: t.title,
-          subtitle: t.subtitle,
-          description: t.description,
-          briefing: t.briefing,
-          references_text: t.references_text,
-          internal_notes: t.internal_notes,
-          drive_url: t.drive_url,
-          assignee_id: t.assignee_id,
-          priority: t.priority,
-          due_date: t.due_date,
-          labels: t.labels,
-          position: t.position,
-          created_by: userId,
-        });
+        const { data: newTask } = await supabase
+          .from("client_tasks")
+          .insert({
+            organization_id: orgId,
+            client_id: t.client_id,
+            pipeline_id: copy.id,
+            column_id: columnId,
+            title: t.title,
+            subtitle: t.subtitle,
+            description: t.description,
+            briefing: t.briefing,
+            references_text: t.references_text,
+            internal_notes: t.internal_notes,
+            drive_url: t.drive_url,
+            assignee_id: t.assignee_id,
+            priority: t.priority,
+            due_date: t.due_date,
+            labels: t.labels,
+            position: t.position,
+            created_by: userId,
+          })
+          .select("id")
+          .single();
+
+        const { data: fieldValues } = await supabase
+          .from("client_task_field_values")
+          .select("custom_field_id, value")
+          .eq("task_id", t.id);
+        if (newTask && (fieldValues ?? []).length > 0) {
+          await supabase.from("client_task_field_values").insert(
+            ((fieldValues ?? []) as any[]).map((v) => ({
+              organization_id: orgId,
+              task_id: newTask.id,
+              custom_field_id: v.custom_field_id,
+              value: v.value,
+              updated_by: userId,
+            })),
+          );
+        }
       }
     }
+
 
     return { id: copy.id as string };
   });
