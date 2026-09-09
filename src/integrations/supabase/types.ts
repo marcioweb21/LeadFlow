@@ -5069,60 +5069,131 @@ export type Database = {
           },
         ]
       }
-      tasks: {
+      task_events: {
         Row: {
-          assigned_to: string | null
-          client_id: string | null
-          completed_at: string | null
+          actor_id: string | null
           created_at: string
-          created_by: string | null
-          description: string | null
-          due_at: string
+          description: string
           id: string
-          is_demo: boolean
-          lead_id: string | null
           organization_id: string
-          priority: string
-          project_id: string | null
-          status: Database["public"]["Enums"]["task_status"]
-          title: string
+          task_id: string
           type: string
         }
         Insert: {
-          assigned_to?: string | null
-          client_id?: string | null
-          completed_at?: string | null
+          actor_id?: string | null
           created_at?: string
-          created_by?: string | null
-          description?: string | null
-          due_at?: string
+          description: string
           id?: string
-          is_demo?: boolean
-          lead_id?: string | null
           organization_id: string
-          priority?: string
-          project_id?: string | null
-          status?: Database["public"]["Enums"]["task_status"]
-          title: string
-          type?: string
+          task_id: string
+          type: string
         }
         Update: {
+          actor_id?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          organization_id?: string
+          task_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_events_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tasks: {
+        Row: {
+          archived_at: string | null
+          archived_by: string | null
+          assigned_to: string | null
+          client_id: string | null
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          description: string | null
+          due_at: string | null
+          id: string
+          is_demo: boolean
+          lead_id: string | null
+          notes: string | null
+          organization_id: string
+          pipeline_id: string | null
+          priority: string
+          project_id: string | null
+          recurrence: Json | null
+          stage_id: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          tags: string[]
+          title: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
           assigned_to?: string | null
           client_id?: string | null
           completed_at?: string | null
+          completed_by?: string | null
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           description?: string | null
-          due_at?: string
+          due_at?: string | null
           id?: string
           is_demo?: boolean
           lead_id?: string | null
-          organization_id?: string
+          notes?: string | null
+          organization_id: string
+          pipeline_id?: string | null
           priority?: string
           project_id?: string | null
+          recurrence?: Json | null
+          stage_id?: string | null
           status?: Database["public"]["Enums"]["task_status"]
+          tags?: string[]
+          title: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          archived_by?: string | null
+          assigned_to?: string | null
+          client_id?: string | null
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          is_demo?: boolean
+          lead_id?: string | null
+          notes?: string | null
+          organization_id?: string
+          pipeline_id?: string | null
+          priority?: string
+          project_id?: string | null
+          recurrence?: Json | null
+          stage_id?: string | null
+          status?: Database["public"]["Enums"]["task_status"]
+          tags?: string[]
           title?: string
           type?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -5147,10 +5218,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "tasks_pipeline_id_fkey"
+            columns: ["pipeline_id"]
+            isOneToOne: false
+            referencedRelation: "pipelines"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "tasks_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
             referencedColumns: ["id"]
           },
         ]
@@ -5934,7 +6019,7 @@ export type Database = {
     Enums: {
       app_role: "admin" | "manager" | "sdr" | "viewer" | "closer" | "ceo"
       quiz_status: "draft" | "published"
-      task_status: "pending" | "done" | "cancelled"
+      task_status: "pending" | "done" | "cancelled" | "in_progress" | "archived"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -6064,7 +6149,7 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "manager", "sdr", "viewer", "closer", "ceo"],
       quiz_status: ["draft", "published"],
-      task_status: ["pending", "done", "cancelled"],
+      task_status: ["pending", "done", "cancelled", "in_progress", "archived"],
     },
   },
 } as const
