@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, CalendarDays, LayoutGrid, List, Plus, Search, Users } from "lucide-react";
 import { toast } from "sonner";
-import { AccessGuard } from "@/components/access-guard";
+import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,9 +29,9 @@ export const Route = createFileRoute("/_authenticated/clientes")({
     ],
   }),
   component: () => (
-    <AccessGuard module="clients">
+    <AppShell title="Clientes" subtitle="Carteira operacional e workspaces de cada cliente">
       <ClientsPage />
-    </AccessGuard>
+    </AppShell>
   ),
 });
 
@@ -103,12 +103,9 @@ function ClientsPage() {
   }, [data, search, status, manager, sort]);
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Clientes</h1>
-          <p className="text-sm text-muted-foreground">Gerencie seus clientes e acesse os workspaces operacionais</p>
-        </div>
+        <p className="text-sm text-muted-foreground">Gerencie seus clientes e acesse os workspaces operacionais</p>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button>
