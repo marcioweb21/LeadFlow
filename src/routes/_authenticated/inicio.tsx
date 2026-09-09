@@ -123,9 +123,9 @@ function HomePage() {
     ? [
         { key: "tarefas", icon: AlertTriangle, count: attention.overdueTasks, label: (n: number) => `${n} ${n === 1 ? "tarefa atrasada" : "tarefas atrasadas"}`, to: "/tarefas", search: { quick: "overdue" }, tone: "text-rose-600" },
         { key: "tarefas-hoje", icon: Clock, count: attention.tasksToday, label: (n: number) => `${n} ${n === 1 ? "tarefa para hoje" : "tarefas para hoje"}`, to: "/tarefas", search: { quick: "today" }, tone: "text-amber-600" },
-        { key: "sem-resposta", icon: Users, count: attention.awaitingLeads, label: (n: number) => `${n} ${n === 1 ? "lead aguardando retorno" : "leads aguardando retorno"}`, to: "/leads", tone: "text-amber-600" },
-        { key: "reunioes", icon: CalendarClock, count: attention.upcomingMeetings, label: (n: number) => `${n} ${n === 1 ? "reunião nas próximas horas" : "reuniões nas próximas horas"}`, to: "/agenda", tone: "text-sky-600" },
-        { key: "parados", icon: Clock, count: attention.staleDeals, label: (n: number) => `${n} ${n === 1 ? "oportunidade sem movimentação" : "oportunidades sem movimentação"}`, to: "/pipeline", tone: "text-violet-600" },
+        { key: "sem-resposta", icon: Users, count: attention.awaitingLeads, label: (n: number) => `${n} ${n === 1 ? "lead aguardando retorno" : "leads aguardando retorno"}`, to: "/leads", search: {}, tone: "text-amber-600" },
+        { key: "reunioes", icon: CalendarClock, count: attention.upcomingMeetings, label: (n: number) => `${n} ${n === 1 ? "reunião nas próximas horas" : "reuniões nas próximas horas"}`, to: "/agenda", search: {}, tone: "text-sky-600" },
+        { key: "parados", icon: Clock, count: attention.staleDeals, label: (n: number) => `${n} ${n === 1 ? "oportunidade sem movimentação" : "oportunidades sem movimentação"}`, to: "/pipeline", search: {}, tone: "text-violet-600" },
       ].filter((i) => i.count > 0)
     : [];
 
@@ -194,11 +194,40 @@ function HomePage() {
                     <li key={item.key}>
                       <Link
                         to={item.to}
+                        search={item.search as never}
                         className="flex items-center gap-3 py-3 text-sm transition-colors hover:text-primary"
                       >
                         <item.icon className={cn("h-4 w-4", item.tone)} />
                         <span className="flex-1">{item.label(item.count)}</span>
                         <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* Minhas próximas tarefas */}
+            <section className="card-soft p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <CheckCircle2 className="h-4 w-4 text-primary" /> Minhas próximas tarefas
+                </h2>
+                <Link to="/tarefas" search={{ quick: "mine" } as never} className="text-xs text-muted-foreground hover:text-primary">
+                  Ver todas
+                </Link>
+              </div>
+              {(home.data?.myTasks ?? []).length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">Nenhuma tarefa pendente para você.</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-border">
+                  {(home.data?.myTasks ?? []).map((task) => (
+                    <li key={task.id}>
+                      <Link to="/tarefas" search={{ task: task.id } as never} className="flex items-center gap-3 py-3 text-sm transition-colors hover:text-primary">
+                        <span className="flex-1 truncate">{task.title}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {task.dueAt ? new Date(task.dueAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "Sem data"}
+                        </span>
                       </Link>
                     </li>
                   ))}
