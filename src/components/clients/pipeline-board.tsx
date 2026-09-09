@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Archive, Copy, MoreVertical, Plus, Trash2 } from "lucide-react";
+import { Archive, ArrowRightLeft, Copy, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -220,6 +220,11 @@ export function PipelineBoard({
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                           <DropdownMenuItem onClick={() => setOpenTask(task.id)}>Abrir</DropdownMenuItem>
+                          {onMove && (
+                            <DropdownMenuItem onClick={() => onMove({ id: task.id, title: task.title })}>
+                              <ArrowRightLeft className="mr-2 h-4 w-4" /> Mover para
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem onClick={() => mutate.mutate(() => copyTask({ data: { taskId: task.id } }))}>
                             <Copy className="mr-2 h-4 w-4" /> Duplicar
                           </DropdownMenuItem>
