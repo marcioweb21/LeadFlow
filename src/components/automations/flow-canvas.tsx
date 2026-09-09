@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { Crosshair, Maximize2, MoreHorizontal, Minus, Plus, Zap } from "lucide-react";
+import { Crosshair, Maximize2, MoreHorizontal, Minus, Plus, Workflow } from "lucide-react";
 import { fallbackDefinition, summarizeStep } from "./step-catalog";
 
 export interface FlowStep {
