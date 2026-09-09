@@ -300,7 +300,7 @@ function MeetingDrawer({ appointmentId, onClose, onOpenLead }: { appointmentId: 
                  )}
                  <WhatsappButton leadId={lead?.id} className="w-full justify-start text-xs h-9" />
                  <Button variant="outline" className="justify-start text-xs h-9" onClick={() => onOpenLead(lead?.id)}>
-                   <UserPlus className="mr-2 h-4 w-4" /> Abrir Lead
+                   <UserRoundPlus className="mr-2 h-4 w-4" /> Abrir Lead
                  </Button>
                  {appointment.status !== "cancelled" && (
                    <Button variant="outline" className="justify-start text-xs h-9 col-span-2 text-destructive hover:bg-destructive/10" onClick={() => setCancelOpen(true)}>
