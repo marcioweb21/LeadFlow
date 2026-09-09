@@ -66,6 +66,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { AccessGuard, myAccessQuery } from "@/components/access-guard";
+import { BusinessOnboarding } from "@/components/business-onboarding";
+import { normalizeWorkspaceType } from "@/lib/workspace-type";
 import { TrialBanner, TrialGate } from "@/components/trial-gate";
 import type { ModuleKey } from "@/lib/access-control";
 import { cn } from "@/lib/utils";
@@ -337,6 +339,10 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
   };
   const workspaceType = normalizeWorkspaceType(org.workspace_type);
   const groupsForType = workspaceType === "business" ? BUSINESS_GROUPS : GROUPS;
+
+  if (workspaceType === "business" && !org.onboarding_completed_at) {
+    return <BusinessOnboarding onDone={() => refetch()} />;
+  }
 
   const visibleGroups = groupsForType.map((g) => ({
     ...g,
