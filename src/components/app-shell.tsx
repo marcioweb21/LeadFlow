@@ -329,7 +329,16 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
     await navigate({ to: "/auth", replace: true });
   };
 
-  const visibleGroups = GROUPS.map((g) => ({
+  const org = data.organization as unknown as {
+    workspace_type?: string | null;
+    is_veazzy_client?: boolean | null;
+    segment?: string | null;
+    onboarding_completed_at?: string | null;
+  };
+  const workspaceType = normalizeWorkspaceType(org.workspace_type);
+  const groupsForType = workspaceType === "business" ? BUSINESS_GROUPS : GROUPS;
+
+  const visibleGroups = groupsForType.map((g) => ({
     ...g,
     items: g.items.filter(
       (i) => (!i.roles || i.roles.includes(role)) && canAccess(i.module ?? moduleForPath(i.to)),
