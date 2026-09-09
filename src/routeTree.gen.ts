@@ -28,6 +28,7 @@ import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedIntegracoesRouteImport } from './routes/_authenticated/integracoes'
 import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated/leads'
 import { Route as AuthenticatedPipelineRouteImport } from './routes/_authenticated/pipeline'
+import { Route as AuthenticatedProdutosRouteImport } from './routes/_authenticated/produtos'
 import { Route as AuthenticatedReceitaEmRiscoRouteImport } from './routes/_authenticated/receita-em-risco'
 import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/sos'
 import { Route as AuthenticatedTarefasRouteImport } from './routes/_authenticated/tarefas'
@@ -158,6 +159,11 @@ const AuthenticatedLeadsRoute = AuthenticatedLeadsRouteImport.update({
 const AuthenticatedPipelineRoute = AuthenticatedPipelineRouteImport.update({
   id: '/pipeline',
   path: '/pipeline',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedProdutosRoute = AuthenticatedProdutosRouteImport.update({
+  id: '/produtos',
+  path: '/produtos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedReceitaEmRiscoRoute =
@@ -368,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/integracoes': typeof AuthenticatedIntegracoesRoute
   '/leads': typeof AuthenticatedLeadsRoute
   '/pipeline': typeof AuthenticatedPipelineRoute
+  '/produtos': typeof AuthenticatedProdutosRoute
   '/receita-em-risco': typeof AuthenticatedReceitaEmRiscoRoute
   '/sos': typeof AuthenticatedSosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
@@ -421,6 +428,7 @@ export interface FileRoutesByTo {
   '/integracoes': typeof AuthenticatedIntegracoesRoute
   '/leads': typeof AuthenticatedLeadsRoute
   '/pipeline': typeof AuthenticatedPipelineRoute
+  '/produtos': typeof AuthenticatedProdutosRoute
   '/receita-em-risco': typeof AuthenticatedReceitaEmRiscoRoute
   '/sos': typeof AuthenticatedSosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
@@ -476,6 +484,7 @@ export interface FileRoutesById {
   '/_authenticated/integracoes': typeof AuthenticatedIntegracoesRoute
   '/_authenticated/leads': typeof AuthenticatedLeadsRoute
   '/_authenticated/pipeline': typeof AuthenticatedPipelineRoute
+  '/_authenticated/produtos': typeof AuthenticatedProdutosRoute
   '/_authenticated/receita-em-risco': typeof AuthenticatedReceitaEmRiscoRoute
   '/_authenticated/sos': typeof AuthenticatedSosRoute
   '/_authenticated/tarefas': typeof AuthenticatedTarefasRoute
@@ -531,6 +540,7 @@ export interface FileRouteTypes {
     | '/integracoes'
     | '/leads'
     | '/pipeline'
+    | '/produtos'
     | '/receita-em-risco'
     | '/sos'
     | '/tarefas'
@@ -584,6 +594,7 @@ export interface FileRouteTypes {
     | '/integracoes'
     | '/leads'
     | '/pipeline'
+    | '/produtos'
     | '/receita-em-risco'
     | '/sos'
     | '/tarefas'
@@ -638,6 +649,7 @@ export interface FileRouteTypes {
     | '/_authenticated/integracoes'
     | '/_authenticated/leads'
     | '/_authenticated/pipeline'
+    | '/_authenticated/produtos'
     | '/_authenticated/receita-em-risco'
     | '/_authenticated/sos'
     | '/_authenticated/tarefas'
@@ -820,6 +832,13 @@ declare module '@tanstack/react-router' {
       path: '/pipeline'
       fullPath: '/pipeline'
       preLoaderRoute: typeof AuthenticatedPipelineRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/produtos': {
+      id: '/_authenticated/produtos'
+      path: '/produtos'
+      fullPath: '/produtos'
+      preLoaderRoute: typeof AuthenticatedProdutosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/receita-em-risco': {
@@ -1073,6 +1092,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIntegracoesRoute: typeof AuthenticatedIntegracoesRoute
   AuthenticatedLeadsRoute: typeof AuthenticatedLeadsRoute
   AuthenticatedPipelineRoute: typeof AuthenticatedPipelineRoute
+  AuthenticatedProdutosRoute: typeof AuthenticatedProdutosRoute
   AuthenticatedReceitaEmRiscoRoute: typeof AuthenticatedReceitaEmRiscoRoute
   AuthenticatedSosRoute: typeof AuthenticatedSosRoute
   AuthenticatedTarefasRoute: typeof AuthenticatedTarefasRoute
@@ -1117,6 +1137,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIntegracoesRoute: AuthenticatedIntegracoesRoute,
   AuthenticatedLeadsRoute: AuthenticatedLeadsRoute,
   AuthenticatedPipelineRoute: AuthenticatedPipelineRoute,
+  AuthenticatedProdutosRoute: AuthenticatedProdutosRoute,
   AuthenticatedReceitaEmRiscoRoute: AuthenticatedReceitaEmRiscoRoute,
   AuthenticatedSosRoute: AuthenticatedSosRoute,
   AuthenticatedTarefasRoute: AuthenticatedTarefasRoute,
