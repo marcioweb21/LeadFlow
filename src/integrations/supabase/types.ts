@@ -2464,6 +2464,105 @@ export type Database = {
           },
         ]
       }
+      crm_custom_fields: {
+        Row: {
+          config: Json
+          created_at: string
+          hidden: boolean
+          id: string
+          name: string
+          organization_id: string
+          position: number
+          required: boolean
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          name: string
+          organization_id: string
+          position?: number
+          required?: boolean
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          name?: string
+          organization_id?: string
+          position?: number
+          required?: boolean
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_custom_fields_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_field_values: {
+        Row: {
+          created_at: string
+          field_id: string
+          id: string
+          lead_id: string
+          organization_id: string
+          updated_at: string
+          value: Json | null
+        }
+        Insert: {
+          created_at?: string
+          field_id: string
+          id?: string
+          lead_id: string
+          organization_id: string
+          updated_at?: string
+          value?: Json | null
+        }
+        Update: {
+          created_at?: string
+          field_id?: string
+          id?: string
+          lead_id?: string
+          organization_id?: string
+          updated_at?: string
+          value?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_field_values_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "crm_custom_fields"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_field_values_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_field_values_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           created_at: string
@@ -3732,9 +3831,12 @@ export type Database = {
           document: string | null
           fiscal_month_start_day: number
           id: string
+          is_veazzy_client: boolean
           legal_name: string | null
           logo_url: string | null
           name: string
+          onboarding_completed_at: string | null
+          segment: string | null
           slug: string
           status: string
           timezone: string
@@ -3743,6 +3845,10 @@ export type Database = {
           trial_started_at: string | null
           trial_status: string | null
           updated_at: string
+          veazzy_access_expires_at: string | null
+          veazzy_access_started_at: string | null
+          veazzy_notes: string | null
+          workspace_type: string
         }
         Insert: {
           account_type?: string
@@ -3753,9 +3859,12 @@ export type Database = {
           document?: string | null
           fiscal_month_start_day?: number
           id?: string
+          is_veazzy_client?: boolean
           legal_name?: string | null
           logo_url?: string | null
           name: string
+          onboarding_completed_at?: string | null
+          segment?: string | null
           slug: string
           status?: string
           timezone?: string
@@ -3764,6 +3873,10 @@ export type Database = {
           trial_started_at?: string | null
           trial_status?: string | null
           updated_at?: string
+          veazzy_access_expires_at?: string | null
+          veazzy_access_started_at?: string | null
+          veazzy_notes?: string | null
+          workspace_type?: string
         }
         Update: {
           account_type?: string
@@ -3774,9 +3887,12 @@ export type Database = {
           document?: string | null
           fiscal_month_start_day?: number
           id?: string
+          is_veazzy_client?: boolean
           legal_name?: string | null
           logo_url?: string | null
           name?: string
+          onboarding_completed_at?: string | null
+          segment?: string | null
           slug?: string
           status?: string
           timezone?: string
@@ -3785,6 +3901,10 @@ export type Database = {
           trial_started_at?: string | null
           trial_status?: string | null
           updated_at?: string
+          veazzy_access_expires_at?: string | null
+          veazzy_access_started_at?: string | null
+          veazzy_notes?: string | null
+          workspace_type?: string
         }
         Relationships: []
       }
@@ -4335,6 +4455,62 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      products: {
+        Row: {
+          active: boolean
+          category: string | null
+          code: string | null
+          cost: number | null
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          kind: string
+          name: string
+          organization_id: string
+          price: number | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          category?: string | null
+          code?: string | null
+          cost?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          kind?: string
+          name: string
+          organization_id: string
+          price?: number | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          category?: string | null
+          code?: string | null
+          cost?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          kind?: string
+          name?: string
+          organization_id?: string
+          price?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -5615,6 +5791,68 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "user_roles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      veazzy_clients: {
+        Row: {
+          access_type: string
+          company_name: string
+          contact_name: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          expires_at: string | null
+          id: string
+          notes: string | null
+          organization_id: string | null
+          phone: string | null
+          segment: string | null
+          started_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          access_type?: string
+          company_name: string
+          contact_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          expires_at?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string | null
+          phone?: string | null
+          segment?: string | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          access_type?: string
+          company_name?: string
+          contact_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          expires_at?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string | null
+          phone?: string | null
+          segment?: string | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "veazzy_clients_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
