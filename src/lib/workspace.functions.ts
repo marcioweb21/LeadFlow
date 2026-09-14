@@ -254,3 +254,144 @@ export const deleteWorkspace = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
+/** Convites pendentes endereçados ao e-mail do usuário atual. */
+export const listMyInvitations = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { userId } = context as unknown as Ctx;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: profile } = await supabaseAdmin.from("profiles").select("email").eq("id", userId).maybeSingle();
+    const email = (profile?.email ?? "").toLowerCase();
+    if (!email) return [];
+
+    const { data } = await supabaseAdmin
+      .from("workspace_invitations")
+      .select("id, token, role, status, expires_at, organization_id, organizations(name)")
+      .eq("status", "pending")
+      .ilike("email", email)
+      .order("created_at", { ascending: false });
+
+    const now = Date.now();
+    return ((data ?? []) as any[])
+      .filter((row) => new Date(row.expires_at).getTime() > now)
+      .map((row) => ({
+        id: row.id as string,
+        token: row.token as string,
+        role: row.role as string,
+        expiresAt: row.expires_at as string,
+        workspaceId: row.organization_id as string,
+        workspaceName: (row.organizations?.name as string | undefined) ?? "Workspace",
+      }));
+  });
+
+/** Recusa um convite recebido. */
+export const declineInvitation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ token: z.string().min(10) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { userId } = context as unknown as Ctx;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: profile } = await supabaseAdmin.from("profiles").select("email").eq("id", userId).maybeSingle();
+    const { data: invite } = await supabaseAdmin
+      .from("workspace_invitations")
+      .select("id, email, status")
+      .eq("token", data.token)
+      .maybeSingle();
+    if (!invite || invite.status !== "pending") throw new Error("Convite inválido ou já utilizado.");
+    if ((profile?.email ?? "").toLowerCase() !== String(invite.email).toLowerCase()) {
+      throw new Error("Este convite foi enviado para outro e-mail.");
+    }
+    const { error } = await supabaseAdmin
+      .from("workspace_invitations")
+      .update({ status: "declined" })
+      .eq("id", invite.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Sai de um workspace. O único dono precisa transferir a propriedade antes. */
+export const leaveWorkspace = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ workspaceId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const membership = await membershipIn(supabase, userId, data.workspaceId);
+    if (!membership) throw new Error("Você não faz parte deste workspace.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    if (membership.role === "owner") {
+      const { data: owners } = await supabaseAdmin
+        .from("workspace_members")
+        .select("user_id")
+        .eq("organization_id", data.workspaceId)
+        .eq("role", "owner")
+        .eq("status", "active");
+      if ((owners ?? []).length <= 1) {
+        throw new Error(
+          "Você é o proprietário deste workspace. Antes de sair, transfira a propriedade para outro membro.",
+        );
+      }
+    }
+
+    const { error } = await supabaseAdmin
+      .from("workspace_members")
+      .delete()
+      .eq("organization_id", data.workspaceId)
+      .eq("user_id", userId);
+    if (error) throw new Error(error.message);
+
+    await supabaseAdmin.from("user_roles").delete().eq("organization_id", data.workspaceId).eq("user_id", userId);
+
+    // Reposiciona o workspace ativo em outro workspace disponível.
+    const { data: remaining } = await supabaseAdmin
+      .from("workspace_members")
+      .select("organization_id")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .order("created_at")
+      .limit(1)
+      .maybeSingle();
+    await supabaseAdmin
+      .from("profiles")
+      .update({ organization_id: remaining?.organization_id ?? null })
+      .eq("id", userId);
+
+    return { workspaceId: (remaining?.organization_id as string | undefined) ?? null };
+  });
+
+/** Transfere a propriedade do workspace para outro membro ativo. */
+export const transferOwnership = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ workspaceId: z.string().uuid(), userId: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as unknown as Ctx;
+    const membership = await membershipIn(supabase, userId, data.workspaceId);
+    if (!membership || membership.role !== "owner") {
+      throw new Error("Apenas o proprietário pode transferir a propriedade.");
+    }
+    if (data.userId === userId) throw new Error("Escolha outro membro do workspace.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const target = await membershipIn(supabaseAdmin as unknown as Supa, data.userId, data.workspaceId);
+    if (!target) throw new Error("A pessoa escolhida não é membro ativo deste workspace.");
+
+    const { error } = await supabaseAdmin
+      .from("workspace_members")
+      .update({ role: "owner" })
+      .eq("organization_id", data.workspaceId)
+      .eq("user_id", data.userId);
+    if (error) throw new Error(error.message);
+
+    const { error: demote } = await supabaseAdmin
+      .from("workspace_members")
+      .update({ role: "admin" })
+      .eq("organization_id", data.workspaceId)
+      .eq("user_id", userId);
+    if (demote) throw new Error(demote.message);
+
+    return { ok: true };
+  });
