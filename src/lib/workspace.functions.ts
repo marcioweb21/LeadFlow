@@ -10,15 +10,35 @@ type Supa = {
 
 type Ctx = { supabase: Supa; userId: string };
 
-/** Membership ativa do usuário (fonte única de verdade do workspace). */
+/** Membership do usuário no workspace ativo do perfil. */
 async function activeMembership(supabase: Supa, userId: string) {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("organization_id")
+    .eq("id", userId)
+    .maybeSingle();
+  const orgId = (profile?.organization_id as string | null) ?? null;
+  if (!orgId) return null;
   const { data } = await supabase
     .from("workspace_members")
     .select("organization_id, role")
     .eq("user_id", userId)
+    .eq("organization_id", orgId)
     .eq("status", "active")
     .maybeSingle();
   return (data ?? null) as { organization_id: string; role: string } | null;
+}
+
+/** Membership do usuário em um workspace específico. */
+async function membershipIn(supabase: Supa, userId: string, orgId: string) {
+  const { data } = await supabase
+    .from("workspace_members")
+    .select("id, role, status")
+    .eq("user_id", userId)
+    .eq("organization_id", orgId)
+    .eq("status", "active")
+    .maybeSingle();
+  return (data ?? null) as { id: string; role: string; status: string } | null;
 }
 
 async function requireOwnerOrAdmin(supabase: Supa, userId: string) {
