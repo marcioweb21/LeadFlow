@@ -3,7 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Copy, Trash2 } from "lucide-react";
-import { createInvitation, listInvitations, revokeInvitation, deleteWorkspace } from "@/lib/workspace.functions";
+import {
+  createInvitation,
+  listInvitations,
+  revokeInvitation,
+  deleteWorkspace,
+  leaveWorkspace,
+  transferOwnership,
+} from "@/lib/workspace.functions";
 import { getWorkspace } from "@/lib/org.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { clearStoredSession } from "@/lib/auth-session";
