@@ -124,7 +124,8 @@ export function WorkspaceCard() {
         <CardHeader>
           <CardTitle>Convidar pessoas</CardTitle>
           <CardDescription>
-            Cada pessoa pertence a um único workspace. O convite vale apenas para o e-mail informado.
+            Quem já tem conta no Lead Flow é apenas adicionado a este workspace. O convite vale só para o
+            e-mail informado.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
