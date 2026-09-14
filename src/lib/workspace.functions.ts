@@ -181,7 +181,7 @@ export const acceptInvitation = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: invite } = await supabaseAdmin
       .from("workspace_invitations")
-      .select("id, organization_id, email, role, status, expires_at")
+      .select("id, organization_id, email, role, status, expires_at, invited_by")
       .eq("token", data.token)
       .maybeSingle();
 
