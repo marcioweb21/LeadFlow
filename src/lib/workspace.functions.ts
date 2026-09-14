@@ -232,8 +232,8 @@ export const deleteWorkspace = createServerFn({ method: "POST" })
 
     const platform = await isPlatformAdmin(supabase);
     if (!platform) {
-      const membership = await activeMembership(supabase, userId);
-      if (!membership || membership.organization_id !== data.workspaceId || membership.role !== "owner") {
+      const membership = await membershipIn(supabase, userId, data.workspaceId);
+      if (!membership || membership.role !== "owner") {
         throw new Error("Apenas o dono do workspace pode excluí-lo.");
       }
     }
