@@ -160,7 +160,7 @@ export const getInvitation = createServerFn({ method: "GET" })
       .eq("token", data.token)
       .maybeSingle();
     if (!invite) throw new Error("Convite não encontrado.");
-    const membership = await activeMembership(supabase, userId);
+    const membership = await membershipIn(supabase, userId, invite.organization_id as string);
     return {
       workspaceName: (invite.organizations as { name: string } | null)?.name ?? "Workspace",
       email: invite.email as string,
@@ -171,16 +171,12 @@ export const getInvitation = createServerFn({ method: "GET" })
     };
   });
 
-/** Aceita um convite. Bloqueado para quem já pertence a um workspace. */
+/** Aceita um convite e passa a operar dentro do novo workspace. */
 export const acceptInvitation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ token: z.string().min(10) }).parse(input))
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context as unknown as Ctx;
-
-    if (await activeMembership(supabase, userId)) {
-      throw new Error("Cada usuário pode estar vinculado a apenas um workspace no Lead Flow.");
-    }
+    const { userId } = context as unknown as Ctx;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: invite } = await supabaseAdmin
