@@ -6359,6 +6359,8 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          invited_by: string | null
+          joined_at: string
           organization_id: string
           role: string
           status: string
@@ -6368,6 +6370,8 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          invited_by?: string | null
+          joined_at?: string
           organization_id: string
           role?: string
           status?: string
@@ -6377,6 +6381,8 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          invited_by?: string | null
+          joined_at?: string
           organization_id?: string
           role?: string
           status?: string

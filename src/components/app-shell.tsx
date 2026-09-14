@@ -66,6 +66,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { AccessGuard, myAccessQuery } from "@/components/access-guard";
+import { WorkspaceSwitcher } from "@/components/workspace-switcher";
 import { BusinessOnboarding } from "@/components/business-onboarding";
 import { normalizeWorkspaceType } from "@/lib/workspace-type";
 import { TrialBanner, TrialGate } from "@/components/trial-gate";
@@ -414,6 +415,14 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
           <PanelLeft className="h-4 w-4" />
         </button>
       )}
+
+      <div className={cn("pb-2", collapsed ? "px-2" : "px-3")}>
+        <WorkspaceSwitcher
+          workspaces={data.workspaces ?? []}
+          activeId={data.organization?.id ?? null}
+          collapsed={collapsed}
+        />
+      </div>
 
 
 

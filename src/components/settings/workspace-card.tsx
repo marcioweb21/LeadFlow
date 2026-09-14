@@ -3,7 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Copy, Trash2 } from "lucide-react";
-import { createInvitation, listInvitations, revokeInvitation, deleteWorkspace } from "@/lib/workspace.functions";
+import {
+  createInvitation,
+  listInvitations,
+  revokeInvitation,
+  deleteWorkspace,
+  leaveWorkspace,
+  transferOwnership,
+} from "@/lib/workspace.functions";
 import { getWorkspace } from "@/lib/org.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { clearStoredSession } from "@/lib/auth-session";
@@ -34,6 +41,7 @@ export function WorkspaceCard() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<(typeof ROLE_OPTIONS)[number]["value"]>("member");
   const [confirmation, setConfirmation] = useState("");
+  const [transferTo, setTransferTo] = useState("");
 
   const workspace = useQuery({ queryKey: ["workspace"], queryFn: () => getWorkspace() });
   const invitations = useQuery({ queryKey: ["workspace-invitations"], queryFn: () => listInvitations() });
@@ -64,6 +72,38 @@ export function WorkspaceCard() {
     onError: (error: unknown) => toast.error(error instanceof Error ? error.message : "Falha ao revogar"),
   });
 
+  const otherMembers = (workspace.data?.members ?? []).filter((m) => m.id !== workspace.data?.profile?.id);
+
+  const transfer = useMutation({
+    mutationFn: () =>
+      transferOwnership({
+        data: { workspaceId: workspace.data!.organization!.id, userId: transferTo },
+      }),
+    onSuccess: async () => {
+      setTransferTo("");
+      await queryClient.invalidateQueries();
+      toast.success("Propriedade transferida");
+    },
+    onError: (error: unknown) =>
+      toast.error(error instanceof Error ? error.message : "Não foi possível transferir a propriedade"),
+  });
+
+  const leave = useMutation({
+    mutationFn: () => leaveWorkspace({ data: { workspaceId: workspace.data!.organization!.id } }),
+    onSuccess: async (result) => {
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      if (result.workspaceId) {
+        await navigate({ to: "/inicio", replace: true });
+      } else {
+        await navigate({ to: "/auth", replace: true });
+      }
+      toast.success("Você saiu do workspace");
+    },
+    onError: (error: unknown) =>
+      toast.error(error instanceof Error ? error.message : "Não foi possível sair do workspace"),
+  });
+
   const remove = useMutation({
     mutationFn: () =>
       deleteWorkspace({ data: { workspaceId: workspace.data!.organization!.id, confirmation } }),
@@ -84,7 +124,8 @@ export function WorkspaceCard() {
         <CardHeader>
           <CardTitle>Convidar pessoas</CardTitle>
           <CardDescription>
-            Cada pessoa pertence a um único workspace. O convite vale apenas para o e-mail informado.
+            Quem já tem conta no Lead Flow é apenas adicionado a este workspace. O convite vale só para o
+            e-mail informado.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -154,6 +195,51 @@ export function WorkspaceCard() {
               ))
             )}
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Sua participação</CardTitle>
+          <CardDescription>
+            Você pode participar de vários workspaces com a mesma conta. Sair remove seu acesso apenas a este.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {isOwner && (
+            <div className="space-y-1">
+              <Label htmlFor="transfer-target">Transferir propriedade para</Label>
+              <select
+                id="transfer-target"
+                value={transferTo}
+                onChange={(e) => setTransferTo(e.target.value)}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="">Selecione um membro</option>
+                {otherMembers.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.full_name || member.email || member.id}
+                  </option>
+                ))}
+              </select>
+              <Button
+                variant="outline"
+                className="mt-2"
+                disabled={!transferTo || transfer.isPending}
+                onClick={() => transfer.mutate()}
+              >
+                {transfer.isPending ? "Transferindo…" : "Transferir propriedade"}
+              </Button>
+            </div>
+          )}
+          <Button variant="outline" disabled={leave.isPending} onClick={() => leave.mutate()}>
+            {leave.isPending ? "Saindo…" : "Sair deste workspace"}
+          </Button>
+          {isOwner && (
+            <p className="text-xs text-muted-foreground">
+              Como proprietário único, transfira a propriedade antes de sair.
+            </p>
+          )}
         </CardContent>
       </Card>
 
