@@ -66,6 +66,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { AccessGuard, myAccessQuery } from "@/components/access-guard";
+import { WorkspaceSwitcher } from "@/components/workspace-switcher";
 import { BusinessOnboarding } from "@/components/business-onboarding";
 import { normalizeWorkspaceType } from "@/lib/workspace-type";
 import { TrialBanner, TrialGate } from "@/components/trial-gate";
