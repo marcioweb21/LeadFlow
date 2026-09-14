@@ -415,6 +415,14 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
         </button>
       )}
 
+      <div className={cn("pb-2", collapsed ? "px-2" : "px-3")}>
+        <WorkspaceSwitcher
+          workspaces={data.workspaces ?? []}
+          activeId={data.organization?.id ?? null}
+          collapsed={collapsed}
+        />
+      </div>
+
 
 
       <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-2">
