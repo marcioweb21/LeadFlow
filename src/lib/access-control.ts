@@ -125,17 +125,18 @@ export const requireAnyModule = (modules: ModuleKey[]) =>
       return next();
     });
 
-/** Exige que o usuário seja owner/admin do workspace. */
+/** Exige que o usuário seja owner/admin do workspace ATIVO. */
 export const requireWorkspaceAdmin = createMiddleware({ type: "function" })
   .middleware([requireSupabaseAuth])
   .server(async ({ next, context }) => {
     const { supabase, userId } = context as unknown as { supabase: Supa; userId: string };
-    const { data } = await supabase
+    const orgId = await activeOrgId(supabase, userId);
+    const query = supabase
       .from("workspace_members")
       .select("role")
       .eq("user_id", userId)
-      .eq("status", "active")
-      .maybeSingle();
+      .eq("status", "active");
+    const { data } = orgId ? await query.eq("organization_id", orgId).maybeSingle() : await query.limit(1).maybeSingle();
     const role = (data?.role as string | undefined) ?? null;
     if (role !== "owner" && role !== "admin") {
       throw new Error("Apenas administradores podem alterar permissões.");
