@@ -2,6 +2,24 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
+/** Workspaces em que o usuário é membro ativo, com o papel dele em cada um. */
+async function listMemberships(supabase: any, userId: string) {
+  const { data } = await supabase
+    .from("workspace_members")
+    .select("organization_id, role, created_at, organizations!workspace_members_organization_id_fkey(id, name, logo_url)")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .order("created_at");
+  return ((data ?? []) as any[])
+    .map((m) => ({
+      id: m.organization_id as string,
+      name: (m.organizations?.name as string | undefined) ?? "Workspace",
+      logoUrl: (m.organizations?.logo_url as string | null) ?? null,
+      role: m.role as string,
+    }))
+    .filter((w) => Boolean(w.id));
+}
+
 export const getWorkspace = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -12,20 +30,13 @@ export const getWorkspace = createServerFn({ method: "GET" })
       .eq("id", userId)
       .maybeSingle();
 
-    // Sem workspace ativo: se já houver membership, ativa a primeira antes de seguir.
-    if (profile && !profile.organization_id) {
-      const { data: firstMembership } = await supabase
-        .from("workspace_members")
-        .select("organization_id")
-        .eq("user_id", userId)
-        .eq("status", "active")
-        .order("created_at")
-        .limit(1)
-        .maybeSingle();
-      if (firstMembership?.organization_id) {
-        await supabase.from("profiles").update({ organization_id: firstMembership.organization_id }).eq("id", userId);
-        profile.organization_id = firstMembership.organization_id;
-      }
+    const workspaces = await listMemberships(supabase, userId);
+
+    // O workspace ativo precisa ser um dos quais o usuário é membro.
+    const activeIsValid = Boolean(profile?.organization_id) && workspaces.some((w) => w.id === profile!.organization_id);
+    if (profile && !activeIsValid && workspaces.length > 0) {
+      await supabase.from("profiles").update({ organization_id: workspaces[0]!.id }).eq("id", userId);
+      profile.organization_id = workspaces[0]!.id;
     }
 
     if (!profile?.organization_id) {
@@ -37,8 +48,10 @@ export const getWorkspace = createServerFn({ method: "GET" })
         stages: [],
         pipelineId: null,
         workspaceRole: null,
+        workspaces,
       };
     }
+
 
 
     const [{ data: organization }, { data: roles }, { data: memberRows }, { data: pipeline }] = await Promise.all([
