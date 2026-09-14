@@ -82,14 +82,8 @@ export const getWorkspace = createServerFn({ method: "GET" })
       .eq("organization_id", profile.organization_id)
       .order("position");
 
-    // Cada usuário pertence a exatamente um workspace: lemos apenas a membership ativa.
-    const { data: membership } = await supabase
-      .from("workspace_members")
-      .select("role")
-      .eq("user_id", userId)
-      .eq("organization_id", profile.organization_id)
-      .eq("status", "active")
-      .maybeSingle();
+    // Papel do usuário no workspace ativo (pode ser diferente em cada workspace).
+    const workspaceRole = workspaces.find((w) => w.id === profile.organization_id)?.role ?? null;
 
     return {
       profile,
@@ -98,27 +92,43 @@ export const getWorkspace = createServerFn({ method: "GET" })
       members: members ?? [],
       stages: stages ?? [],
       pipelineId: pipeline?.id ?? null,
-      workspaceRole: (membership?.role as string | undefined) ?? null,
+      workspaceRole,
+      workspaces,
     };
   });
 
-/** Cria um workspace novo, isolado, com o usuário atual como owner. */
+/** Cria um workspace novo, isolado, com o usuário atual como owner e o torna ativo. */
 export const createWorkspace = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ name: z.string().min(2).max(80) }).parse(input))
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { data: existing } = await supabase
-      .from("workspace_members")
-      .select("organization_id")
-      .eq("user_id", userId)
-      .eq("status", "active")
-      .maybeSingle();
-    if (existing) throw new Error("Você já possui um workspace associado à sua conta.");
-
+    const { userId } = context;
     const { createOrganizationForUser } = await import("@/lib/org.server");
     const { orgId } = await createOrganizationForUser(userId, data.name, undefined, { setActive: true });
     return { workspaceId: orgId };
+  });
+
+/** Alterna o workspace ativo. Só aceita workspaces em que o usuário é membro ativo. */
+export const switchWorkspace = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ workspaceId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: membership } = await supabase
+      .from("workspace_members")
+      .select("organization_id")
+      .eq("user_id", userId)
+      .eq("organization_id", data.workspaceId)
+      .eq("status", "active")
+      .maybeSingle();
+    if (!membership) throw new Error("Você não tem acesso a este workspace.");
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({ organization_id: data.workspaceId })
+      .eq("id", userId);
+    if (error) throw new Error(error.message);
+    return { workspaceId: data.workspaceId };
   });
 
 
