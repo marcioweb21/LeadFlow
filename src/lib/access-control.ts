@@ -52,11 +52,28 @@ export type EffectiveAccess = {
   full: boolean;
 };
 
-/** Calcula os módulos liberados para o usuário autenticado. */
+/** Workspace ativo do usuário (definido no perfil). */
+async function activeOrgId(supabase: Supa, userId: string): Promise<string | null> {
+  const { data } = await supabase.from("profiles").select("organization_id").eq("id", userId).maybeSingle();
+  return (data?.organization_id as string | null) ?? null;
+}
+
+/**
+ * Calcula os módulos liberados para o usuário no workspace ATIVO.
+ * O papel não é global: a mesma conta pode ter permissões diferentes em cada workspace.
+ */
 export async function resolveAccess(supabase: Supa, userId: string): Promise<EffectiveAccess> {
+  const orgId = await activeOrgId(supabase, userId);
+  const membershipQuery = supabase
+    .from("workspace_members")
+    .select("role, organization_id")
+    .eq("user_id", userId)
+    .eq("status", "active");
+  const rolesQuery = supabase.from("user_roles").select("role").eq("user_id", userId);
+
   const [{ data: membership }, { data: roleRows }] = await Promise.all([
-    supabase.from("workspace_members").select("role, organization_id").eq("user_id", userId).eq("status", "active").maybeSingle(),
-    supabase.from("user_roles").select("role").eq("user_id", userId),
+    orgId ? membershipQuery.eq("organization_id", orgId).maybeSingle() : membershipQuery.limit(1).maybeSingle(),
+    orgId ? rolesQuery.eq("organization_id", orgId) : rolesQuery,
   ]);
 
   const workspaceRole = (membership?.role as string | undefined) ?? null;
