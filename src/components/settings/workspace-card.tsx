@@ -41,6 +41,7 @@ export function WorkspaceCard() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<(typeof ROLE_OPTIONS)[number]["value"]>("member");
   const [confirmation, setConfirmation] = useState("");
+  const [transferTo, setTransferTo] = useState("");
 
   const workspace = useQuery({ queryKey: ["workspace"], queryFn: () => getWorkspace() });
   const invitations = useQuery({ queryKey: ["workspace-invitations"], queryFn: () => listInvitations() });
