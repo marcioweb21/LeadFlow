@@ -89,7 +89,7 @@ export const createInvitation = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Se a pessoa já pertence a algum workspace, o convite não faz sentido.
+    // O convite só não faz sentido se a pessoa já for membro DESTE workspace.
     const { data: existingProfile } = await supabaseAdmin
       .from("profiles")
       .select("id")
@@ -98,14 +98,24 @@ export const createInvitation = createServerFn({ method: "POST" })
     if (existingProfile?.id) {
       const { data: existingMember } = await supabaseAdmin
         .from("workspace_members")
-        .select("organization_id")
+        .select("id")
         .eq("user_id", existingProfile.id)
+        .eq("organization_id", membership.organization_id)
         .eq("status", "active")
         .maybeSingle();
       if (existingMember) {
-        throw new Error("Cada usuário pode estar vinculado a apenas um workspace no Lead Flow.");
+        throw new Error("Esta pessoa já faz parte deste workspace.");
       }
     }
+
+    // Um convite pendente por e-mail e workspace.
+    await supabaseAdmin
+      .from("workspace_invitations")
+      .update({ status: "revoked" })
+      .eq("organization_id", membership.organization_id)
+      .eq("status", "pending")
+      .ilike("email", email);
+
 
     const { data: invitation, error } = await supabase
       .from("workspace_invitations")
