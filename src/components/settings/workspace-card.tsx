@@ -72,6 +72,38 @@ export function WorkspaceCard() {
     onError: (error: unknown) => toast.error(error instanceof Error ? error.message : "Falha ao revogar"),
   });
 
+  const otherMembers = (workspace.data?.members ?? []).filter((m) => m.id !== workspace.data?.profile?.id);
+
+  const transfer = useMutation({
+    mutationFn: () =>
+      transferOwnership({
+        data: { workspaceId: workspace.data!.organization!.id, userId: transferTo },
+      }),
+    onSuccess: async () => {
+      setTransferTo("");
+      await queryClient.invalidateQueries();
+      toast.success("Propriedade transferida");
+    },
+    onError: (error: unknown) =>
+      toast.error(error instanceof Error ? error.message : "Não foi possível transferir a propriedade"),
+  });
+
+  const leave = useMutation({
+    mutationFn: () => leaveWorkspace({ data: { workspaceId: workspace.data!.organization!.id } }),
+    onSuccess: async (result) => {
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      if (result.workspaceId) {
+        await navigate({ to: "/inicio", replace: true });
+      } else {
+        await navigate({ to: "/auth", replace: true });
+      }
+      toast.success("Você saiu do workspace");
+    },
+    onError: (error: unknown) =>
+      toast.error(error instanceof Error ? error.message : "Não foi possível sair do workspace"),
+  });
+
   const remove = useMutation({
     mutationFn: () =>
       deleteWorkspace({ data: { workspaceId: workspace.data!.organization!.id, confirmation } }),
