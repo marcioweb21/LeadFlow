@@ -157,6 +157,51 @@ export function WorkspaceCard() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>Sua participação</CardTitle>
+          <CardDescription>
+            Você pode participar de vários workspaces com a mesma conta. Sair remove seu acesso apenas a este.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {isOwner && (
+            <div className="space-y-1">
+              <Label htmlFor="transfer-target">Transferir propriedade para</Label>
+              <select
+                id="transfer-target"
+                value={transferTo}
+                onChange={(e) => setTransferTo(e.target.value)}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="">Selecione um membro</option>
+                {otherMembers.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.full_name || member.email || member.id}
+                  </option>
+                ))}
+              </select>
+              <Button
+                variant="outline"
+                className="mt-2"
+                disabled={!transferTo || transfer.isPending}
+                onClick={() => transfer.mutate()}
+              >
+                {transfer.isPending ? "Transferindo…" : "Transferir propriedade"}
+              </Button>
+            </div>
+          )}
+          <Button variant="outline" disabled={leave.isPending} onClick={() => leave.mutate()}>
+            {leave.isPending ? "Saindo…" : "Sair deste workspace"}
+          </Button>
+          {isOwner && (
+            <p className="text-xs text-muted-foreground">
+              Como proprietário único, transfira a propriedade antes de sair.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
       <Card className="border-destructive/40">
         <CardHeader>
           <CardTitle>Excluir workspace</CardTitle>
