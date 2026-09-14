@@ -193,9 +193,17 @@ export const acceptInvitation = createServerFn({ method: "POST" })
       throw new Error("Este convite foi enviado para outro e-mail.");
     }
 
-    const { error: memberError } = await supabaseAdmin
-      .from("workspace_members")
-      .insert({ organization_id: invite.organization_id, user_id: userId, role: invite.role, status: "active" });
+    const { error: memberError } = await supabaseAdmin.from("workspace_members").upsert(
+      {
+        organization_id: invite.organization_id,
+        user_id: userId,
+        role: invite.role,
+        status: "active",
+        joined_at: new Date().toISOString(),
+        invited_by: invite.invited_by ?? null,
+      },
+      { onConflict: "organization_id,user_id" },
+    );
     if (memberError) throw new Error(memberError.message);
 
     await supabaseAdmin.from("profiles").update({ organization_id: invite.organization_id }).eq("id", userId);
