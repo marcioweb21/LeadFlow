@@ -135,19 +135,6 @@ export function QuizRequiredMark({ theme, className }: { theme: QuizTheme; class
   );
 }
 
-/** Selo numerado que antecede a pergunta. */
-export function QuizStepBadge({ theme, n, compact }: { theme: QuizTheme; n: number; compact?: boolean }) {
-  const t = quizTokens(theme);
-  return (
-    <span
-      className={cn("inline-flex shrink-0 items-center justify-center font-semibold", compact ? "h-6 w-6 text-xs" : "h-9 w-9 text-sm")}
-      style={{ backgroundColor: t.accent, color: t.accentText, borderRadius: theme.radius === "lg" ? "9999px" : "8px" }}
-    >
-      {n}
-    </span>
-  );
-}
-
 /** Botão OK + dica "pressione Enter". */
 export function QuizSubmitRow({
   theme,
