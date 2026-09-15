@@ -1,17 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Check, ChevronsUpDown, Mail, Plus } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, Mail } from "lucide-react";
 import { toast } from "sonner";
-import { createWorkspace, switchWorkspace } from "@/lib/org.functions";
+import { switchWorkspace } from "@/lib/org.functions";
 import { acceptInvitation, declineInvitation, listMyInvitations } from "@/lib/workspace.functions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -46,9 +43,7 @@ export interface WorkspaceSwitcherProps {
  */
 export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: WorkspaceSwitcherProps) {
   const queryClient = useQueryClient();
-  const [creating, setCreating] = useState(false);
   const [invitesOpen, setInvitesOpen] = useState(false);
-  const [name, setName] = useState("");
 
   const active = workspaces.find((w) => w.id === activeId) ?? null;
 
@@ -72,18 +67,6 @@ export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: W
     },
     onError: (error: unknown) =>
       toast.error(error instanceof Error ? error.message : "Não foi possível trocar de workspace"),
-  });
-
-  const create = useMutation({
-    mutationFn: () => createWorkspace({ data: { name: name.trim() } }),
-    onSuccess: async () => {
-      setCreating(false);
-      setName("");
-      await resetContext();
-      toast.success("Workspace criado");
-    },
-    onError: (error: unknown) =>
-      toast.error(error instanceof Error ? error.message : "Não foi possível criar o workspace"),
   });
 
   const accept = useMutation({
@@ -167,9 +150,6 @@ export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: W
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setCreating(true)} className="gap-2">
-            <Plus className="h-4 w-4" /> Criar workspace
-          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setInvitesOpen(true)} className="gap-2">
             <Mail className="h-4 w-4" /> Entrar com convite
             {pending.length > 0 && (
@@ -180,34 +160,6 @@ export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: W
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-
-      <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Criar workspace</DialogTitle>
-            <DialogDescription>
-              O novo workspace começa vazio e você entra nele como proprietário.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-1">
-            <Label htmlFor="new-workspace-name">Nome</Label>
-            <Input
-              id="new-workspace-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Ex.: Cliente ABC"
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setCreating(false)}>
-              Cancelar
-            </Button>
-            <Button onClick={() => create.mutate()} disabled={name.trim().length < 2 || create.isPending}>
-              {create.isPending ? "Criando…" : "Criar"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={invitesOpen} onOpenChange={setInvitesOpen}>
         <DialogContent>
