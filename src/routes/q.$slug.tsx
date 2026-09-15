@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { useMetaPixel, useOnceTracker } from "@/hooks/use-pixel";
 import { browserIds, collectTracking, newEventId, trackPixel } from "@/lib/tracking";
 import { RichTextView } from "@/components/rich-text-view";
-import { QuizCanvas, QuizRequiredMark, QuizStepBadge, QuizSubmitRow } from "@/components/quiz/quiz-canvas";
+import { QuizCanvas, QuizRequiredMark, QuizSubmitRow } from "@/components/quiz/quiz-canvas";
 import { QuizPhoneField } from "@/components/quiz/phone-field";
 import { quizTokens, readQuizTheme, rgba } from "@/lib/quiz-theme";
 

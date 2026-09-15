@@ -1,7 +1,7 @@
 import { Monitor, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { quizTokens, type QuizTheme } from "@/lib/quiz-theme";
-import { QuizCanvas, QuizRequiredMark, QuizStepBadge, QuizSubmitRow } from "@/components/quiz/quiz-canvas";
+import { QuizCanvas, QuizRequiredMark, QuizSubmitRow } from "@/components/quiz/quiz-canvas";
 import { RichTextView } from "@/components/rich-text-view";
 import { hasChoices, type BuilderQuestion } from "@/components/quiz/builder-types";
 
