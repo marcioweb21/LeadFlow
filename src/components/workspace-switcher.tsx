@@ -69,18 +69,6 @@ export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: W
       toast.error(error instanceof Error ? error.message : "Não foi possível trocar de workspace"),
   });
 
-  const create = useMutation({
-    mutationFn: () => createWorkspace({ data: { name: name.trim() } }),
-    onSuccess: async () => {
-      setCreating(false);
-      setName("");
-      await resetContext();
-      toast.success("Workspace criado");
-    },
-    onError: (error: unknown) =>
-      toast.error(error instanceof Error ? error.message : "Não foi possível criar o workspace"),
-  });
-
   const accept = useMutation({
     mutationFn: (token: string) => acceptInvitation({ data: { token } }),
     onSuccess: async () => {
@@ -172,34 +160,6 @@ export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: W
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-
-      <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Criar workspace</DialogTitle>
-            <DialogDescription>
-              O novo workspace começa vazio e você entra nele como proprietário.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-1">
-            <Label htmlFor="new-workspace-name">Nome</Label>
-            <Input
-              id="new-workspace-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Ex.: Cliente ABC"
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setCreating(false)}>
-              Cancelar
-            </Button>
-            <Button onClick={() => create.mutate()} disabled={name.trim().length < 2 || create.isPending}>
-              {create.isPending ? "Criando…" : "Criar"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={invitesOpen} onOpenChange={setInvitesOpen}>
         <DialogContent>
