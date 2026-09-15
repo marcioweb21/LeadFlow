@@ -167,9 +167,6 @@ export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: W
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setCreating(true)} className="gap-2">
-            <Plus className="h-4 w-4" /> Criar workspace
-          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setInvitesOpen(true)} className="gap-2">
             <Mail className="h-4 w-4" /> Entrar com convite
             {pending.length > 0 && (
