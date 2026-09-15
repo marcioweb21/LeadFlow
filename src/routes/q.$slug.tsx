@@ -309,19 +309,14 @@ function PublicQuizPage() {
     >
       {current ? (
         <div key={current.id} className="animate-fade-in">
-          <div className="flex items-start gap-4">
-            <div className="pt-1.5">
-              <QuizStepBadge theme={theme} n={step + 1} />
-            </div>
-            <h1 className="text-3xl font-semibold leading-[1.15] tracking-tight sm:text-5xl">
-              <RichTextView
-                as="span"
-                className="[&>p]:inline"
-                html={current.config?.["labelHtml"] as string}
-                legacy={current.label}
-              />{current.required && current.type !== "content" && <QuizRequiredMark theme={theme} />}
-            </h1>
-          </div>
+          <h1 className="text-3xl font-semibold leading-[1.15] tracking-tight sm:text-5xl">
+            <RichTextView
+              as="span"
+              className="[&>p]:inline"
+              html={current.config?.["labelHtml"] as string}
+              legacy={current.label}
+            />{current.required && current.type !== "content" && <QuizRequiredMark theme={theme} />}
+          </h1>
 
           {current.description && (
             <p className="mt-5 whitespace-pre-line text-base leading-relaxed sm:text-lg" style={{ color: t.subtleText }}>

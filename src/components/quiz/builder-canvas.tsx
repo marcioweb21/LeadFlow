@@ -88,20 +88,15 @@ export function BuilderCanvas({ theme, question, index, total, device, onDeviceC
                 </div>
               ) : (
                 <div>
-                  <div className="flex items-start gap-3">
-                    <div className="pt-0.5">
-                      <QuizStepBadge theme={theme} n={index + 1} compact />
-                    </div>
-                    <h3 className="text-xl font-semibold leading-tight sm:text-2xl">
-                      <RichTextView
-                        as="span"
-                        html={question.config?.["labelHtml"] as string}
-                        legacy={question.label || "Sua pergunta aparece aqui"}
-                        className="[&>p]:inline [&>p]:m-0"
-                      />
-                      {question.required && <QuizRequiredMark theme={theme} />}
-                    </h3>
-                  </div>
+                  <h3 className="text-xl font-semibold leading-tight sm:text-2xl">
+                    <RichTextView
+                      as="span"
+                      html={question.config?.["labelHtml"] as string}
+                      legacy={question.label || "Sua pergunta aparece aqui"}
+                      className="[&>p]:inline [&>p]:m-0"
+                    />
+                    {question.required && <QuizRequiredMark theme={theme} />}
+                  </h3>
 
                   {question.description && <p className="mt-2 text-sm opacity-75">{question.description}</p>}
 
