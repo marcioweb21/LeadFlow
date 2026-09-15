@@ -1,17 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Check, ChevronsUpDown, Mail, Plus } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, Mail } from "lucide-react";
 import { toast } from "sonner";
-import { createWorkspace, switchWorkspace } from "@/lib/org.functions";
+import { switchWorkspace } from "@/lib/org.functions";
 import { acceptInvitation, declineInvitation, listMyInvitations } from "@/lib/workspace.functions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -46,9 +43,7 @@ export interface WorkspaceSwitcherProps {
  */
 export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: WorkspaceSwitcherProps) {
   const queryClient = useQueryClient();
-  const [creating, setCreating] = useState(false);
   const [invitesOpen, setInvitesOpen] = useState(false);
-  const [name, setName] = useState("");
 
   const active = workspaces.find((w) => w.id === activeId) ?? null;
 
