@@ -3,6 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 import { classify, stageAutomation, stageForClassification } from "@/lib/pipeline-config";
 import { z } from "zod";
 
+/** Teto por requisição ao banco: a página pública nunca fica presa esperando indefinidamente. */
+const PUBLIC_DB_TIMEOUT_MS = 8000;
+
 function publicClient() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   return createClient(process.env["SUPABASE_URL"]!, key, {
@@ -12,61 +15,90 @@ function publicClient() {
         const h = new Headers(init?.headers);
         if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
         h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
+        return fetch(input, { ...init, headers: h, signal: init?.signal ?? AbortSignal.timeout(PUBLIC_DB_TIMEOUT_MS) });
       },
     },
   });
 }
 
+type PublicOption = { id: string; question_id: string; label: string; value: string; score: number; position: number };
+type PublicQuestionRow = Record<string, unknown> & { id: string; position: number; quiz_options?: PublicOption[] | null };
+
+/**
+ * Dados públicos de um formulário publicado, usados em TODOS os formulários de todos os workspaces.
+ *
+ * Desempenho: antes eram até 5 idas sequenciais ao banco (quiz → agenda → perguntas → opções → pixel).
+ * Agora são no máximo 2 "ondas":
+ *   1) quiz + perguntas + opções em uma única consulta aninhada (mesmas regras de acesso público);
+ *   2) Pixel e agenda em paralelo, ambos escopados pelo organization_id do próprio quiz.
+ */
 export const getPublicQuiz = createServerFn({ method: "GET" })
-  .inputValidator((input) => z.object({ slug: z.string() }).parse(input))
+  .inputValidator((input) => z.object({ slug: z.string().max(200) }).parse(input))
   .handler(async ({ data }) => {
     const supabase = publicClient();
-    const { data: quiz } = await supabase
+    const { data: quiz, error } = await supabase
       .from("quizzes")
-      .select("id, name, description, slug, settings, score_ranges, organization_id, segment, pixel_mode, pixel_id")
+      .select(
+        "id, name, description, slug, settings, score_ranges, organization_id, segment, pixel_mode, pixel_id, " +
+          "quiz_questions(id, type, label, description, placeholder, field_key, required, position, config, logic, " +
+          "quiz_options(id, question_id, label, value, score, position))",
+      )
       .eq("slug", data.slug)
       .eq("status", "published")
+      .order("position", { referencedTable: "quiz_questions" })
+      .order("position", { referencedTable: "quiz_questions.quiz_options" })
       .maybeSingle();
+    // Falha de rede/timeout vira erro explícito (tela de erro), nunca um formulário vazio ou de outro cliente.
+    if (error) throw new Error("Não foi possível carregar este formulário.");
     if (!quiz) return null;
 
-    const scheduling = ((quiz.settings ?? {}) as { scheduling?: { enabled?: boolean; calendarId?: string; title?: string; subtitle?: string } })
+    const { quiz_questions: rawQuestions, ...quizRow } = quiz as unknown as Record<string, unknown> & {
+      quiz_questions?: PublicQuestionRow[] | null;
+      organization_id: string;
+      settings: unknown;
+      pixel_mode: string | null;
+      pixel_id: string | null;
+    };
+    const orgId = quizRow.organization_id;
+
+    const scheduling = ((quizRow.settings ?? {}) as { scheduling?: { enabled?: boolean; calendarId?: string; title?: string; subtitle?: string } })
       .scheduling;
-    let schedulingCalendar: { slug: string; name: string; duration: number } | null = null;
-    if (scheduling?.enabled && scheduling.calendarId) {
+
+    const loadCalendar = async (): Promise<{ slug: string; name: string; duration: number } | null> => {
+      if (!scheduling?.enabled || !scheduling.calendarId) return null;
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: cal } = await supabaseAdmin
         .from("calendars")
         .select("slug, name, duration_minutes, is_active")
         .eq("id", scheduling.calendarId)
+        // Isolamento: a agenda precisa pertencer ao mesmo workspace do formulário.
+        .eq("organization_id", orgId)
         .maybeSingle();
-      if (cal?.is_active) schedulingCalendar = { slug: cal.slug, name: cal.name, duration: cal.duration_minutes };
-    }
-    const { data: questions } = await supabase
-      .from("quiz_questions")
-      .select("id, type, label, description, placeholder, field_key, required, position, config, logic")
-      .eq("quiz_id", quiz.id)
-      .order("position");
-    const ids = (questions ?? []).map((q: { id: string }) => q.id);
-    const { data: options } = ids.length
-      ? await supabase.from("quiz_options").select("id, question_id, label, value, score, position").in("question_id", ids).order("position")
-      : { data: [] as any[] };
-    const { resolvePixelId } = await import("@/lib/meta.server");
-    const metaPixelId = await resolvePixelId(quiz.organization_id as string, {
-      pixel_mode: (quiz as any).pixel_mode,
-      pixel_id: (quiz as any).pixel_id,
-    });
+      return cal?.is_active ? { slug: cal.slug, name: cal.name, duration: cal.duration_minutes } : null;
+    };
+
+    const loadPixel = async () => {
+      const { resolvePixelId } = await import("@/lib/meta.server");
+      return resolvePixelId(orgId, { pixel_mode: quizRow.pixel_mode, pixel_id: quizRow.pixel_id });
+    };
+
+    const [schedulingCalendar, metaPixelId] = await Promise.all([loadCalendar(), loadPixel()]);
+
+    const questions = (rawQuestions ?? [])
+      .slice()
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+      .map(({ quiz_options, ...q }) => ({
+        ...q,
+        options: (quiz_options ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
+      }));
 
     return {
-      quiz,
+      quiz: quizRow as any,
       metaPixelId,
       schedulingCalendar,
       schedulingTitle: scheduling?.title ?? "Escolha uma data e horário",
       schedulingSubtitle: scheduling?.subtitle ?? "Selecione o melhor momento para a sua reunião.",
-      questions: (questions ?? []).map((q: any) => ({
-        ...q,
-        options: (options ?? []).filter((o: any) => o.question_id === q.id),
-      })),
+      questions: questions as any[],
     };
   });
 
