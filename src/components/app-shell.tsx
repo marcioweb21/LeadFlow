@@ -341,7 +341,11 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
   const workspaceType = normalizeWorkspaceType(org.workspace_type);
   const groupsForType = workspaceType === "business" ? BUSINESS_GROUPS : GROUPS;
 
-  if (workspaceType === "business" && !org.onboarding_completed_at) {
+  // Only the people allowed to configure the workspace (owner/admin) see the
+  // Business setup screen; other team members go straight to the app.
+  const workspaceRole = (data as { workspaceRole?: string | null }).workspaceRole ?? null;
+  const canConfigureWorkspace = workspaceRole === "owner" || workspaceRole === "admin";
+  if (workspaceType === "business" && !org.onboarding_completed_at && canConfigureWorkspace) {
     return <BusinessOnboarding onDone={() => refetch()} />;
   }
 

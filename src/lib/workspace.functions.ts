@@ -108,13 +108,14 @@ export const createInvitation = createServerFn({ method: "POST" })
       }
     }
 
-    // Um convite pendente por e-mail e workspace.
+    // Um convite pendente por e-mail e workspace. Comparação exata: convites são
+    // sempre gravados em minúsculas, e `ilike` trataria `_`/`%` como curingas.
     await supabaseAdmin
       .from("workspace_invitations")
       .update({ status: "revoked" })
       .eq("organization_id", membership.organization_id)
       .eq("status", "pending")
-      .ilike("email", email);
+      .eq("email", email);
 
 
     const { data: invitation, error } = await supabase
@@ -269,7 +270,7 @@ export const listMyInvitations = createServerFn({ method: "GET" })
       .from("workspace_invitations")
       .select("id, token, role, status, expires_at, organization_id, organizations(name)")
       .eq("status", "pending")
-      .ilike("email", email)
+      .eq("email", email)
       .order("created_at", { ascending: false });
 
     const now = Date.now();
