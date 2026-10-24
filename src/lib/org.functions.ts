@@ -24,13 +24,11 @@ export const getWorkspace = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("id, full_name, email, organization_id")
-      .eq("id", userId)
-      .maybeSingle();
-
-    const workspaces = await listMemberships(supabase, userId);
+    // Perfil e associações são independentes → em paralelo (carregado em todas as telas do painel).
+    const [{ data: profile }, workspaces] = await Promise.all([
+      supabase.from("profiles").select("id, full_name, email, organization_id").eq("id", userId).maybeSingle(),
+      listMemberships(supabase, userId),
+    ]);
 
     // O workspace ativo precisa ser um dos quais o usuário é membro.
     const activeIsValid = Boolean(profile?.organization_id) && workspaces.some((w) => w.id === profile!.organization_id);

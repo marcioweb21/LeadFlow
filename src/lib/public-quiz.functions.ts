@@ -407,7 +407,7 @@ export const submitQuiz = createServerFn({ method: "POST" })
     const settings = (quiz.settings ?? {}) as { resultTitle?: string; resultText?: string };
     return {
       ok: true,
-      eventId,
+      eventId: finalEventId,
       score,
       classification,
       submissionId: submission?.id ?? null,
