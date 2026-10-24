@@ -32,11 +32,18 @@ export const completeBusinessOnboarding = createServerFn({ method: "POST" })
     const org = profile?.organization_id as string | undefined;
     if (!org) throw new Error("Workspace não encontrado.");
 
-    const { error } = await supabase
+    // RLS only lets owners/admins update the workspace. A blocked update matches
+    // zero rows without an error, so read the affected rows back and fail loudly
+    // instead of reporting a success that did not happen.
+    const { data: updated, error } = await supabase
       .from("organizations")
       .update({ segment: data.segment, onboarding_completed_at: new Date().toISOString() })
-      .eq("id", org);
+      .eq("id", org)
+      .select("id");
     if (error) throw new Error(error.message);
+    if (!Array.isArray(updated) || updated.length === 0) {
+      throw new Error("Apenas o proprietário ou um administrador pode configurar este workspace.");
+    }
 
     if (data.applyTemplate) {
       const stages = pipelineTemplateFor(data.segment);
