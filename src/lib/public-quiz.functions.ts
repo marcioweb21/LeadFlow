@@ -250,6 +250,7 @@ export const submitQuiz = createServerFn({ method: "POST" })
       first_touch_utm_term: data.firstTouch["first_touch_utm_term"] ?? t["utm_term"] ?? null,
     };
 
+    let isNewLead = false;
     if (leadId) {
       // Lead já existente: preserva a primeira origem registrada.
       const { first_touch_utm_source, first_touch_utm_medium, first_touch_utm_campaign, first_touch_utm_content, first_touch_utm_term, ...update } =
@@ -259,35 +260,26 @@ export const submitQuiz = createServerFn({ method: "POST" })
       const { data: created, error } = await supabaseAdmin.from("leads").insert(leadPayload).select("id").single();
       if (error) throw new Error(error.message);
       leadId = created.id;
-
-      // Aviso de lead novo — nunca deve derrubar o envio do formulário.
-      const { notifySafe } = await import("@/lib/notifications/service.server");
-      await notifySafe({
-        orgId,
-        type: "new_lead",
-        title: "Novo lead no funil",
-        body: `${(leadPayload as { name?: string }).name ?? "Lead"} respondeu ${quiz.name ?? "um formulário"}.`,
-        leadId,
-        entityType: "lead",
-        entityId: leadId,
-        actionUrl: "/leads",
-        actionLabel: "Ver lead",
-        groupKey: "new_lead",
-        dedupeKey: `new_lead:${leadId}`,
-        source: "quiz",
-      });
+      isNewLead = true;
     }
+    const savedLeadId: string = leadId!;
 
     // Regra de agendamento por pontuação (consome o score já calculado, sem alterá-lo).
     const rule = readScheduleRule(quiz.settings);
     const scheduleEligible = !rule.enabled || score >= rule.minScore;
+    const eventId = data.eventId ?? null;
 
-    const { data: submission } = await supabaseAdmin
+    /** Efeitos colaterais nunca derrubam o envio: o lead já está salvo. */
+    const safe = (label: string, p: PromiseLike<unknown>) =>
+      Promise.resolve(p).catch((err) => console.error(`[submitQuiz] ${label} falhou`, err));
+
+    // Onda 3: tudo o que depende apenas do lead salvo roda em paralelo (antes: até 7 etapas sequenciais).
+    const submissionPromise = supabaseAdmin
       .from("quiz_submissions")
       .insert({
         organization_id: orgId,
         quiz_id: quiz.id,
-        lead_id: leadId,
+        lead_id: savedLeadId,
         answers: data.answers,
         score,
         classification,
@@ -299,79 +291,118 @@ export const submitQuiz = createServerFn({ method: "POST" })
         },
       })
       .select("id")
-      .single();
+      .single()
+      .then((r) => r.data as { id: string } | null);
 
-    await supabaseAdmin.from("activities").insert([
-      { organization_id: orgId, lead_id: leadId, type: "quiz_completed", title: "Quiz concluído", description: `Score ${score} — ${classification}` },
-      { organization_id: orgId, lead_id: leadId, type: "stage_changed", title: `Lead entrou na pipeline` },
-      ...(rule.enabled
-        ? [
-            {
+    const [submission] = await Promise.all([
+      submissionPromise,
+      // Aviso de lead novo — nunca deve derrubar o envio do formulário.
+      isNewLead
+        ? safe(
+            "notificação",
+            import("@/lib/notifications/service.server").then(({ notifySafe }) =>
+              notifySafe({
+                orgId,
+                type: "new_lead",
+                title: "Novo lead no funil",
+                body: `${(leadPayload as { name?: string }).name ?? "Lead"} respondeu ${quiz.name ?? "um formulário"}.`,
+                leadId: savedLeadId,
+                entityType: "lead",
+                entityId: savedLeadId,
+                actionUrl: "/leads",
+                actionLabel: "Ver lead",
+                groupKey: "new_lead",
+                dedupeKey: `new_lead:${savedLeadId}`,
+                source: "quiz",
+              }),
+            ),
+          )
+        : Promise.resolve(),
+      safe(
+        "atividades",
+        supabaseAdmin.from("activities").insert([
+          { organization_id: orgId, lead_id: savedLeadId, type: "quiz_completed", title: "Quiz concluído", description: `Score ${score} — ${classification}` },
+          { organization_id: orgId, lead_id: savedLeadId, type: "stage_changed", title: `Lead entrou na pipeline` },
+          ...(rule.enabled
+            ? [
+                {
+                  organization_id: orgId,
+                  lead_id: savedLeadId,
+                  type: "note",
+                  title: scheduleEligible ? "Qualificado para agendar" : "Bloqueado para agendar",
+                  description: `Score ${score} · mínimo exigido ${rule.minScore}`,
+                },
+              ]
+            : []),
+        ]),
+      ),
+      auto?.taskTitle
+        ? safe(
+            "tarefa",
+            supabaseAdmin.from("tasks").insert({
               organization_id: orgId,
-              lead_id: leadId,
-              type: "note",
-              title: scheduleEligible ? "Qualificado para agendar" : "Bloqueado para agendar",
-              description: `Score ${score} · mínimo exigido ${rule.minScore}`,
-            },
-          ]
-        : []),
+              lead_id: savedLeadId,
+              title: auto.taskTitle,
+              type: auto.taskType,
+              due_at: nextActionAt!,
+            }),
+          )
+        : Promise.resolve(),
+      // Conversions API com o MESMO event_id usado pelo Pixel do navegador (deduplicação).
+      eventId
+        ? safe(
+            "Conversions API",
+            import("@/lib/meta.server").then(({ sendMetaCapiEvent }) =>
+              sendMetaCapiEvent({
+                orgId,
+                eventName: "Lead",
+                eventId,
+                pixelId: quiz.pixel_mode === "custom" ? (quiz.pixel_id ?? null) : null,
+                eventSourceUrl: t["landing_page"] ?? null,
+                user: {
+                  email: data.contact.email ?? null,
+                  phone: data.contact.whatsapp ?? null,
+                  name: data.contact.name,
+                  fbp: t["fbp"] ?? null,
+                  fbc: t["fbc"] ?? null,
+                },
+                custom: { content_name: "Quiz", score, classification },
+              }),
+            ),
+          )
+        : Promise.resolve(),
     ]);
 
-    if (auto?.taskTitle) {
-      await supabaseAdmin.from("tasks").insert({
-        organization_id: orgId,
-        lead_id: leadId,
-        title: auto.taskTitle,
-        type: auto.taskType,
-        due_at: nextActionAt!,
-      });
-    }
-
-    // Evento FormSubmit (analytics do formulário) — jornada anônima + vínculo com o lead.
+    // Evento FormSubmit (analytics do formulário) — precisa do id da submissão.
     if (data.sessionId) {
-      const { recordFormEvents } = await import("@/lib/form-analytics.server");
-      await recordFormEvents([
-        {
-          organization_id: orgId,
-          form_id: quiz.id,
-          session_id: data.sessionId,
-          lead_id: leadId,
-          event_name: "FormSubmit",
-          form_name: (quiz as any).name ?? null,
-          segment: (quiz as any).segment ?? null,
-          utm_source: t["utm_source"] ?? null,
-          utm_medium: t["utm_medium"] ?? null,
-          utm_campaign: t["utm_campaign"] ?? null,
-          utm_content: t["utm_content"] ?? null,
-          utm_term: t["utm_term"] ?? null,
-          fbclid: t["fbclid"] ?? null,
-          landing_page: t["landing_page"] ?? null,
-          referrer: t["referrer"] ?? null,
-          metadata: { score, classification, submission_id: submission?.id ?? null },
-        },
-      ]);
+      await safe(
+        "FormSubmit",
+        import("@/lib/form-analytics.server").then(({ recordFormEvents }) =>
+          recordFormEvents([
+            {
+              organization_id: orgId,
+              form_id: quiz.id,
+              session_id: data.sessionId!,
+              lead_id: savedLeadId,
+              event_name: "FormSubmit",
+              form_name: quiz.name ?? null,
+              segment: quiz.segment ?? null,
+              utm_source: t["utm_source"] ?? null,
+              utm_medium: t["utm_medium"] ?? null,
+              utm_campaign: t["utm_campaign"] ?? null,
+              utm_content: t["utm_content"] ?? null,
+              utm_term: t["utm_term"] ?? null,
+              fbclid: t["fbclid"] ?? null,
+              landing_page: t["landing_page"] ?? null,
+              referrer: t["referrer"] ?? null,
+              metadata: { score, classification, submission_id: submission?.id ?? null },
+            },
+          ]),
+        ),
+      );
     }
 
-    // Conversions API com o MESMO event_id usado pelo Pixel do navegador (deduplicação).
-    const eventId = data.eventId ?? `lead-${submission?.id ?? leadId}`;
-    if (data.eventId) {
-      const { sendMetaCapiEvent } = await import("@/lib/meta.server");
-      await sendMetaCapiEvent({
-        orgId,
-        eventName: "Lead",
-        eventId,
-        pixelId: (quiz as any).pixel_mode === "custom" ? ((quiz as any).pixel_id ?? null) : null,
-        eventSourceUrl: t["landing_page"] ?? null,
-        user: {
-          email: data.contact.email ?? null,
-          phone: data.contact.whatsapp ?? null,
-          name: data.contact.name,
-          fbp: t["fbp"] ?? null,
-          fbc: t["fbc"] ?? null,
-        },
-        custom: { content_name: "Quiz", score, classification },
-      });
-    }
+    const finalEventId = eventId ?? `lead-${submission?.id ?? savedLeadId}`;
 
     const settings = (quiz.settings ?? {}) as { resultTitle?: string; resultText?: string };
     return {
