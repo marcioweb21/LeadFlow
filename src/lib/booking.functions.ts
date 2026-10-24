@@ -11,11 +11,16 @@ export const getBookingPage = createServerFn({ method: "GET" })
     const calendar = await loadCalendarBySlug(data.slug);
     if (!calendar || !calendar.is_active) return null;
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: org } = await supabaseAdmin.from("organizations").select("name").eq("id", calendar.organization_id).maybeSingle();
-    const { resolvePixelId } = await import("@/lib/meta.server");
-    const metaPixelId = await resolvePixelId(calendar.organization_id, null);
-    const windowDays = await effectiveWindowDays(calendar);
+    // Consultas independentes, todas escopadas pelo workspace da própria agenda → em paralelo.
+    const [{ supabaseAdmin }, { resolvePixelId }] = await Promise.all([
+      import("@/integrations/supabase/client.server"),
+      import("@/lib/meta.server"),
+    ]);
+    const [{ data: org }, metaPixelId, windowDays] = await Promise.all([
+      supabaseAdmin.from("organizations").select("name").eq("id", calendar.organization_id).maybeSingle(),
+      resolvePixelId(calendar.organization_id, null),
+      effectiveWindowDays(calendar),
+    ]);
 
     return {
       metaPixelId,

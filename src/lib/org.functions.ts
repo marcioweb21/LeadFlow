@@ -24,13 +24,11 @@ export const getWorkspace = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("id, full_name, email, organization_id")
-      .eq("id", userId)
-      .maybeSingle();
-
-    const workspaces = await listMemberships(supabase, userId);
+    // Perfil e associações são independentes → em paralelo (carregado em todas as telas do painel).
+    const [{ data: profile }, workspaces] = await Promise.all([
+      supabase.from("profiles").select("id, full_name, email, organization_id").eq("id", userId).maybeSingle(),
+      listMemberships(supabase, userId),
+    ]);
 
     // O workspace ativo precisa ser um dos quais o usuário é membro.
     const activeIsValid = Boolean(profile?.organization_id) && workspaces.some((w) => w.id === profile!.organization_id);
@@ -54,7 +52,7 @@ export const getWorkspace = createServerFn({ method: "GET" })
 
 
 
-    const [{ data: organization }, { data: roles }, { data: memberRows }, { data: pipeline }] = await Promise.all([
+    const [{ data: organization }, { data: roles }, { data: memberRows }, { data: pipeline }, { data: stages }] = await Promise.all([
       supabase
         .from("organizations")
         .select(
@@ -69,18 +67,16 @@ export const getWorkspace = createServerFn({ method: "GET" })
         .eq("organization_id", profile.organization_id)
         .eq("status", "active"),
       supabase.from("pipelines").select("id").eq("organization_id", profile.organization_id).eq("is_default", true).maybeSingle(),
+      supabase
+        .from("pipeline_stages")
+        .select("id, name, key, color, position")
+        .eq("organization_id", profile.organization_id)
+        .order("position"),
     ]);
 
     const members = (memberRows ?? [])
       .map((m: any) => m.profiles)
       .filter(Boolean) as Array<{ id: string; full_name: string | null; email: string | null }>;
-
-
-    const { data: stages } = await supabase
-      .from("pipeline_stages")
-      .select("id, name, key, color, position")
-      .eq("organization_id", profile.organization_id)
-      .order("position");
 
     // Papel do usuário no workspace ativo (pode ser diferente em cada workspace).
     const workspaceRole = workspaces.find((w) => w.id === profile.organization_id)?.role ?? null;

@@ -3,6 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 import { classify, stageAutomation, stageForClassification } from "@/lib/pipeline-config";
 import { z } from "zod";
 
+/** Teto por requisição ao banco: a página pública nunca fica presa esperando indefinidamente. */
+const PUBLIC_DB_TIMEOUT_MS = 8000;
+
 function publicClient() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   return createClient(process.env["SUPABASE_URL"]!, key, {
@@ -12,61 +15,90 @@ function publicClient() {
         const h = new Headers(init?.headers);
         if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
         h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
+        return fetch(input, { ...init, headers: h, signal: init?.signal ?? AbortSignal.timeout(PUBLIC_DB_TIMEOUT_MS) });
       },
     },
   });
 }
 
+type PublicOption = { id: string; question_id: string; label: string; value: string; score: number; position: number };
+type PublicQuestionRow = Record<string, unknown> & { id: string; position: number; quiz_options?: PublicOption[] | null };
+
+/**
+ * Dados públicos de um formulário publicado, usados em TODOS os formulários de todos os workspaces.
+ *
+ * Desempenho: antes eram até 5 idas sequenciais ao banco (quiz → agenda → perguntas → opções → pixel).
+ * Agora são no máximo 2 "ondas":
+ *   1) quiz + perguntas + opções em uma única consulta aninhada (mesmas regras de acesso público);
+ *   2) Pixel e agenda em paralelo, ambos escopados pelo organization_id do próprio quiz.
+ */
 export const getPublicQuiz = createServerFn({ method: "GET" })
-  .inputValidator((input) => z.object({ slug: z.string() }).parse(input))
+  .inputValidator((input) => z.object({ slug: z.string().max(200) }).parse(input))
   .handler(async ({ data }) => {
     const supabase = publicClient();
-    const { data: quiz } = await supabase
+    const { data: quiz, error } = await supabase
       .from("quizzes")
-      .select("id, name, description, slug, settings, score_ranges, organization_id, segment, pixel_mode, pixel_id")
+      .select(
+        "id, name, description, slug, settings, score_ranges, organization_id, segment, pixel_mode, pixel_id, " +
+          "quiz_questions(id, type, label, description, placeholder, field_key, required, position, config, logic, " +
+          "quiz_options(id, question_id, label, value, score, position))",
+      )
       .eq("slug", data.slug)
       .eq("status", "published")
+      .order("position", { referencedTable: "quiz_questions" })
+      .order("position", { referencedTable: "quiz_questions.quiz_options" })
       .maybeSingle();
+    // Falha de rede/timeout vira erro explícito (tela de erro), nunca um formulário vazio ou de outro cliente.
+    if (error) throw new Error("Não foi possível carregar este formulário.");
     if (!quiz) return null;
 
-    const scheduling = ((quiz.settings ?? {}) as { scheduling?: { enabled?: boolean; calendarId?: string; title?: string; subtitle?: string } })
+    const { quiz_questions: rawQuestions, ...quizRow } = quiz as unknown as Record<string, unknown> & {
+      quiz_questions?: PublicQuestionRow[] | null;
+      organization_id: string;
+      settings: unknown;
+      pixel_mode: string | null;
+      pixel_id: string | null;
+    };
+    const orgId = quizRow.organization_id;
+
+    const scheduling = ((quizRow.settings ?? {}) as { scheduling?: { enabled?: boolean; calendarId?: string; title?: string; subtitle?: string } })
       .scheduling;
-    let schedulingCalendar: { slug: string; name: string; duration: number } | null = null;
-    if (scheduling?.enabled && scheduling.calendarId) {
+
+    const loadCalendar = async (): Promise<{ slug: string; name: string; duration: number } | null> => {
+      if (!scheduling?.enabled || !scheduling.calendarId) return null;
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: cal } = await supabaseAdmin
         .from("calendars")
         .select("slug, name, duration_minutes, is_active")
         .eq("id", scheduling.calendarId)
+        // Isolamento: a agenda precisa pertencer ao mesmo workspace do formulário.
+        .eq("organization_id", orgId)
         .maybeSingle();
-      if (cal?.is_active) schedulingCalendar = { slug: cal.slug, name: cal.name, duration: cal.duration_minutes };
-    }
-    const { data: questions } = await supabase
-      .from("quiz_questions")
-      .select("id, type, label, description, placeholder, field_key, required, position, config, logic")
-      .eq("quiz_id", quiz.id)
-      .order("position");
-    const ids = (questions ?? []).map((q: { id: string }) => q.id);
-    const { data: options } = ids.length
-      ? await supabase.from("quiz_options").select("id, question_id, label, value, score, position").in("question_id", ids).order("position")
-      : { data: [] as any[] };
-    const { resolvePixelId } = await import("@/lib/meta.server");
-    const metaPixelId = await resolvePixelId(quiz.organization_id as string, {
-      pixel_mode: (quiz as any).pixel_mode,
-      pixel_id: (quiz as any).pixel_id,
-    });
+      return cal?.is_active ? { slug: cal.slug, name: cal.name, duration: cal.duration_minutes } : null;
+    };
+
+    const loadPixel = async () => {
+      const { resolvePixelId } = await import("@/lib/meta.server");
+      return resolvePixelId(orgId, { pixel_mode: quizRow.pixel_mode, pixel_id: quizRow.pixel_id });
+    };
+
+    const [schedulingCalendar, metaPixelId] = await Promise.all([loadCalendar(), loadPixel()]);
+
+    const questions = (rawQuestions ?? [])
+      .slice()
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+      .map(({ quiz_options, ...q }) => ({
+        ...q,
+        options: (quiz_options ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
+      }));
 
     return {
-      quiz,
+      quiz: quizRow as any,
       metaPixelId,
       schedulingCalendar,
       schedulingTitle: scheduling?.title ?? "Escolha uma data e horário",
       schedulingSubtitle: scheduling?.subtitle ?? "Selecione o melhor momento para a sua reunião.",
-      questions: (questions ?? []).map((q: any) => ({
-        ...q,
-        options: (options ?? []).filter((o: any) => o.question_id === q.id),
-      })),
+      questions: questions as any[],
     };
   });
 
@@ -121,26 +153,40 @@ export const submitQuiz = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { data: quiz } = await supabaseAdmin
+    // Onda 1: quiz + opções pontuáveis em uma única consulta (antes: 3 consultas sequenciais).
+    const { data: quizRaw } = await supabaseAdmin
       .from("quizzes")
-      .select("id, name, organization_id, score_ranges, settings, status, segment, pixel_mode, pixel_id")
+      .select(
+        "id, name, organization_id, score_ranges, settings, status, segment, pixel_mode, pixel_id, " +
+          "quiz_questions(id, quiz_options(question_id, value, score))",
+      )
       .eq("id", data.quizId)
       .maybeSingle();
+    const quiz = quizRaw as unknown as
+      | {
+          id: string;
+          name: string | null;
+          organization_id: string;
+          score_ranges: unknown;
+          settings: unknown;
+          status: string;
+          segment: string | null;
+          pixel_mode: string | null;
+          pixel_id: string | null;
+          quiz_questions?: { id: string; quiz_options?: { question_id: string; value: string; score: number }[] | null }[] | null;
+        }
+      | null;
     if (!quiz || quiz.status !== "published") throw new Error("Quiz indisponível");
     const orgId = quiz.organization_id;
 
     // pontuação com base nas opções reais (nunca confiar no cliente)
-    const { data: questions } = await supabaseAdmin.from("quiz_questions").select("id").eq("quiz_id", quiz.id);
-    const questionIds = (questions ?? []).map((q) => q.id);
-    const { data: options } = questionIds.length
-      ? await supabaseAdmin.from("quiz_options").select("question_id, value, score").in("question_id", questionIds)
-      : { data: [] as { question_id: string; value: string; score: number }[] };
+    const options = (quiz.quiz_questions ?? []).flatMap((q) => q.quiz_options ?? []);
 
     let score = 0;
     for (const answer of data.answers) {
       const values = Array.isArray(answer.value) ? answer.value : [answer.value];
       for (const v of values) {
-        const match = (options ?? []).find((o) => o.question_id === answer.questionId && o.value === String(v));
+        const match = options.find((o) => o.question_id === answer.questionId && o.value === String(v));
         if (match) score += match.score;
       }
     }
@@ -148,34 +194,20 @@ export const submitQuiz = createServerFn({ method: "POST" })
     const classification = classify(score, ranges);
     const stageKey = stageForClassification(classification);
 
-    const { data: pipeline } = await supabaseAdmin
-      .from("pipelines")
-      .select("id")
-      .eq("organization_id", orgId)
-      .eq("is_default", true)
-      .maybeSingle();
-    const { data: stage } = await supabaseAdmin
-      .from("pipeline_stages")
-      .select("id")
-      .eq("organization_id", orgId)
-      .eq("key", stageKey)
-      .maybeSingle();
-
-    // deduplicação por whatsapp / e-mail
-    let leadId: string | null = null;
+    // Onda 2: pipeline, etapa e deduplicação são independentes → em paralelo (antes: 3 sequenciais).
     const filters: string[] = [];
     if (data.contact.whatsapp) filters.push(`whatsapp.eq.${data.contact.whatsapp}`);
     if (data.contact.email) filters.push(`email.eq.${data.contact.email}`);
-    if (filters.length) {
-      const { data: existing } = await supabaseAdmin
-        .from("leads")
-        .select("id")
-        .eq("organization_id", orgId)
-        .or(filters.join(","))
-        .limit(1)
-        .maybeSingle();
-      leadId = existing?.id ?? null;
-    }
+    const [{ data: pipeline }, { data: stage }, existingRes] = await Promise.all([
+      supabaseAdmin.from("pipelines").select("id").eq("organization_id", orgId).eq("is_default", true).maybeSingle(),
+      supabaseAdmin.from("pipeline_stages").select("id").eq("organization_id", orgId).eq("key", stageKey).maybeSingle(),
+      filters.length
+        ? supabaseAdmin.from("leads").select("id").eq("organization_id", orgId).or(filters.join(",")).limit(1).maybeSingle()
+        : Promise.resolve({ data: null as { id: string } | null }),
+    ]);
+
+    // deduplicação por whatsapp / e-mail (sempre dentro do mesmo workspace)
+    let leadId: string | null = existingRes.data?.id ?? null;
 
     const auto = stageAutomation(stageKey);
     const nextActionAt = auto ? new Date(Date.now() + auto.dueInMinutes * 60000).toISOString() : null;
@@ -218,6 +250,7 @@ export const submitQuiz = createServerFn({ method: "POST" })
       first_touch_utm_term: data.firstTouch["first_touch_utm_term"] ?? t["utm_term"] ?? null,
     };
 
+    let isNewLead = false;
     if (leadId) {
       // Lead já existente: preserva a primeira origem registrada.
       const { first_touch_utm_source, first_touch_utm_medium, first_touch_utm_campaign, first_touch_utm_content, first_touch_utm_term, ...update } =
@@ -227,35 +260,26 @@ export const submitQuiz = createServerFn({ method: "POST" })
       const { data: created, error } = await supabaseAdmin.from("leads").insert(leadPayload).select("id").single();
       if (error) throw new Error(error.message);
       leadId = created.id;
-
-      // Aviso de lead novo — nunca deve derrubar o envio do formulário.
-      const { notifySafe } = await import("@/lib/notifications/service.server");
-      await notifySafe({
-        orgId,
-        type: "new_lead",
-        title: "Novo lead no funil",
-        body: `${(leadPayload as { name?: string }).name ?? "Lead"} respondeu ${quiz.name ?? "um formulário"}.`,
-        leadId,
-        entityType: "lead",
-        entityId: leadId,
-        actionUrl: "/leads",
-        actionLabel: "Ver lead",
-        groupKey: "new_lead",
-        dedupeKey: `new_lead:${leadId}`,
-        source: "quiz",
-      });
+      isNewLead = true;
     }
+    const savedLeadId: string = leadId!;
 
     // Regra de agendamento por pontuação (consome o score já calculado, sem alterá-lo).
     const rule = readScheduleRule(quiz.settings);
     const scheduleEligible = !rule.enabled || score >= rule.minScore;
+    const eventId = data.eventId ?? null;
 
-    const { data: submission } = await supabaseAdmin
+    /** Efeitos colaterais nunca derrubam o envio: o lead já está salvo. */
+    const safe = (label: string, p: PromiseLike<unknown>) =>
+      Promise.resolve(p).catch((err) => console.error(`[submitQuiz] ${label} falhou`, err));
+
+    // Onda 3: tudo o que depende apenas do lead salvo roda em paralelo (antes: até 7 etapas sequenciais).
+    const submissionPromise = supabaseAdmin
       .from("quiz_submissions")
       .insert({
         organization_id: orgId,
         quiz_id: quiz.id,
-        lead_id: leadId,
+        lead_id: savedLeadId,
         answers: data.answers,
         score,
         classification,
@@ -267,84 +291,123 @@ export const submitQuiz = createServerFn({ method: "POST" })
         },
       })
       .select("id")
-      .single();
+      .single()
+      .then((r) => r.data as { id: string } | null);
 
-    await supabaseAdmin.from("activities").insert([
-      { organization_id: orgId, lead_id: leadId, type: "quiz_completed", title: "Quiz concluído", description: `Score ${score} — ${classification}` },
-      { organization_id: orgId, lead_id: leadId, type: "stage_changed", title: `Lead entrou na pipeline` },
-      ...(rule.enabled
-        ? [
-            {
+    const [submission] = await Promise.all([
+      submissionPromise,
+      // Aviso de lead novo — nunca deve derrubar o envio do formulário.
+      isNewLead
+        ? safe(
+            "notificação",
+            import("@/lib/notifications/service.server").then(({ notifySafe }) =>
+              notifySafe({
+                orgId,
+                type: "new_lead",
+                title: "Novo lead no funil",
+                body: `${(leadPayload as { name?: string }).name ?? "Lead"} respondeu ${quiz.name ?? "um formulário"}.`,
+                leadId: savedLeadId,
+                entityType: "lead",
+                entityId: savedLeadId,
+                actionUrl: "/leads",
+                actionLabel: "Ver lead",
+                groupKey: "new_lead",
+                dedupeKey: `new_lead:${savedLeadId}`,
+                source: "quiz",
+              }),
+            ),
+          )
+        : Promise.resolve(),
+      safe(
+        "atividades",
+        supabaseAdmin.from("activities").insert([
+          { organization_id: orgId, lead_id: savedLeadId, type: "quiz_completed", title: "Quiz concluído", description: `Score ${score} — ${classification}` },
+          { organization_id: orgId, lead_id: savedLeadId, type: "stage_changed", title: `Lead entrou na pipeline` },
+          ...(rule.enabled
+            ? [
+                {
+                  organization_id: orgId,
+                  lead_id: savedLeadId,
+                  type: "note",
+                  title: scheduleEligible ? "Qualificado para agendar" : "Bloqueado para agendar",
+                  description: `Score ${score} · mínimo exigido ${rule.minScore}`,
+                },
+              ]
+            : []),
+        ]),
+      ),
+      auto?.taskTitle
+        ? safe(
+            "tarefa",
+            supabaseAdmin.from("tasks").insert({
               organization_id: orgId,
-              lead_id: leadId,
-              type: "note",
-              title: scheduleEligible ? "Qualificado para agendar" : "Bloqueado para agendar",
-              description: `Score ${score} · mínimo exigido ${rule.minScore}`,
-            },
-          ]
-        : []),
+              lead_id: savedLeadId,
+              title: auto.taskTitle,
+              type: auto.taskType,
+              due_at: nextActionAt!,
+            }),
+          )
+        : Promise.resolve(),
+      // Conversions API com o MESMO event_id usado pelo Pixel do navegador (deduplicação).
+      eventId
+        ? safe(
+            "Conversions API",
+            import("@/lib/meta.server").then(({ sendMetaCapiEvent }) =>
+              sendMetaCapiEvent({
+                orgId,
+                eventName: "Lead",
+                eventId,
+                pixelId: quiz.pixel_mode === "custom" ? (quiz.pixel_id ?? null) : null,
+                eventSourceUrl: t["landing_page"] ?? null,
+                user: {
+                  email: data.contact.email ?? null,
+                  phone: data.contact.whatsapp ?? null,
+                  name: data.contact.name,
+                  fbp: t["fbp"] ?? null,
+                  fbc: t["fbc"] ?? null,
+                },
+                custom: { content_name: "Quiz", score, classification },
+              }),
+            ),
+          )
+        : Promise.resolve(),
     ]);
 
-    if (auto?.taskTitle) {
-      await supabaseAdmin.from("tasks").insert({
-        organization_id: orgId,
-        lead_id: leadId,
-        title: auto.taskTitle,
-        type: auto.taskType,
-        due_at: nextActionAt!,
-      });
-    }
-
-    // Evento FormSubmit (analytics do formulário) — jornada anônima + vínculo com o lead.
+    // Evento FormSubmit (analytics do formulário) — precisa do id da submissão.
     if (data.sessionId) {
-      const { recordFormEvents } = await import("@/lib/form-analytics.server");
-      await recordFormEvents([
-        {
-          organization_id: orgId,
-          form_id: quiz.id,
-          session_id: data.sessionId,
-          lead_id: leadId,
-          event_name: "FormSubmit",
-          form_name: (quiz as any).name ?? null,
-          segment: (quiz as any).segment ?? null,
-          utm_source: t["utm_source"] ?? null,
-          utm_medium: t["utm_medium"] ?? null,
-          utm_campaign: t["utm_campaign"] ?? null,
-          utm_content: t["utm_content"] ?? null,
-          utm_term: t["utm_term"] ?? null,
-          fbclid: t["fbclid"] ?? null,
-          landing_page: t["landing_page"] ?? null,
-          referrer: t["referrer"] ?? null,
-          metadata: { score, classification, submission_id: submission?.id ?? null },
-        },
-      ]);
+      await safe(
+        "FormSubmit",
+        import("@/lib/form-analytics.server").then(({ recordFormEvents }) =>
+          recordFormEvents([
+            {
+              organization_id: orgId,
+              form_id: quiz.id,
+              session_id: data.sessionId!,
+              lead_id: savedLeadId,
+              event_name: "FormSubmit",
+              form_name: quiz.name ?? null,
+              segment: quiz.segment ?? null,
+              utm_source: t["utm_source"] ?? null,
+              utm_medium: t["utm_medium"] ?? null,
+              utm_campaign: t["utm_campaign"] ?? null,
+              utm_content: t["utm_content"] ?? null,
+              utm_term: t["utm_term"] ?? null,
+              fbclid: t["fbclid"] ?? null,
+              landing_page: t["landing_page"] ?? null,
+              referrer: t["referrer"] ?? null,
+              metadata: { score, classification, submission_id: submission?.id ?? null },
+            },
+          ]),
+        ),
+      );
     }
 
-    // Conversions API com o MESMO event_id usado pelo Pixel do navegador (deduplicação).
-    const eventId = data.eventId ?? `lead-${submission?.id ?? leadId}`;
-    if (data.eventId) {
-      const { sendMetaCapiEvent } = await import("@/lib/meta.server");
-      await sendMetaCapiEvent({
-        orgId,
-        eventName: "Lead",
-        eventId,
-        pixelId: (quiz as any).pixel_mode === "custom" ? ((quiz as any).pixel_id ?? null) : null,
-        eventSourceUrl: t["landing_page"] ?? null,
-        user: {
-          email: data.contact.email ?? null,
-          phone: data.contact.whatsapp ?? null,
-          name: data.contact.name,
-          fbp: t["fbp"] ?? null,
-          fbc: t["fbc"] ?? null,
-        },
-        custom: { content_name: "Quiz", score, classification },
-      });
-    }
+    const finalEventId = eventId ?? `lead-${submission?.id ?? savedLeadId}`;
 
     const settings = (quiz.settings ?? {}) as { resultTitle?: string; resultText?: string };
     return {
       ok: true,
-      eventId,
+      eventId: finalEventId,
       score,
       classification,
       submissionId: submission?.id ?? null,
