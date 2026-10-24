@@ -61,6 +61,35 @@ export function newEventId(prefix: string) {
 
 let initialized: string | null = null;
 
+const FB_SCRIPT_SRC = "https://connect.facebook.net/en_US/fbevents.js";
+
+/**
+ * Injeta o script oficial do Meta somente depois que a página terminou de carregar
+ * (e o navegador ficou ocioso). O script tem ~100 KB e, em 4G, disputava banda com o
+ * JavaScript do formulário, atrasando o momento em que o visitante consegue responder.
+ * Nenhum evento é perdido: até o script chegar, a fila padrão do `fbq` guarda
+ * init/PageView/ViewContent/Lead com os mesmos parâmetros e event_id.
+ */
+function loadPixelScriptDeferred() {
+  if (document.querySelector(`script[src="${FB_SCRIPT_SRC}"]`)) return;
+  const inject = () => {
+    if (document.querySelector(`script[src="${FB_SCRIPT_SRC}"]`)) return;
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = FB_SCRIPT_SRC;
+    document.head.appendChild(script);
+  };
+  const whenIdle = () => {
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number })
+      .requestIdleCallback;
+    // Teto de 1,5 s: navegadores internos do Facebook/Instagram às vezes nunca ficam "ociosos".
+    if (ric) ric(inject, { timeout: 1500 });
+    else window.setTimeout(inject, 200);
+  };
+  if (document.readyState === "complete") whenIdle();
+  else window.addEventListener("load", whenIdle, { once: true });
+}
+
 /** Carrega o pixel uma única vez por página. Não dispara PageView automaticamente. */
 export function initPixel(pixelId?: string | null) {
   if (typeof window === "undefined" || !pixelId) return false;
@@ -74,10 +103,7 @@ export function initPixel(pixelId?: string | null) {
     n.loaded = true;
     n.version = "2.0";
     n.queue = [];
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = "https://connect.facebook.net/en_US/fbevents.js";
-    document.head.appendChild(script);
+    loadPixelScriptDeferred();
   }
   window.fbq!("init", pixelId);
   initialized = pixelId;
