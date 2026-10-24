@@ -153,26 +153,40 @@ export const submitQuiz = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { data: quiz } = await supabaseAdmin
+    // Onda 1: quiz + opções pontuáveis em uma única consulta (antes: 3 consultas sequenciais).
+    const { data: quizRaw } = await supabaseAdmin
       .from("quizzes")
-      .select("id, name, organization_id, score_ranges, settings, status, segment, pixel_mode, pixel_id")
+      .select(
+        "id, name, organization_id, score_ranges, settings, status, segment, pixel_mode, pixel_id, " +
+          "quiz_questions(id, quiz_options(question_id, value, score))",
+      )
       .eq("id", data.quizId)
       .maybeSingle();
+    const quiz = quizRaw as unknown as
+      | {
+          id: string;
+          name: string | null;
+          organization_id: string;
+          score_ranges: unknown;
+          settings: unknown;
+          status: string;
+          segment: string | null;
+          pixel_mode: string | null;
+          pixel_id: string | null;
+          quiz_questions?: { id: string; quiz_options?: { question_id: string; value: string; score: number }[] | null }[] | null;
+        }
+      | null;
     if (!quiz || quiz.status !== "published") throw new Error("Quiz indisponível");
     const orgId = quiz.organization_id;
 
     // pontuação com base nas opções reais (nunca confiar no cliente)
-    const { data: questions } = await supabaseAdmin.from("quiz_questions").select("id").eq("quiz_id", quiz.id);
-    const questionIds = (questions ?? []).map((q) => q.id);
-    const { data: options } = questionIds.length
-      ? await supabaseAdmin.from("quiz_options").select("question_id, value, score").in("question_id", questionIds)
-      : { data: [] as { question_id: string; value: string; score: number }[] };
+    const options = (quiz.quiz_questions ?? []).flatMap((q) => q.quiz_options ?? []);
 
     let score = 0;
     for (const answer of data.answers) {
       const values = Array.isArray(answer.value) ? answer.value : [answer.value];
       for (const v of values) {
-        const match = (options ?? []).find((o) => o.question_id === answer.questionId && o.value === String(v));
+        const match = options.find((o) => o.question_id === answer.questionId && o.value === String(v));
         if (match) score += match.score;
       }
     }
@@ -180,34 +194,20 @@ export const submitQuiz = createServerFn({ method: "POST" })
     const classification = classify(score, ranges);
     const stageKey = stageForClassification(classification);
 
-    const { data: pipeline } = await supabaseAdmin
-      .from("pipelines")
-      .select("id")
-      .eq("organization_id", orgId)
-      .eq("is_default", true)
-      .maybeSingle();
-    const { data: stage } = await supabaseAdmin
-      .from("pipeline_stages")
-      .select("id")
-      .eq("organization_id", orgId)
-      .eq("key", stageKey)
-      .maybeSingle();
-
-    // deduplicação por whatsapp / e-mail
-    let leadId: string | null = null;
+    // Onda 2: pipeline, etapa e deduplicação são independentes → em paralelo (antes: 3 sequenciais).
     const filters: string[] = [];
     if (data.contact.whatsapp) filters.push(`whatsapp.eq.${data.contact.whatsapp}`);
     if (data.contact.email) filters.push(`email.eq.${data.contact.email}`);
-    if (filters.length) {
-      const { data: existing } = await supabaseAdmin
-        .from("leads")
-        .select("id")
-        .eq("organization_id", orgId)
-        .or(filters.join(","))
-        .limit(1)
-        .maybeSingle();
-      leadId = existing?.id ?? null;
-    }
+    const [{ data: pipeline }, { data: stage }, existingRes] = await Promise.all([
+      supabaseAdmin.from("pipelines").select("id").eq("organization_id", orgId).eq("is_default", true).maybeSingle(),
+      supabaseAdmin.from("pipeline_stages").select("id").eq("organization_id", orgId).eq("key", stageKey).maybeSingle(),
+      filters.length
+        ? supabaseAdmin.from("leads").select("id").eq("organization_id", orgId).or(filters.join(",")).limit(1).maybeSingle()
+        : Promise.resolve({ data: null as { id: string } | null }),
+    ]);
+
+    // deduplicação por whatsapp / e-mail (sempre dentro do mesmo workspace)
+    let leadId: string | null = existingRes.data?.id ?? null;
 
     const auto = stageAutomation(stageKey);
     const nextActionAt = auto ? new Date(Date.now() + auto.dueInMinutes * 60000).toISOString() : null;
