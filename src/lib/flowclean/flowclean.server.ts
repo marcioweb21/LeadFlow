@@ -387,7 +387,8 @@ async function provisionAccess(
     } else {
       const { data, error } = await db().auth.admin.inviteUserByEmail(email, {
         data: { full_name: input.fullName },
-        redirectTo: `${input.origin}/auth`,
+        // O convidado ainda não tem senha: o link leva direto para criá-la.
+        redirectTo: `${input.origin}/redefinir-senha`,
       });
       if (error || !data?.user) fail(error?.message ?? "Não foi possível enviar o convite.");
       userId = data.user.id as string;
