@@ -28,7 +28,11 @@ do Lovable.
 4. **Authentication → URL Configuration**
    - Site URL: `https://leadflow.veazzy.site`
    - Redirect URLs: `https://leadflow.veazzy.site/**` e `http://localhost:8080/**`
-5. **Authentication → Email Templates** — para cada tipo, cole o HTML de
+   Isso já está em `supabase/config.toml` e é aplicado com `npx.cmd supabase config push`.
+5. **Authentication → Email Templates** — no plano gratuito o Supabase só aceita
+   modelos próprios depois que um SMTP próprio é configurado (passo 6). Depois
+   disso, descomente o bloco de modelos em `supabase/config.toml` e rode
+   `npx.cmd supabase config push`, ou cole manualmente o HTML de
    `supabase/templates/` e o assunto:
 
    | Tipo | Arquivo | Assunto |
