@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0B0F19" />
+    <title>Sem conexão — LeadFlow</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0b0f19; color: #e6e9f2; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; box-sizing: border-box; }
+      img { width: 72px; height: 72px; border-radius: 16px; }
+      h1 { font-size: 20px; margin: 8px 0 0; }
+      p { margin: 0; color: #9aa3b8; font-size: 15px; max-width: 320px; line-height: 1.5; }
+      button { margin-top: 8px; border: 0; border-radius: 10px; padding: 12px 20px; font-size: 15px; font-weight: 600; color: #fff; background: #3b5bfd; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/pwa-maskable-192.png?v=3" alt="" />
+      <h1>Você está sem internet</h1>
+      <p>O LeadFlow precisa de conexão para mostrar seus dados. Assim que a internet voltar, toque em tentar de novo.</p>
+      <button type="button" onclick="location.reload()">Tentar de novo</button>
+    </main>
+    <script>window.addEventListener("online", function () { location.reload(); });</script>
+  </body>
+</html>

@@ -1,16 +1,28 @@
 {
-  "name": "Lead Flow — Operação Comercial",
-  "short_name": "Lead Flow",
+  "id": "/",
+  "name": "LeadFlow — Operação Comercial",
+  "short_name": "LeadFlow",
   "description": "CRM, pipeline, agenda, automações e financeiro em um único painel.",
-  "start_url": "/dashboard",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/sistemas?origem=app",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#0B0F19",
   "theme_color": "#0B0F19",
+  "categories": ["business", "productivity"],
   "icons": [
-    { "src": "/pwa-192-v2.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/pwa-512-v2.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/pwa-512-v2.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/pwa-192-v2.png?v=3", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-512-v2.png?v=3", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-maskable-192.png?v=3", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/pwa-maskable-512.png?v=3", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Leads", "url": "/leads", "icons": [{ "src": "/pwa-maskable-192.png?v=3", "sizes": "192x192" }] },
+    { "name": "Pipeline", "url": "/pipeline", "icons": [{ "src": "/pwa-maskable-192.png?v=3", "sizes": "192x192" }] },
+    { "name": "Tarefas", "url": "/tarefas", "icons": [{ "src": "/pwa-maskable-192.png?v=3", "sizes": "192x192" }] },
+    { "name": "FlowClean", "url": "/flowclean", "icons": [{ "src": "/pwa-maskable-192.png?v=3", "sizes": "192x192" }] }
   ]
 }

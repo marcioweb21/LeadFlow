@@ -30,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { InstallAppMenuItem } from "@/components/install-app";
 
 type NavItem = {
   to: string;
@@ -167,6 +168,7 @@ export function FcShell({
                 <LayoutGrid className="mr-2 h-4 w-4" /> Trocar de sistema
               </DropdownMenuItem>
             )}
+            <InstallAppMenuItem />
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => void signOut()}>
               <LogOut className="mr-2 h-4 w-4" /> Sair

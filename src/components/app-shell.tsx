@@ -75,6 +75,7 @@ import { normalizeWorkspaceType } from "@/lib/workspace-type";
 import { TrialBanner, TrialGate } from "@/components/trial-gate";
 import type { ModuleKey } from "@/lib/access-control";
 import { cn } from "@/lib/utils";
+import { InstallAppMenuItem } from "@/components/install-app";
 
 export const workspaceQuery = {
   queryKey: ["workspace"],
@@ -512,6 +513,7 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
                 </DropdownMenuItem>
               </>
             )}
+            <InstallAppMenuItem />
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => void signOut()}>
               <LogOut className="mr-2 h-4 w-4" /> Sair

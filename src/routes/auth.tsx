@@ -8,6 +8,7 @@ import { clearStoredSession, storeSession } from "@/lib/auth-session";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { InstallAppLink } from "@/components/install-app";
 import { Label } from "@/components/ui/label";
 
 type Mode = "entrar" | "criar" | "esqueci";
@@ -219,7 +220,7 @@ function AuthPage() {
         </div>
       </div>
 
-      <div className="flex items-center justify-center px-4 py-12">
+      <div className="flex flex-col items-center justify-center px-4 py-12">
         <form onSubmit={submit} className="w-full max-w-sm space-y-5">
           <div className="flex flex-col items-center text-center">
             <img src="/leadflow-logo.png" alt="LeadFlow" className="h-9 w-auto object-contain" />
@@ -329,6 +330,9 @@ function AuthPage() {
             </>
           )}
         </form>
+        <div className="mt-6">
+          <InstallAppLink />
+        </div>
       </div>
     </div>
   );
