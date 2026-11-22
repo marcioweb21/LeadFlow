@@ -123,7 +123,7 @@ CREATE TABLE IF NOT EXISTS public.workspace_invitations (
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
   email text NOT NULL,
   role text NOT NULL DEFAULT 'member' CHECK (role IN ('admin','manager','member')),
-  token text NOT NULL UNIQUE DEFAULT encode(gen_random_bytes(24), 'hex'),
+  token text NOT NULL UNIQUE DEFAULT encode(extensions.gen_random_bytes(24), 'hex'),
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','revoked','expired')),
   invited_by uuid,
   expires_at timestamptz NOT NULL DEFAULT (now() + interval '7 days'),

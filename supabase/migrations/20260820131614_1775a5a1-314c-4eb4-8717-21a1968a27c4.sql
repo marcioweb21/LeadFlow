@@ -21,8 +21,8 @@ ALTER TABLE public.appointments
   ADD COLUMN IF NOT EXISTS quiz_id uuid REFERENCES public.quizzes(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS source text;
 
-UPDATE public.appointments SET manage_token = encode(gen_random_bytes(24), 'hex') WHERE manage_token IS NULL;
-ALTER TABLE public.appointments ALTER COLUMN manage_token SET DEFAULT encode(gen_random_bytes(24), 'hex');
+UPDATE public.appointments SET manage_token = encode(extensions.gen_random_bytes(24), 'hex') WHERE manage_token IS NULL;
+ALTER TABLE public.appointments ALTER COLUMN manage_token SET DEFAULT encode(extensions.gen_random_bytes(24), 'hex');
 CREATE UNIQUE INDEX IF NOT EXISTS appointments_manage_token_key ON public.appointments (manage_token);
 CREATE INDEX IF NOT EXISTS appointments_calendar_start_idx ON public.appointments (calendar_id, starts_at);
 
