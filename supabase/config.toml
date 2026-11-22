@@ -5,12 +5,11 @@ project_id = "leadflow"
 #   npx.cmd supabase config push   (aplica)
 # Só as propriedades declaradas aqui são alteradas no projeto.
 [auth]
-# Para onde os links dos e-mails levam. Trocar para https://leadflow.veazzy.site
-# quando o domínio estiver apontado para a Vercel.
-site_url = "https://leadflow-mu-sand.vercel.app"
+# Para onde os links dos e-mails levam (domínio oficial, apontado para a Vercel).
+site_url = "https://leadflow.veazzy.site"
 additional_redirect_urls = [
-  "https://leadflow-mu-sand.vercel.app/**",
   "https://leadflow.veazzy.site/**",
+  "https://leadflow-mu-sand.vercel.app/**",
   "http://localhost:8080/**",
 ]
 
