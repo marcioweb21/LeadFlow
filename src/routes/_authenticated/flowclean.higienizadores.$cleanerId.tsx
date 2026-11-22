@@ -110,7 +110,7 @@ function CleanerProfilePage() {
       ) : (
         <div className="space-y-6">
           {/* Cabeçalho */}
-          <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-teal-600 via-teal-600 to-cyan-700 p-5 text-white shadow-sm sm:p-6">
+          <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-700 p-5 text-white shadow-sm sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
               <div className="relative w-fit">
                 <PersonAvatar

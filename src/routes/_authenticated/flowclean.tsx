@@ -7,6 +7,7 @@ import { CalendarCheck, ClipboardCheck, Loader2, Lock, Users } from "lucide-reac
 import { activateFc } from "@/lib/flowclean.functions";
 import { fcSessionQuery } from "@/lib/flowclean/queries";
 import { FlowCleanMark } from "@/components/flowclean/brand";
+import { FcThemeProvider } from "@/components/flowclean/theme";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -72,7 +73,13 @@ function FlowCleanRoot() {
     else content = <Outlet />;
   }
 
-  return <div data-product="flowclean">{content}</div>;
+  return (
+    <FcThemeProvider>
+      <div data-product="flowclean" className="min-h-screen bg-background text-foreground">
+        {content}
+      </div>
+    </FcThemeProvider>
+  );
 }
 
 function CenteredMessage({

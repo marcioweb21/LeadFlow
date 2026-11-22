@@ -28,6 +28,7 @@ import {
   sameLocalDay,
 } from "@/components/flowclean/ui";
 import { ServiceCard } from "@/components/flowclean/service-card";
+import { FcThemeToggle } from "@/components/flowclean/theme";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -77,16 +78,19 @@ function CleanerHome() {
   return (
     <div className="min-h-screen bg-muted/30 pb-24">
       {/* Cabeçalho */}
-      <header className="rounded-b-[28px] bg-gradient-to-br from-teal-600 via-teal-600 to-cyan-700 px-4 pb-16 pt-5 text-white shadow-sm">
+      <header className="rounded-b-[28px] bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-700 px-4 pb-16 pt-5 text-white shadow-sm">
         <div className="mx-auto flex max-w-xl items-center justify-between">
           <FlowCleanWordmark light subtitle={session?.companyName} />
-          <button
-            onClick={() => void refetch()}
-            className="rounded-full p-2 text-white/90 hover:bg-white/15"
-            aria-label="Atualizar"
-          >
-            <RefreshCw className={cn("h-5 w-5", isFetching && "animate-spin")} />
-          </button>
+          <div className="flex items-center gap-1">
+            <FcThemeToggle onDark />
+            <button
+              onClick={() => void refetch()}
+              className="rounded-full p-2 text-white/90 hover:bg-white/15"
+              aria-label="Atualizar"
+            >
+              <RefreshCw className={cn("h-5 w-5", isFetching && "animate-spin")} />
+            </button>
+          </div>
         </div>
         <div className="mx-auto mt-6 flex max-w-xl items-center gap-4">
           <div className="relative">

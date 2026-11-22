@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requirePlatformAdmin } from "@/lib/platform-admin";
 import { z } from "zod";
 
 /** Workspaces em que o usuário é membro ativo, com o papel dele em cada um. */
@@ -93,9 +94,12 @@ export const getWorkspace = createServerFn({ method: "GET" })
     };
   });
 
-/** Cria um workspace novo, isolado, com o usuário atual como owner e o torna ativo. */
+/**
+ * Cria um workspace novo, isolado, com o usuário atual como owner e o torna ativo.
+ * Restrito a administradores da plataforma (cada workspace é uma empresa cliente).
+ */
 export const createWorkspace = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requirePlatformAdmin])
   .inputValidator((input) => z.object({ name: z.string().min(2).max(80) }).parse(input))
   .handler(async ({ data, context }) => {
     const { userId } = context;

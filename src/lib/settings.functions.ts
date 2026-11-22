@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { ASSIGNABLE_ROLES } from "@/lib/access-control";
 
 async function ctx(supabase: any, userId: string) {
   const { data: profile } = await supabase.from("profiles").select("organization_id").eq("id", userId).maybeSingle();
@@ -135,31 +136,50 @@ export const listTeam = createServerFn({ method: "GET" })
         .eq("status", "active"),
       supabase.from("user_roles").select("user_id, role").eq("organization_id", orgId),
     ]);
+
+    // Áreas de cada pessoa: o que o papel libera + exceções individuais (só para admins).
+    const { MODULES, workspacePermissions, modulesForRoles, applyOverrides } = await import("@/lib/access-control");
+    const perms = await workspacePermissions(supabase as never, orgId);
+    const overrides = isAdmin ? await (await import("@/lib/access.server")).loadModuleOverrides(orgId) : {};
+
     return {
       isAdmin,
       currentUserId: userId,
+      modules: MODULES.map((m) => ({ key: m.key, label: m.label })),
       members: (memberships ?? [])
         .map((m: any) => {
           const p = m.profiles;
           if (!p) return null;
+          const role = (roles?.find((r: any) => r.user_id === m.user_id)?.role as string | undefined) ?? null;
+          const locked = m.role === "owner" || m.role === "admin";
+          const fromRole = modulesForRoles(perms, role ? [role] : []);
+          const own = overrides[p.id as string] ?? {};
+          const effective = locked
+            ? { full: true, modules: MODULES.map((x) => x.key) }
+            : applyOverrides(fromRole, Object.entries(own).map(([module, enabled]) => ({ module, enabled })));
           return {
             id: p.id,
             full_name: p.full_name,
             email: p.email,
             created_at: p.created_at,
             workspaceRole: m.role,
-            role: roles?.find((r: any) => r.user_id === m.user_id)?.role ?? null,
+            role,
+            access: {
+              locked,
+              roleModules: fromRole.modules as string[],
+              overrides: own,
+              modules: effective.modules as string[],
+            },
           };
         })
         .filter((m): m is NonNullable<typeof m> => m !== null),
     };
-
   });
 
 export const setMemberRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
-    z.object({ userId: z.string().uuid(), role: z.enum(["admin", "manager", "sdr", "viewer"]) }).parse(input),
+    z.object({ userId: z.string().uuid(), role: z.enum(ASSIGNABLE_ROLES) }).parse(input),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -176,7 +196,7 @@ export const inviteMember = createServerFn({ method: "POST" })
       .object({
         email: z.string().email(),
         fullName: z.string().optional(),
-        role: z.enum(["admin", "manager", "sdr", "viewer"]).default("sdr"),
+        role: z.enum(ASSIGNABLE_ROLES).default("sdr"),
         password: z.string().min(6).max(72).optional(),
       })
       .parse(input),

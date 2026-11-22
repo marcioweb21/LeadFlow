@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Copy, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, ShieldCheck, Trash2 } from "lucide-react";
 import { AppShell, workspaceQuery } from "@/components/app-shell";
 import { StageBadge } from "@/components/ui-bits";
 import { updateOrganization, clearDemoData } from "@/lib/org.functions";
@@ -27,6 +27,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RolePermissionsCard } from "@/components/settings/role-permissions";
+import { MemberAccessDialog } from "@/components/settings/member-access-dialog";
+import { resetMemberModuleAccess, setMemberModuleAccess } from "@/lib/access.functions";
+import type { AssignableRole } from "@/lib/access-control";
 import { CrmFieldsCard } from "@/components/settings/crm-fields";
 import { WorkspaceCard } from "@/components/settings/workspace-card";
 import { NotificationBell } from "@/components/notifications/notification-bell";
@@ -56,12 +59,16 @@ export const Route = createFileRoute("/_authenticated/configuracoes")({
   component: SettingsPage,
 });
 
-const ROLES = [
+const ROLES: { value: AssignableRole; label: string }[] = [
   { value: "admin", label: "Administrador" },
+  { value: "ceo", label: "CEO" },
   { value: "manager", label: "Gestor" },
+  { value: "closer", label: "Closer" },
   { value: "sdr", label: "SDR" },
   { value: "viewer", label: "Visualizador" },
-] as const;
+];
+
+const roleLabel = (role: string | null) => ROLES.find((r) => r.value === role)?.label ?? "Sem papel";
 
 const COLORS = Object.keys(STAGE_DOT);
 
@@ -196,14 +203,35 @@ function TeamCard() {
   const { data } = useQuery({ queryKey: ["team"], queryFn: () => list() });
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
-  const [role, setRoleValue] = useState<"admin" | "manager" | "sdr" | "viewer">("sdr");
+  const [role, setRoleValue] = useState<AssignableRole>("sdr");
   const [password, setPassword] = useState("");
-  const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
+  const [credentials, setCredentials] = useState<{ email: string; password: string | null; existing: boolean } | null>(
+    null,
+  );
+  const [accessFor, setAccessFor] = useState<string | null>(null);
+  const setModule = useServerFn(setMemberModuleAccess);
+  const resetModules = useServerFn(resetMemberModuleAccess);
+  const accessMember = data?.members.find((m) => m.id === accessFor) ?? null;
 
   const invalidate = () => queryClient.invalidateQueries();
 
+  const accessMutation = useMutation({
+    mutationFn: (v: { module: string; enabled: boolean | null }) =>
+      setModule({ data: { userId: accessFor!, module: v.module as never, enabled: v.enabled } }),
+    onSuccess: () => invalidate(),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const resetMutation = useMutation({
+    mutationFn: () => resetModules({ data: { userId: accessFor! } }),
+    onSuccess: () => {
+      toast.success("Agora segue só o papel");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const roleMutation = useMutation({
-    mutationFn: (v: { userId: string; role: "admin" | "manager" | "sdr" | "viewer" }) => setRole({ data: v }),
+    mutationFn: (v: { userId: string; role: AssignableRole }) => setRole({ data: v }),
     onSuccess: () => {
       toast.success("Papel atualizado");
       invalidate();
@@ -219,7 +247,7 @@ function TeamCard() {
       setEmail("");
       setFullName("");
       setPassword("");
-      toast.success("Acesso criado");
+      toast.success(res.existing ? "Conta existente adicionada ao workspace" : "Acesso criado");
       invalidate();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -244,12 +272,23 @@ function TeamCard() {
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{m.full_name ?? m.email}</p>
                 <p className="truncate text-xs text-muted-foreground">{m.email}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {m.workspaceRole === "owner"
+                    ? "Proprietário · acesso total"
+                    : m.access.locked
+                      ? "Acesso total"
+                      : "Áreas: " +
+                        (data.modules
+                          .filter((x) => m.access.modules.includes(x.key))
+                          .map((x) => x.label.split(" (")[0])
+                          .join(", ") || "nenhuma")}
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 <Select
                   value={m.role ?? "sdr"}
-                  disabled={!data.isAdmin || roleMutation.isPending}
-                  onValueChange={(v) => roleMutation.mutate({ userId: m.id, role: v as "sdr" })}
+                  disabled={!data.isAdmin || roleMutation.isPending || m.workspaceRole === "owner"}
+                  onValueChange={(v) => roleMutation.mutate({ userId: m.id, role: v as AssignableRole })}
                 >
                   <SelectTrigger className="h-8 w-[150px]">
                     <SelectValue />
@@ -262,8 +301,27 @@ function TeamCard() {
                     ))}
                   </SelectContent>
                 </Select>
-                {data.isAdmin && m.id !== data.currentUserId && (
-                  <Button size="icon" variant="ghost" onClick={() => removeMutation.mutate(m.id)}>
+                {data.isAdmin && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setAccessFor(m.id)}
+                    title="Áreas que esta pessoa pode abrir"
+                  >
+                    <ShieldCheck className="mr-1.5 h-3.5 w-3.5" /> Acessos
+                  </Button>
+                )}
+                {data.isAdmin && m.id !== data.currentUserId && m.workspaceRole !== "owner" && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    title="Remover do workspace"
+                    onClick={() => {
+                      const who = m.full_name ?? m.email;
+                      if (window.confirm("Remover " + who + " deste workspace? A conta continua existindo."))
+                        removeMutation.mutate(m.id);
+                    }}
+                  >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 )}
@@ -288,7 +346,7 @@ function TeamCard() {
         </div>
         <div className="space-y-1.5">
           <Label>Papel</Label>
-          <Select value={role} onValueChange={(v) => setRoleValue(v as "sdr")}>
+          <Select value={role} onValueChange={(v) => setRoleValue(v as AssignableRole)}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
@@ -326,7 +384,15 @@ function TeamCard() {
           Criar acesso
         </Button>
         {!data?.isAdmin && <p className="text-xs text-muted-foreground">Apenas administradores podem criar acessos.</p>}
-        {credentials && (
+        {credentials && credentials.existing && (
+          <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+            <p className="font-medium">{credentials.email} já tinha conta</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              A pessoa foi adicionada a este workspace e entra com a senha que já usa.
+            </p>
+          </div>
+        )}
+        {credentials && credentials.password && (
           <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
             <p className="font-medium">Senha provisória</p>
             <p className="mt-1 break-all text-xs text-muted-foreground">
@@ -346,6 +412,20 @@ function TeamCard() {
           </div>
         )}
       </div>
+
+      <MemberAccessDialog
+        open={accessFor !== null}
+        onOpenChange={(open) => {
+          if (!open) setAccessFor(null);
+        }}
+        name={accessMember?.full_name ?? accessMember?.email ?? ""}
+        roleLabel={accessMember?.workspaceRole === "owner" ? "Proprietário" : roleLabel(accessMember?.role ?? null)}
+        modules={data?.modules ?? []}
+        access={accessMember?.access ?? null}
+        busy={accessMutation.isPending || resetMutation.isPending}
+        onToggle={(module, enabled) => accessMutation.mutate({ module, enabled })}
+        onReset={() => resetMutation.mutate()}
+      />
     </div>
   );
 }

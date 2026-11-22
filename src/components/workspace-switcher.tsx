@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Check, ChevronsUpDown, Mail } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, Mail, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { switchWorkspace } from "@/lib/org.functions";
+import { createWorkspace, switchWorkspace } from "@/lib/org.functions";
+import { amIPlatformAdmin } from "@/lib/platform.functions";
 import { acceptInvitation, declineInvitation, listMyInvitations } from "@/lib/workspace.functions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -44,8 +47,18 @@ export interface WorkspaceSwitcherProps {
 export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: WorkspaceSwitcherProps) {
   const queryClient = useQueryClient();
   const [invitesOpen, setInvitesOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newName, setNewName] = useState("");
 
   const active = workspaces.find((w) => w.id === activeId) ?? null;
+
+  // Criar organização é exclusivo da administração da plataforma (validado no servidor).
+  const platform = useQuery({
+    queryKey: ["am-i-platform-admin"],
+    queryFn: () => amIPlatformAdmin(),
+    staleTime: 5 * 60_000,
+  });
+  const canCreate = platform.data?.platformAdmin === true;
 
   const invites = useQuery({
     queryKey: ["my-invitations"],
@@ -88,6 +101,18 @@ export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: W
     },
     onError: (error: unknown) =>
       toast.error(error instanceof Error ? error.message : "Não foi possível recusar o convite"),
+  });
+
+  const create = useMutation({
+    mutationFn: (name: string) => createWorkspace({ data: { name } }),
+    onSuccess: async () => {
+      setCreateOpen(false);
+      setNewName("");
+      await resetContext();
+      toast.success("Organização criada. Você já está nela.");
+    },
+    onError: (error: unknown) =>
+      toast.error(error instanceof Error ? error.message : "Não foi possível criar a organização"),
   });
 
   const pending = invites.data ?? [];
@@ -150,6 +175,11 @@ export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: W
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
+          {canCreate && (
+            <DropdownMenuItem onSelect={() => setCreateOpen(true)} className="gap-2">
+              <Plus className="h-4 w-4" /> Criar nova organização
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => setInvitesOpen(true)} className="gap-2">
             <Mail className="h-4 w-4" /> Entrar com convite
             {pending.length > 0 && (
@@ -160,6 +190,45 @@ export function WorkspaceSwitcher({ workspaces, activeId, collapsed = false }: W
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Criar nova organização</DialogTitle>
+            <DialogDescription>
+              Cada organização é uma empresa separada, com dados, equipe e funil próprios. Você entra nela como
+              proprietário e pode ativar o FlowClean nela pela tela de sistemas.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (newName.trim().length >= 2) create.mutate(newName.trim());
+            }}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="new-org-name">Nome da organização</Label>
+              <Input
+                id="new-org-name"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Ex.: Limpeza Express"
+                maxLength={80}
+                autoFocus
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={newName.trim().length < 2 || create.isPending}>
+                {create.isPending ? "Criando…" : "Criar organização"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={invitesOpen} onOpenChange={setInvitesOpen}>
         <DialogContent>

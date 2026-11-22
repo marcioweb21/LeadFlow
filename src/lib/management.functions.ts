@@ -1,6 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireAnyModule, requireModule } from "@/lib/access-control";
+import {
+  MODULES,
+  MODULE_PERMISSIONS,
+  requireAnyModule,
+  requireModule,
+  workspacePermissions,
+} from "@/lib/access-control";
 
 /**
  * Módulo de GESTÃO (fundação ERP).
@@ -112,15 +118,30 @@ export const getMyPermissions = createServerFn({ method: "GET" })
     ]);
     const workspaceRole = (membership?.role as string) ?? null;
     const roleNames: string[] = (roles ?? []).map((r: { role: string }) => r.role);
-    if (workspaceRole === "owner" || workspaceRole === "admin" || roleNames.length === 0) {
+    if (workspaceRole === "owner" || workspaceRole === "admin") {
       return { workspaceRole, roles: roleNames, permissions: ["*"] };
     }
-    const { data: perms } = await supabase.from("role_permissions").select("permission").in("role", roleNames);
-    return {
-      workspaceRole,
-      roles: roleNames,
-      permissions: Array.from(new Set((perms ?? []).map((p: { permission: string }) => p.permission))) as string[],
-    };
+    // Mesma regra do banco (has_permission): permissões do workspace pelo papel,
+    // ajustadas pelas exceções individuais de cada área.
+    const [perms, { data: overrideRows }] = await Promise.all([
+      workspacePermissions(supabase, orgId),
+      supabase.from("user_module_access").select("module, enabled").eq("organization_id", orgId).eq("user_id", userId),
+    ]);
+    const set = new Set(perms.filter((p) => roleNames.includes(p.role)).map((p) => p.permission));
+    if (set.has("*")) {
+      set.delete("*");
+      for (const m of MODULES) for (const perm of [`module.${m.key}`, ...MODULE_PERMISSIONS[m.key]]) set.add(perm);
+    }
+    for (const o of (overrideRows ?? []) as { module: string; enabled: boolean }[]) {
+      const mod = MODULES.find((m) => m.key === o.module);
+      if (!mod) continue;
+      const modulePerms = [`module.${mod.key}`, ...MODULE_PERMISSIONS[mod.key]];
+      for (const perm of modulePerms) {
+        if (o.enabled) set.add(perm);
+        else set.delete(perm);
+      }
+    }
+    return { workspaceRole, roles: roleNames, permissions: Array.from(set) };
   });
 
 /** Dashboard executivo: todos os números vêm de dados reais do workspace. */

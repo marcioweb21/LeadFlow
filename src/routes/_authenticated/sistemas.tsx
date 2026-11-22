@@ -93,7 +93,7 @@ function SystemSelect() {
                 onClick={() => open(product.key)}
                 className={
                   product.key === "flowclean"
-                    ? "group relative overflow-hidden rounded-2xl border border-transparent bg-gradient-to-br from-teal-600 to-cyan-700 p-6 text-left text-white shadow-sm transition hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    ? "group relative overflow-hidden rounded-2xl border border-transparent bg-gradient-to-br from-blue-600 to-indigo-700 p-6 text-left text-white shadow-sm transition hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     : "group card-soft relative overflow-hidden p-6 text-left transition hover:border-primary/40 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 }
               >

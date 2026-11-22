@@ -20,6 +20,7 @@ import { fcSessionQuery, myProductsQuery } from "@/lib/flowclean/queries";
 import { availableProducts } from "@/lib/platform-products";
 import { FC_ROLE_LABEL, type FcRole } from "@/lib/flowclean/shared";
 import { FlowCleanWordmark } from "@/components/flowclean/brand";
+import { FcThemeToggle } from "@/components/flowclean/theme";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -201,7 +202,10 @@ export function FcShell({
             <h1 className="truncate text-base font-semibold">{title}</h1>
             {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
           </div>
-          {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+          <div className="ml-auto flex items-center gap-2">
+            {actions}
+            <FcThemeToggle />
+          </div>
         </header>
         <main className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 lg:px-8">
           {session && allow && !allow.includes(role) ? (

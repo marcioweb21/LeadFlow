@@ -12,7 +12,7 @@ function CleanerServicePage() {
   const { serviceId } = Route.useParams();
   return (
     <div className="min-h-screen bg-muted/30">
-      <header className="sticky top-0 z-30 flex items-center gap-2 bg-gradient-to-r from-teal-600 to-cyan-700 px-3 py-3 text-white shadow-sm">
+      <header className="sticky top-0 z-30 flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-700 px-3 py-3 text-white shadow-sm">
         <Link
           to="/flowclean/app"
           className="rounded-full p-2 hover:bg-white/15"

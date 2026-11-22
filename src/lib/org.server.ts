@@ -35,10 +35,10 @@ export async function createOrganizationForUser(
     .from("workspace_members")
     .upsert({ organization_id: org.id, user_id: userId, role: "owner", status: "active" }, { onConflict: "organization_id,user_id" });
 
+  // Garante o perfil sem apagar o nome de quem já tem conta.
   await supabaseAdmin
     .from("profiles")
-    .upsert({ id: userId, full_name: fullName ?? null })
-    .eq("id", userId);
+    .upsert(fullName ? { id: userId, full_name: fullName } : { id: userId }, { onConflict: "id" });
   if (options.setActive !== false) {
     await supabaseAdmin.from("profiles").update({ organization_id: org.id }).eq("id", userId);
   }

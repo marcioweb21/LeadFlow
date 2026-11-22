@@ -5,7 +5,7 @@ export function FlowCleanMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 text-white shadow-sm ring-1 ring-white/20",
+        "inline-flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-white shadow-sm ring-1 ring-white/20",
         className,
       )}
       aria-hidden="true"

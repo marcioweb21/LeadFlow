@@ -43,7 +43,10 @@ export const MODULE_PERMISSIONS: Record<ModuleKey, string[]> = {
 export const ASSIGNABLE_ROLES = ["admin", "ceo", "manager", "closer", "sdr", "viewer"] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
-type Supa = { from: (table: string) => any };
+type Supa = {
+  from: (table: string) => any;
+  rpc: (fn: string, args?: Record<string, unknown>) => any;
+};
 
 export type EffectiveAccess = {
   workspaceRole: string | null;
@@ -52,6 +55,8 @@ export type EffectiveAccess = {
   full: boolean;
 };
 
+const ALL_MODULES = (): ModuleKey[] => MODULES.map((m) => m.key);
+
 /** Workspace ativo do usuário (definido no perfil). */
 async function activeOrgId(supabase: Supa, userId: string): Promise<string | null> {
   const { data } = await supabase.from("profiles").select("organization_id").eq("id", userId).maybeSingle();
@@ -59,8 +64,51 @@ async function activeOrgId(supabase: Supa, userId: string): Promise<string | nul
 }
 
 /**
+ * Permissões efetivas (papel → permissões) de um workspace: as personalizadas
+ * por ele, ou o padrão da plataforma. Mesma regra do banco
+ * (public.workspace_role_permissions).
+ */
+export async function workspacePermissions(
+  supabase: Supa,
+  orgId: string,
+): Promise<{ role: string; permission: string }[]> {
+  const { data, error } = await supabase.rpc("workspace_role_permissions", { _org_id: orgId });
+  if (error) throw new Error((error as { message?: string }).message ?? "Falha ao ler permissões.");
+  return (data ?? []) as { role: string; permission: string }[];
+}
+
+/** Áreas que um conjunto de papéis libera, dadas as permissões do workspace. */
+export function modulesForRoles(
+  perms: { role: string; permission: string }[],
+  roles: string[],
+): { full: boolean; modules: ModuleKey[] } {
+  if (roles.length === 0) return { full: false, modules: ["commercial"] }; // sem papel: só comercial
+  const list = perms.filter((p) => roles.includes(p.role)).map((p) => p.permission);
+  if (list.includes("*")) return { full: true, modules: ALL_MODULES() };
+  return { full: false, modules: ALL_MODULES().filter((key) => list.includes(`module.${key}`)) };
+}
+
+/** Aplica as exceções individuais (user_module_access) sobre o acesso do papel. */
+export function applyOverrides(
+  base: { full: boolean; modules: ModuleKey[] },
+  overrides: { module: string; enabled: boolean }[],
+): { full: boolean; modules: ModuleKey[] } {
+  if (overrides.length === 0) return base;
+  const set = new Set<ModuleKey>(base.modules);
+  for (const o of overrides) {
+    if (!MODULES.some((m) => m.key === o.module)) continue;
+    if (o.enabled) set.add(o.module as ModuleKey);
+    else set.delete(o.module as ModuleKey);
+  }
+  const modules = ALL_MODULES().filter((k) => set.has(k));
+  return { full: modules.length === MODULES.length && base.full, modules };
+}
+
+/**
  * Calcula os módulos liberados para o usuário no workspace ATIVO.
- * O papel não é global: a mesma conta pode ter permissões diferentes em cada workspace.
+ * O papel não é global: a mesma conta pode ter permissões diferentes em cada
+ * workspace. Dono/admin do workspace tem tudo; os demais recebem o que o papel
+ * libera NAQUELE workspace, ajustado pelas exceções individuais.
  */
 export async function resolveAccess(supabase: Supa, userId: string): Promise<EffectiveAccess> {
   const orgId = await activeOrgId(supabase, userId);
@@ -69,34 +117,32 @@ export async function resolveAccess(supabase: Supa, userId: string): Promise<Eff
     .select("role, organization_id")
     .eq("user_id", userId)
     .eq("status", "active");
-  const rolesQuery = supabase.from("user_roles").select("role").eq("user_id", userId);
-
-  const [{ data: membership }, { data: roleRows }] = await Promise.all([
-    orgId ? membershipQuery.eq("organization_id", orgId).maybeSingle() : membershipQuery.limit(1).maybeSingle(),
-    orgId ? rolesQuery.eq("organization_id", orgId) : rolesQuery,
-  ]);
+  const { data: membership } = orgId
+    ? await membershipQuery.eq("organization_id", orgId).maybeSingle()
+    : await membershipQuery.limit(1).maybeSingle();
 
   const workspaceRole = (membership?.role as string | undefined) ?? null;
+  const org = orgId ?? (membership?.organization_id as string | undefined) ?? null;
+
+  const { data: roleRows } = org
+    ? await supabase.from("user_roles").select("role").eq("user_id", userId).eq("organization_id", org)
+    : { data: [] };
   const roles = Array.from(new Set(((roleRows ?? []) as { role: string }[]).map((r) => r.role)));
 
   if (workspaceRole === "owner" || workspaceRole === "admin") {
-    return { workspaceRole, roles, modules: MODULES.map((m) => m.key), full: true };
+    return { workspaceRole, roles, modules: ALL_MODULES(), full: true };
   }
+  if (!org) return { workspaceRole, roles, modules: ["commercial"], full: false };
 
-  if (roles.length === 0) {
-    // Sem papel definido: acesso mínimo (apenas comercial).
-    return { workspaceRole, roles, modules: ["commercial"], full: false };
-  }
-
-  const { data: perms } = await supabase.from("role_permissions").select("permission").in("role", roles);
-  const list = ((perms ?? []) as { permission: string }[]).map((p) => p.permission);
-
-  if (list.includes("*")) {
-    return { workspaceRole, roles, modules: MODULES.map((m) => m.key), full: true };
-  }
-
-  const modules = MODULES.map((m) => m.key).filter((key) => list.includes(`module.${key}`));
-  return { workspaceRole, roles, modules, full: false };
+  const [perms, { data: overrideRows }] = await Promise.all([
+    workspacePermissions(supabase, org),
+    supabase.from("user_module_access").select("module, enabled").eq("organization_id", org).eq("user_id", userId),
+  ]);
+  const access = applyOverrides(
+    modulesForRoles(perms, roles),
+    (overrideRows ?? []) as { module: string; enabled: boolean }[],
+  );
+  return { workspaceRole, roles, ...access };
 }
 
 /** Middleware: exige acesso a um módulo específico (inclui autenticação). */

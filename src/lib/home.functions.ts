@@ -11,7 +11,7 @@ import { resolveAccess } from "@/lib/access-control";
  * `count: "exact"` sempre que só precisamos de um número.
  */
 
-type Supa = { from: (table: string) => any };
+type Supa = { from: (table: string) => any; rpc: (fn: string, args?: Record<string, unknown>) => any };
 
 async function orgIdOf(supabase: Supa, userId: string): Promise<string> {
   const { data } = await (supabase.from("profiles") as any)

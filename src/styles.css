@@ -226,20 +226,38 @@ svg.lucide {
   stroke-linejoin: round;
 }
 
-/* ---- FlowClean: identidade própria (turquesa) sobre os mesmos componentes ---- */
+/* ---- FlowClean: identidade própria (azul) sobre os mesmos componentes ---- */
 [data-product="flowclean"] {
-  --primary: oklch(0.56 0.105 192);
-  --primary-foreground: oklch(0.99 0.005 190);
-  --ring: oklch(0.56 0.105 192);
-  --accent: oklch(0.95 0.035 192);
-  --accent-foreground: oklch(0.34 0.07 195);
-  --sidebar-primary: oklch(0.56 0.105 192);
+  --primary: oklch(0.55 0.2 262);
+  --primary-foreground: oklch(0.99 0.005 255);
+  --ring: oklch(0.55 0.2 262);
+  --accent: oklch(0.95 0.03 255);
+  --accent-foreground: oklch(0.38 0.14 262);
+  --sidebar-primary: oklch(0.55 0.2 262);
+  --sidebar-primary-foreground: oklch(0.99 0.005 255);
+  --sidebar-accent: oklch(0.95 0.025 255);
 }
+/* Escuro: fundo azul-marinho em vez de cinza neutro. */
 .dark [data-product="flowclean"],
 [data-product="flowclean"].dark {
-  --primary: oklch(0.7 0.11 190);
-  --primary-foreground: oklch(0.2 0.03 200);
-  --ring: oklch(0.7 0.11 190);
-  --accent: oklch(0.32 0.05 195);
-  --accent-foreground: oklch(0.95 0.02 190);
+  --background: oklch(0.17 0.03 262);
+  --foreground: oklch(0.96 0.01 255);
+  --card: oklch(0.21 0.035 262);
+  --card-foreground: oklch(0.96 0.01 255);
+  --popover: oklch(0.21 0.035 262);
+  --popover-foreground: oklch(0.96 0.01 255);
+  --muted: oklch(0.25 0.035 262);
+  --muted-foreground: oklch(0.72 0.03 255);
+  --border: oklch(0.3 0.04 262);
+  --input: oklch(0.32 0.04 262);
+  --primary: oklch(0.68 0.16 255);
+  --primary-foreground: oklch(0.16 0.04 262);
+  --ring: oklch(0.68 0.16 255);
+  --accent: oklch(0.3 0.06 262);
+  --accent-foreground: oklch(0.95 0.02 255);
+  --sidebar: oklch(0.15 0.03 262);
+  --sidebar-foreground: oklch(0.94 0.01 255);
+  --sidebar-border: oklch(0.27 0.04 262);
+  --sidebar-accent: oklch(0.25 0.045 262);
+  --sidebar-primary: oklch(0.68 0.16 255);
 }
