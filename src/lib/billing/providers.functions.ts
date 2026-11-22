@@ -51,7 +51,7 @@ export const listPaymentProviders = createServerFn({ method: "GET" })
     ]);
     if (error) throw new Error(error.message);
 
-    const baseUrl = process.env["PUBLIC_SITE_URL"] ?? "https://agency-ops-os.lovable.app";
+    const baseUrl = process.env["PUBLIC_SITE_URL"] ?? "https://leadflow.veazzy.site";
 
     const rows = ((providers ?? []) as any[]).map((p) => {
       const adapter = hasAdapter(p.slug) ? getPaymentAdapter(p.slug) : null;
@@ -300,7 +300,7 @@ export const testWebhookEndpoint = createServerFn({ method: "POST" })
     if (!provider) throw new Error("Provedor não encontrado.");
 
     const credentials = await readCredentials(provider.id, provider.environment);
-    const baseUrl = process.env["PUBLIC_SITE_URL"] ?? "https://agency-ops-os.lovable.app";
+    const baseUrl = process.env["PUBLIC_SITE_URL"] ?? "https://leadflow.veazzy.site";
     const url = `${baseUrl}/api/public/billing/webhooks/${provider.slug}`;
 
     try {

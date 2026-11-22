@@ -1,0 +1,85 @@
+# Implantação — LeadFlow / FlowClean
+
+Hospedagem na **Vercel**, banco/autenticação/arquivos no **Supabase**, domínio
+`leadflow.veazzy.site` (registrado na **Hostinger**). O projeto não depende mais
+do Lovable.
+
+## 1. Supabase (projeto novo)
+
+1. Crie o projeto em supabase.com (região São Paulo, `sa-east-1`). Guarde a senha do banco.
+2. **Estrutura do banco** — aplique as migrações de `supabase/migrations/`, em ordem:
+   ```
+   npx supabase login
+   npx supabase link --project-ref <ref-do-projeto>
+   npx supabase db push
+   ```
+   (Alternativa sem CLI: colar cada arquivo, em ordem de nome, no SQL Editor.)
+3. **Storage** — crie o bucket privado `whatsapp-media` (Storage → New bucket,
+   "Public" desligado). O bucket `flowclean-media` é criado pela migração.
+4. **Authentication → URL Configuration**
+   - Site URL: `https://leadflow.veazzy.site`
+   - Redirect URLs: `https://leadflow.veazzy.site/**` e `http://localhost:8080/**`
+5. **Authentication → Email Templates** — para cada tipo, cole o HTML de
+   `supabase/templates/` e o assunto:
+
+   | Tipo | Arquivo | Assunto |
+   | --- | --- | --- |
+   | Confirm signup | `confirmation.html` | Confirme seu e-mail |
+   | Invite user | `invite.html` | Você foi convidado para o Lead Flow |
+   | Magic Link | `magic_link.html` | Seu link de acesso |
+   | Reset Password | `recovery.html` | Redefinir sua senha |
+   | Change Email Address | `email_change.html` | Confirme a troca de e-mail |
+   | Reauthentication | `reauthentication.html` | Seu código de verificação |
+
+   Os modelos são editados em `src/lib/email-templates/*.tsx`; depois de mudar,
+   rode `npm run emails` para regerar o HTML.
+6. **SMTP próprio (recomendado)** — o envio padrão do Supabase tem limite baixo
+   por hora. Em Authentication → SMTP Settings, configure um provedor (ex.: Resend,
+   com o domínio `veazzy.site` verificado) e remetente `noreply@veazzy.site`.
+7. **Login com Google** (opcional) — Authentication → Providers → Google, com
+   Client ID/Secret do Google Cloud. No Google, a URL autorizada de retorno é
+   `https://<ref-do-projeto>.supabase.co/auth/v1/callback`.
+8. **Chaves** — Project Settings → API Keys: URL do projeto, chave publishable
+   (`sb_publishable_…` ou anon) e chave secreta/service_role.
+
+## 2. Vercel
+
+1. New Project → importar o repositório `agency-ops-os` do GitHub.
+   Framework: "Other" (ou o detectado). Build Command: `npm run build`.
+   Não precisa definir Output Directory: o Nitro gera `.vercel/output` sozinho.
+2. Environment Variables (Production e Preview) — lista completa em `.env.example`:
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`,
+   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+   `PUBLIC_SITE_URL`, `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`,
+   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+   As variáveis `VITE_*` entram no build: depois de mudá-las, faça um novo deploy.
+3. Deploy. Teste pelo endereço `*.vercel.app` antes de mexer no domínio.
+
+## 3. Domínio (Hostinger → Vercel)
+
+1. Vercel → Project → Settings → Domains → adicionar `leadflow.veazzy.site`.
+2. Hostinger → Domínios → `veazzy.site` → DNS:
+   - apagar o registro **A** `leadflow` → `185.158.133.1` (servidor do Lovable);
+   - criar **CNAME** `leadflow` → valor mostrado pela Vercel (normalmente
+     `cname.vercel-dns.com`).
+3. Aguardar a Vercel marcar o domínio como válido (minutos, até algumas horas).
+4. Atualizar no Supabase a Site URL (passo 1.4) se ainda não estiver no domínio final.
+
+## 4. Depois de no ar
+
+- **WhatsApp**: reconectar cada número em Configurações (as URLs de webhook mudam
+  de servidor e levam um código de segurança novo).
+- **Asaas**: cadastrar o webhook `https://leadflow.veazzy.site/api/public/billing/webhooks/asaas`
+  com o mesmo token de `ASAAS_WEBHOOK_TOKEN`.
+- **Dados antigos**: o projeto novo começa vazio. Para levar usuários, leads e
+  arquivos do banco anterior é preciso acesso a ele (exportação com `pg_dump` +
+  cópia do Storage).
+
+## Desenvolvimento local
+
+```
+cp .env.example .env   # preencher
+npm install
+npm run dev            # http://localhost:8080
+```
+Build igual ao da Vercel: `NITRO_PRESET=vercel npm run build`.

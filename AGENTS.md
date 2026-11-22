@@ -1,13 +1,8 @@
-<!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+> Hosted on Vercel (build: `vite build`, Nitro auto-detects the Vercel preset) with
+> Supabase as the backend. Pushes to `main` deploy to production, so keep the branch
+> in a working state and avoid rewriting published history. See `DEPLOY.md`.
+> The project no longer uses Lovable: do not reintroduce `@lovable.dev/*` packages.
 
 ## Performance rules (shared by every workspace)
 - Route options that stay in the entry bundle (`beforeLoad`, `loader`, `head`) must `await import()` heavy modules such as `@/integrations/supabase/client`; a static import there ships the auth library to every public form visitor.

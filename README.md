@@ -1,29 +1,8 @@
-# Welcome to your Lovable project
+# LeadFlow + FlowClean
 
-This project was built with [Lovable](https://lovable.dev).
+Plataforma com dois sistemas: **LeadFlow** (CRM comercial) e **FlowClean** (gestão de empresas de higienização de estofados).
 
-## Build with Lovable
+Stack: TanStack Start (React 19), Tailwind 4, Supabase (Postgres, Auth, Storage), hospedagem na Vercel.
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+- Implantação e variáveis de ambiente: [DEPLOY.md](DEPLOY.md)
+- Desenvolvimento local: `npm install` e `npm run dev` (http://localhost:8080)

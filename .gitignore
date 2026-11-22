@@ -16,9 +16,14 @@ dist-ssr
 .nitro
 *.local
 
-# Wrangler / Cloudflare
+# Vercel / Wrangler
+.vercel
 .wrangler/
 .dev.vars
+
+# Supabase CLI
+supabase/.temp
+supabase/.branches
 
 # Editor directories and files
 .vscode/*

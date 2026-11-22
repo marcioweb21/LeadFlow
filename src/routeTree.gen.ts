@@ -73,8 +73,6 @@ import { Route as AuthenticatedFlowcleanServicosIndexRouteImport } from './route
 import { Route as AuthenticatedFlowcleanServicosServiceIdRouteImport } from './routes/_authenticated/flowclean.servicos.$serviceId'
 import { Route as AuthenticatedFlowcleanServicosNovoRouteImport } from './routes/_authenticated/flowclean.servicos.novo'
 import { Route as ApiPublicWhatsappConnectionIdRouteImport } from './routes/api/public/whatsapp/$connectionId'
-import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
-import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as AuthenticatedFlowcleanAppServicoServiceIdRouteImport } from './routes/_authenticated/flowclean.app.servico.$serviceId'
 import { Route as ApiPublicBillingWebhooksProviderRouteImport } from './routes/api/public/billing/webhooks/$provider'
 
@@ -435,16 +433,6 @@ const ApiPublicWhatsappConnectionIdRoute =
     path: '/api/public/whatsapp/$connectionId',
     getParentRoute: () => rootRouteImport,
   } as any)
-const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
-  id: '/lovable/email/auth/preview',
-  path: '/lovable/email/auth/preview',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
-  id: '/lovable/email/auth/webhook',
-  path: '/lovable/email/auth/webhook',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedFlowcleanAppServicoServiceIdRoute =
   AuthenticatedFlowcleanAppServicoServiceIdRouteImport.update({
     id: '/app/servico/$serviceId',
@@ -518,8 +506,6 @@ export interface FileRoutesByFullPath {
   '/flowclean/servicos/$serviceId': typeof AuthenticatedFlowcleanServicosServiceIdRoute
   '/flowclean/servicos/novo': typeof AuthenticatedFlowcleanServicosNovoRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
-  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
-  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
   '/flowclean/app/': typeof AuthenticatedFlowcleanAppIndexRoute
   '/flowclean/higienizadores/': typeof AuthenticatedFlowcleanHigienizadoresIndexRoute
@@ -586,8 +572,6 @@ export interface FileRoutesByTo {
   '/flowclean/servicos/$serviceId': typeof AuthenticatedFlowcleanServicosServiceIdRoute
   '/flowclean/servicos/novo': typeof AuthenticatedFlowcleanServicosNovoRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
-  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
-  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/admin/billing': typeof AuthenticatedAdminBillingIndexRoute
   '/flowclean/app': typeof AuthenticatedFlowcleanAppIndexRoute
   '/flowclean/higienizadores': typeof AuthenticatedFlowcleanHigienizadoresIndexRoute
@@ -657,8 +641,6 @@ export interface FileRoutesById {
   '/_authenticated/flowclean/servicos/$serviceId': typeof AuthenticatedFlowcleanServicosServiceIdRoute
   '/_authenticated/flowclean/servicos/novo': typeof AuthenticatedFlowcleanServicosNovoRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
-  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
-  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/_authenticated/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
   '/_authenticated/flowclean/app/': typeof AuthenticatedFlowcleanAppIndexRoute
   '/_authenticated/flowclean/higienizadores/': typeof AuthenticatedFlowcleanHigienizadoresIndexRoute
@@ -728,8 +710,6 @@ export interface FileRouteTypes {
     | '/flowclean/servicos/$serviceId'
     | '/flowclean/servicos/novo'
     | '/api/public/whatsapp/$connectionId'
-    | '/lovable/email/auth/preview'
-    | '/lovable/email/auth/webhook'
     | '/admin/billing/'
     | '/flowclean/app/'
     | '/flowclean/higienizadores/'
@@ -796,8 +776,6 @@ export interface FileRouteTypes {
     | '/flowclean/servicos/$serviceId'
     | '/flowclean/servicos/novo'
     | '/api/public/whatsapp/$connectionId'
-    | '/lovable/email/auth/preview'
-    | '/lovable/email/auth/webhook'
     | '/admin/billing'
     | '/flowclean/app'
     | '/flowclean/higienizadores'
@@ -866,8 +844,6 @@ export interface FileRouteTypes {
     | '/_authenticated/flowclean/servicos/$serviceId'
     | '/_authenticated/flowclean/servicos/novo'
     | '/api/public/whatsapp/$connectionId'
-    | '/lovable/email/auth/preview'
-    | '/lovable/email/auth/webhook'
     | '/_authenticated/admin/billing/'
     | '/_authenticated/flowclean/app/'
     | '/_authenticated/flowclean/higienizadores/'
@@ -885,8 +861,6 @@ export interface RootRouteChildren {
   QSlugRoute: typeof QSlugRoute
   ReuniaoTokenRoute: typeof ReuniaoTokenRoute
   ApiPublicWhatsappConnectionIdRoute: typeof ApiPublicWhatsappConnectionIdRoute
-  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
-  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   ApiPublicBillingWebhooksProviderRoute: typeof ApiPublicBillingWebhooksProviderRoute
 }
 
@@ -1340,20 +1314,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWhatsappConnectionIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lovable/email/auth/preview': {
-      id: '/lovable/email/auth/preview'
-      path: '/lovable/email/auth/preview'
-      fullPath: '/lovable/email/auth/preview'
-      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lovable/email/auth/webhook': {
-      id: '/lovable/email/auth/webhook'
-      path: '/lovable/email/auth/webhook'
-      fullPath: '/lovable/email/auth/webhook'
-      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authenticated/flowclean/app/servico/$serviceId': {
       id: '/_authenticated/flowclean/app/servico/$serviceId'
       path: '/app/servico/$serviceId'
@@ -1530,8 +1490,6 @@ const rootRouteChildren: RootRouteChildren = {
   QSlugRoute: QSlugRoute,
   ReuniaoTokenRoute: ReuniaoTokenRoute,
   ApiPublicWhatsappConnectionIdRoute: ApiPublicWhatsappConnectionIdRoute,
-  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
-  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   ApiPublicBillingWebhooksProviderRoute: ApiPublicBillingWebhooksProviderRoute,
 }
 export const routeTree = rootRouteImport
