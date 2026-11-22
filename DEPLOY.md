@@ -7,15 +7,24 @@ do Lovable.
 ## 1. Supabase (projeto novo)
 
 1. Crie o projeto em supabase.com (região São Paulo, `sa-east-1`). Guarde a senha do banco.
-2. **Estrutura do banco** — aplique as migrações de `supabase/migrations/`, em ordem:
+2. **Estrutura do banco** — aplique as migrações de `supabase/migrations/`, em ordem.
+   No PowerShell do Windows use `npx.cmd` (o `npx` é bloqueado pela política de scripts):
    ```
-   npx supabase login
-   npx supabase link --project-ref <ref-do-projeto>
-   npx supabase db push
+   npx.cmd supabase login
+   npx.cmd supabase link --project-ref <ref-do-projeto>
+   npx.cmd supabase db push --remote
    ```
-   (Alternativa sem CLI: colar cada arquivo, em ordem de nome, no SQL Editor.)
-3. **Storage** — crie o bucket privado `whatsapp-media` (Storage → New bucket,
-   "Public" desligado). O bucket `flowclean-media` é criado pela migração.
+   Atenção: se existir um `.env` com `SUPABASE_PROJECT_ID` de outro projeto, o CLI
+   usa esse valor no lugar do projeto ligado. Confira o "Target" que ele imprime.
+
+   Projeto em produção: **Leadflow** (`jpgkxqdxpxatnvoffkhf`, conta da agência).
+   As migrações `20260821203600`, `20260905163100`, `20260905163110` e
+   `20261121190000` recriam estrutura que existia no banco do Lovable sem migração
+   (17 tabelas, colunas e papéis). O resultado foi conferido contra
+   `src/integrations/supabase/types.ts`: o banco novo tem todas as tabelas,
+   colunas, tipos, nulos, valores padrão, ligações, funções e enums que o app usa.
+3. **Storage** — os buckets privados `whatsapp-media` e `flowclean-media` são
+   criados pelas migrações.
 4. **Authentication → URL Configuration**
    - Site URL: `https://leadflow.veazzy.site`
    - Redirect URLs: `https://leadflow.veazzy.site/**` e `http://localhost:8080/**`
