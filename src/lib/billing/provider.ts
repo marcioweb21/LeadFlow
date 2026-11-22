@@ -222,7 +222,8 @@ export class AsaasProvider extends BaseAdapter {
     c: ProviderCredentials,
   ): Promise<NormalizedEvent> => {
     const token = input.headers.get("asaas-access-token") ?? input.headers.get("x-webhook-token");
-    if (c.webhookToken && token !== c.webhookToken) throw new Error("Token de webhook inválido.");
+    // Falha fechada: sem token configurado, nenhum evento é aceito.
+    if (!c.webhookToken || !token || token !== c.webhookToken) throw new Error("Token de webhook inválido.");
 
     const payload = JSON.parse(input.body) as Record<string, any>;
     const providerEventType = String(payload["event"] ?? "");

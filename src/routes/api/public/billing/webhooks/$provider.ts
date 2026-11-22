@@ -19,7 +19,7 @@ export const Route = createFileRoute("/api/public/billing/webhooks/$provider")({
 
           const { readCredentialsBySlug } = await import("@/lib/billing/credentials.server");
           const found = await readCredentialsBySlug(slug);
-          if (!found) return new Response("Provider not configured", { status: 404 });
+          if (!found || !found.credentials) return new Response("Provider not configured", { status: 404 });
 
           const body = await request.text();
 
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/api/public/billing/webhooks/$provider")({
           // sem gerar nenhum efeito financeiro.
           if (request.headers.get("x-leadflow-ping") === "1") {
             const token = request.headers.get("asaas-access-token") ?? request.headers.get("x-webhook-token");
-            if (found.credentials?.webhookToken && token !== found.credentials.webhookToken) {
+            if (!found.credentials?.webhookToken || token !== found.credentials.webhookToken) {
               return new Response("Invalid token", { status: 401 });
             }
             return Response.json({ ok: true, ping: true });
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/api/public/billing/webhooks/$provider")({
           const adapter = getPaymentAdapter(slug);
           const event = await adapter.handleWebhook(
             { body, headers: request.headers },
-            found.credentials ?? { apiKey: null, webhookToken: null, extra: {}, environment: "sandbox" },
+            found.credentials,
           );
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

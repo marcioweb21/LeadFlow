@@ -22,7 +22,7 @@ export const listLeads = createServerFn({ method: "GET" })
         ownerId: z.string().optional(),
         source: z.string().optional(),
         status: z.string().optional(),
-        limit: z.number().default(200),
+        limit: z.number().int().min(1).max(500).default(200),
       })
       .parse(input ?? {}),
   )
@@ -40,7 +40,9 @@ export const listLeads = createServerFn({ method: "GET" })
     if (data.source) query = query.eq("source", data.source);
     if (data.status) query = query.eq("status", data.status);
     if (data.search) {
-      const s = `%${data.search}%`;
+      // Remove caracteres que têm significado na sintaxe de filtro do PostgREST
+      // (vírgula, parênteses, aspas, ponto) e os curingas do LIKE.
+      const s = `%${data.search.replace(/[,()"'\\%_*.]/g, " ").trim()}%`;
       query = query.or(`name.ilike.${s},company.ilike.${s},email.ilike.${s},whatsapp.ilike.${s}`);
     }
     const { data: leads, error } = await query;

@@ -16,6 +16,30 @@ import {
 const PUBLIC_FIELDS =
   "id, provider, phone_number, display_name, status, session_status, device_info, connected_at, last_sync_at, last_seen, follow_up_hours, created_at";
 
+/**
+ * Segredo do webhook: HMAC-SHA256(token do provedor, connectionId), em hex.
+ * Vai na query string (`?s=`) da URL registrada no provedor e é conferido a
+ * cada chamada. Não exige coluna nova: depende só das credenciais já guardadas.
+ */
+async function webhookSecret(creds: { token?: string | null }, connectionId: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(String(creds.token ?? "")),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(connectionId));
+  return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function safeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 export async function loadConnectionState(orgId: string) {
   const connection = await getConnection(orgId);
   if (!connection) return null;
@@ -101,7 +125,8 @@ export async function createConnection(
   });
 
   const provider = providerFor(input.provider, input);
-  const webhookUrl = `${origin}/api/public/whatsapp/${connectionId}`;
+  const secret = await webhookSecret({ token: input.token }, connectionId!);
+  const webhookUrl = `${origin}/api/public/whatsapp/${connectionId}?s=${secret}`;
   await provider.registerWebhooks(webhookUrl).catch(() => null);
   await logEvent(orgId, connectionId!, "connection_created", { message: "Instância vinculada" });
 
@@ -375,16 +400,22 @@ export async function metrics(orgId: string, days: number) {
 
 /* ---------------- Webhook ---------------- */
 
-export async function handleWebhook(connectionId: string, payload: unknown) {
+export async function handleWebhook(connectionId: string, payload: unknown, providedSecret: string | null) {
   const { data: connection } = await supabaseAdmin
     .from("whatsapp_connections")
     .select("id, organization_id, provider")
     .eq("id", connectionId)
     .maybeSingle();
-  if (!connection) return { ok: false, reason: "unknown connection" };
+  if (!connection) return { ok: false, reason: "unauthorized" };
 
   const creds = await getCredentials(connection.id);
-  if (!creds) return { ok: false, reason: "no credentials" };
+  if (!creds) return { ok: false, reason: "unauthorized" };
+
+  // Mesma resposta para conexão inexistente e segredo errado: não revela quais IDs existem.
+  const expected = await webhookSecret(creds, connection.id);
+  if (!providedSecret || !safeEqual(providedSecret, expected)) {
+    return { ok: false, reason: "unauthorized" };
+  }
   const provider = providerFor(connection.provider, creds);
   const parsed = provider.parseWebhook(payload);
   const orgId = connection.organization_id;
