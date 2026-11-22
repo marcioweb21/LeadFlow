@@ -14,30 +14,28 @@ additional_redirect_urls = [
   "http://localhost:8080/**",
 ]
 
-# Desativado: no plano gratuito o Supabase só aceita modelos de e-mail próprios
-# com SMTP próprio configurado (Authentication → SMTP Settings). Depois de
-# configurar o SMTP, descomente o bloco abaixo e rode config push.
-# # Modelos gerados de src/lib/email-templates/*.tsx (npm run emails).
-# [auth.email.template.confirmation]
-# subject = "Confirme seu e-mail"
-# content_path = "./supabase/templates/confirmation.html"
+# Exige SMTP próprio (configurado: Gmail da agência, Authentication → SMTP Settings).
+# Modelos gerados de src/lib/email-templates/*.tsx (npm run emails).
+[auth.email.template.confirmation]
+subject = "Confirme seu e-mail"
+content_path = "./supabase/templates/confirmation.html"
 
-# [auth.email.template.invite]
-# subject = "Você foi convidado para o Lead Flow"
-# content_path = "./supabase/templates/invite.html"
+[auth.email.template.invite]
+subject = "Você foi convidado para o Lead Flow"
+content_path = "./supabase/templates/invite.html"
 
-# [auth.email.template.magic_link]
-# subject = "Seu link de acesso"
-# content_path = "./supabase/templates/magic_link.html"
+[auth.email.template.magic_link]
+subject = "Seu link de acesso"
+content_path = "./supabase/templates/magic_link.html"
 
-# [auth.email.template.recovery]
-# subject = "Redefinir sua senha"
-# content_path = "./supabase/templates/recovery.html"
+[auth.email.template.recovery]
+subject = "Redefinir sua senha"
+content_path = "./supabase/templates/recovery.html"
 
-# [auth.email.template.email_change]
-# subject = "Confirme a troca de e-mail"
-# content_path = "./supabase/templates/email_change.html"
+[auth.email.template.email_change]
+subject = "Confirme a troca de e-mail"
+content_path = "./supabase/templates/email_change.html"
 
-# [auth.email.template.reauthentication]
-# subject = "Seu código de verificação"
-# content_path = "./supabase/templates/reauthentication.html"
+[auth.email.template.reauthentication]
+subject = "Seu código de verificação"
+content_path = "./supabase/templates/reauthentication.html"
