@@ -22,6 +22,7 @@ import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authen
 import { Route as AuthenticatedContratosRouteImport } from './routes/_authenticated/contratos'
 import { Route as AuthenticatedConversasRouteImport } from './routes/_authenticated/conversas'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedFlowcleanRouteImport } from './routes/_authenticated/flowclean'
 import { Route as AuthenticatedGestaoRouteImport } from './routes/_authenticated/gestao'
 import { Route as AuthenticatedGestaoPessoasRouteImport } from './routes/_authenticated/gestao-pessoas'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
@@ -30,6 +31,7 @@ import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedPipelineRouteImport } from './routes/_authenticated/pipeline'
 import { Route as AuthenticatedProdutosRouteImport } from './routes/_authenticated/produtos'
 import { Route as AuthenticatedReceitaEmRiscoRouteImport } from './routes/_authenticated/receita-em-risco'
+import { Route as AuthenticatedSistemasRouteImport } from './routes/_authenticated/sistemas'
 import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/sos'
 import { Route as AuthenticatedTarefasRouteImport } from './routes/_authenticated/tarefas'
 import { Route as AgendaSlugRouteImport } from './routes/agenda.$slug'
@@ -49,6 +51,11 @@ import { Route as AuthenticatedAutomacoesFlowIdRouteImport } from './routes/_aut
 import { Route as AuthenticatedClientesClientIdRouteImport } from './routes/_authenticated/clientes_.$clientId'
 import { Route as AuthenticatedConviteTokenRouteImport } from './routes/_authenticated/convite.$token'
 import { Route as AuthenticatedFinanceiroSplatRouteImport } from './routes/_authenticated/financeiro.$'
+import { Route as AuthenticatedFlowcleanIndexRouteImport } from './routes/_authenticated/flowclean.index'
+import { Route as AuthenticatedFlowcleanCalendarioRouteImport } from './routes/_authenticated/flowclean.calendario'
+import { Route as AuthenticatedFlowcleanClientesRouteImport } from './routes/_authenticated/flowclean.clientes'
+import { Route as AuthenticatedFlowcleanConfiguracoesRouteImport } from './routes/_authenticated/flowclean.configuracoes'
+import { Route as AuthenticatedFlowcleanFinanceiroRouteImport } from './routes/_authenticated/flowclean.financeiro'
 import { Route as AuthenticatedQuizzesIndexRouteImport } from './routes/_authenticated/quizzes.index'
 import { Route as AuthenticatedQuizzesQuizIdRouteImport } from './routes/_authenticated/quizzes.$quizId'
 import { Route as AuthenticatedAdminBillingIndexRouteImport } from './routes/_authenticated/admin.billing.index'
@@ -59,9 +66,16 @@ import { Route as AuthenticatedAdminBillingProvidersRouteImport } from './routes
 import { Route as AuthenticatedAdminBillingSettingsRouteImport } from './routes/_authenticated/admin.billing.settings'
 import { Route as AuthenticatedAdminBillingSubscriptionsRouteImport } from './routes/_authenticated/admin.billing.subscriptions'
 import { Route as AuthenticatedAdminBillingWebhooksRouteImport } from './routes/_authenticated/admin.billing.webhooks'
+import { Route as AuthenticatedFlowcleanAppIndexRouteImport } from './routes/_authenticated/flowclean.app.index'
+import { Route as AuthenticatedFlowcleanHigienizadoresIndexRouteImport } from './routes/_authenticated/flowclean.higienizadores.index'
+import { Route as AuthenticatedFlowcleanHigienizadoresCleanerIdRouteImport } from './routes/_authenticated/flowclean.higienizadores.$cleanerId'
+import { Route as AuthenticatedFlowcleanServicosIndexRouteImport } from './routes/_authenticated/flowclean.servicos.index'
+import { Route as AuthenticatedFlowcleanServicosServiceIdRouteImport } from './routes/_authenticated/flowclean.servicos.$serviceId'
+import { Route as AuthenticatedFlowcleanServicosNovoRouteImport } from './routes/_authenticated/flowclean.servicos.novo'
 import { Route as ApiPublicWhatsappConnectionIdRouteImport } from './routes/api/public/whatsapp/$connectionId'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
+import { Route as AuthenticatedFlowcleanAppServicoServiceIdRouteImport } from './routes/_authenticated/flowclean.app.servico.$serviceId'
 import { Route as ApiPublicBillingWebhooksProviderRouteImport } from './routes/api/public/billing/webhooks/$provider'
 
 const IndexRoute = IndexRouteImport.update({
@@ -130,6 +144,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedFlowcleanRoute = AuthenticatedFlowcleanRouteImport.update({
+  id: '/flowclean',
+  path: '/flowclean',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedGestaoRoute = AuthenticatedGestaoRouteImport.update({
   id: '/gestao',
   path: '/gestao',
@@ -173,6 +192,11 @@ const AuthenticatedReceitaEmRiscoRoute =
     path: '/receita-em-risco',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSistemasRoute = AuthenticatedSistemasRouteImport.update({
+  id: '/sistemas',
+  path: '/sistemas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSosRoute = AuthenticatedSosRouteImport.update({
   id: '/sos',
   path: '/sos',
@@ -279,6 +303,36 @@ const AuthenticatedFinanceiroSplatRoute =
     path: '/financeiro/$',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedFlowcleanIndexRoute =
+  AuthenticatedFlowcleanIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
+const AuthenticatedFlowcleanCalendarioRoute =
+  AuthenticatedFlowcleanCalendarioRouteImport.update({
+    id: '/calendario',
+    path: '/calendario',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
+const AuthenticatedFlowcleanClientesRoute =
+  AuthenticatedFlowcleanClientesRouteImport.update({
+    id: '/clientes',
+    path: '/clientes',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
+const AuthenticatedFlowcleanConfiguracoesRoute =
+  AuthenticatedFlowcleanConfiguracoesRouteImport.update({
+    id: '/configuracoes',
+    path: '/configuracoes',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
+const AuthenticatedFlowcleanFinanceiroRoute =
+  AuthenticatedFlowcleanFinanceiroRouteImport.update({
+    id: '/financeiro',
+    path: '/financeiro',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
 const AuthenticatedQuizzesIndexRoute =
   AuthenticatedQuizzesIndexRouteImport.update({
     id: '/quizzes/',
@@ -339,6 +393,42 @@ const AuthenticatedAdminBillingWebhooksRoute =
     path: '/admin/billing/webhooks',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedFlowcleanAppIndexRoute =
+  AuthenticatedFlowcleanAppIndexRouteImport.update({
+    id: '/app/',
+    path: '/app/',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
+const AuthenticatedFlowcleanHigienizadoresIndexRoute =
+  AuthenticatedFlowcleanHigienizadoresIndexRouteImport.update({
+    id: '/higienizadores/',
+    path: '/higienizadores/',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
+const AuthenticatedFlowcleanHigienizadoresCleanerIdRoute =
+  AuthenticatedFlowcleanHigienizadoresCleanerIdRouteImport.update({
+    id: '/higienizadores/$cleanerId',
+    path: '/higienizadores/$cleanerId',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
+const AuthenticatedFlowcleanServicosIndexRoute =
+  AuthenticatedFlowcleanServicosIndexRouteImport.update({
+    id: '/servicos/',
+    path: '/servicos/',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
+const AuthenticatedFlowcleanServicosServiceIdRoute =
+  AuthenticatedFlowcleanServicosServiceIdRouteImport.update({
+    id: '/servicos/$serviceId',
+    path: '/servicos/$serviceId',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
+const AuthenticatedFlowcleanServicosNovoRoute =
+  AuthenticatedFlowcleanServicosNovoRouteImport.update({
+    id: '/servicos/novo',
+    path: '/servicos/novo',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
 const ApiPublicWhatsappConnectionIdRoute =
   ApiPublicWhatsappConnectionIdRouteImport.update({
     id: '/api/public/whatsapp/$connectionId',
@@ -355,6 +445,12 @@ const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
   path: '/lovable/email/auth/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedFlowcleanAppServicoServiceIdRoute =
+  AuthenticatedFlowcleanAppServicoServiceIdRouteImport.update({
+    id: '/app/servico/$serviceId',
+    path: '/app/servico/$serviceId',
+    getParentRoute: () => AuthenticatedFlowcleanRoute,
+  } as any)
 const ApiPublicBillingWebhooksProviderRoute =
   ApiPublicBillingWebhooksProviderRouteImport.update({
     id: '/api/public/billing/webhooks/$provider',
@@ -375,6 +471,7 @@ export interface FileRoutesByFullPath {
   '/contratos': typeof AuthenticatedContratosRoute
   '/conversas': typeof AuthenticatedConversasRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/flowclean': typeof AuthenticatedFlowcleanRouteWithChildren
   '/gestao': typeof AuthenticatedGestaoRoute
   '/gestao-pessoas': typeof AuthenticatedGestaoPessoasRoute
   '/inicio': typeof AuthenticatedInicioRoute
@@ -383,6 +480,7 @@ export interface FileRoutesByFullPath {
   '/pipeline': typeof AuthenticatedPipelineRoute
   '/produtos': typeof AuthenticatedProdutosRoute
   '/receita-em-risco': typeof AuthenticatedReceitaEmRiscoRoute
+  '/sistemas': typeof AuthenticatedSistemasRoute
   '/sos': typeof AuthenticatedSosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
@@ -401,8 +499,13 @@ export interface FileRoutesByFullPath {
   '/clientes/$clientId': typeof AuthenticatedClientesClientIdRoute
   '/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
+  '/flowclean/calendario': typeof AuthenticatedFlowcleanCalendarioRoute
+  '/flowclean/clientes': typeof AuthenticatedFlowcleanClientesRoute
+  '/flowclean/configuracoes': typeof AuthenticatedFlowcleanConfiguracoesRoute
+  '/flowclean/financeiro': typeof AuthenticatedFlowcleanFinanceiroRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/flowclean/': typeof AuthenticatedFlowcleanIndexRoute
   '/quizzes/': typeof AuthenticatedQuizzesIndexRoute
   '/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
@@ -411,10 +514,17 @@ export interface FileRoutesByFullPath {
   '/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
   '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/admin/billing/webhooks': typeof AuthenticatedAdminBillingWebhooksRoute
+  '/flowclean/higienizadores/$cleanerId': typeof AuthenticatedFlowcleanHigienizadoresCleanerIdRoute
+  '/flowclean/servicos/$serviceId': typeof AuthenticatedFlowcleanServicosServiceIdRoute
+  '/flowclean/servicos/novo': typeof AuthenticatedFlowcleanServicosNovoRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
+  '/flowclean/app/': typeof AuthenticatedFlowcleanAppIndexRoute
+  '/flowclean/higienizadores/': typeof AuthenticatedFlowcleanHigienizadoresIndexRoute
+  '/flowclean/servicos/': typeof AuthenticatedFlowcleanServicosIndexRoute
+  '/flowclean/app/servico/$serviceId': typeof AuthenticatedFlowcleanAppServicoServiceIdRoute
   '/api/public/billing/webhooks/$provider': typeof ApiPublicBillingWebhooksProviderRoute
 }
 export interface FileRoutesByTo {
@@ -438,6 +548,7 @@ export interface FileRoutesByTo {
   '/pipeline': typeof AuthenticatedPipelineRoute
   '/produtos': typeof AuthenticatedProdutosRoute
   '/receita-em-risco': typeof AuthenticatedReceitaEmRiscoRoute
+  '/sistemas': typeof AuthenticatedSistemasRoute
   '/sos': typeof AuthenticatedSosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
@@ -456,8 +567,13 @@ export interface FileRoutesByTo {
   '/clientes/$clientId': typeof AuthenticatedClientesClientIdRoute
   '/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
+  '/flowclean/calendario': typeof AuthenticatedFlowcleanCalendarioRoute
+  '/flowclean/clientes': typeof AuthenticatedFlowcleanClientesRoute
+  '/flowclean/configuracoes': typeof AuthenticatedFlowcleanConfiguracoesRoute
+  '/flowclean/financeiro': typeof AuthenticatedFlowcleanFinanceiroRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/flowclean': typeof AuthenticatedFlowcleanIndexRoute
   '/quizzes': typeof AuthenticatedQuizzesIndexRoute
   '/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
@@ -466,10 +582,17 @@ export interface FileRoutesByTo {
   '/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
   '/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/admin/billing/webhooks': typeof AuthenticatedAdminBillingWebhooksRoute
+  '/flowclean/higienizadores/$cleanerId': typeof AuthenticatedFlowcleanHigienizadoresCleanerIdRoute
+  '/flowclean/servicos/$serviceId': typeof AuthenticatedFlowcleanServicosServiceIdRoute
+  '/flowclean/servicos/novo': typeof AuthenticatedFlowcleanServicosNovoRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/admin/billing': typeof AuthenticatedAdminBillingIndexRoute
+  '/flowclean/app': typeof AuthenticatedFlowcleanAppIndexRoute
+  '/flowclean/higienizadores': typeof AuthenticatedFlowcleanHigienizadoresIndexRoute
+  '/flowclean/servicos': typeof AuthenticatedFlowcleanServicosIndexRoute
+  '/flowclean/app/servico/$serviceId': typeof AuthenticatedFlowcleanAppServicoServiceIdRoute
   '/api/public/billing/webhooks/$provider': typeof ApiPublicBillingWebhooksProviderRoute
 }
 export interface FileRoutesById {
@@ -487,6 +610,7 @@ export interface FileRoutesById {
   '/_authenticated/contratos': typeof AuthenticatedContratosRoute
   '/_authenticated/conversas': typeof AuthenticatedConversasRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/flowclean': typeof AuthenticatedFlowcleanRouteWithChildren
   '/_authenticated/gestao': typeof AuthenticatedGestaoRoute
   '/_authenticated/gestao-pessoas': typeof AuthenticatedGestaoPessoasRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
@@ -495,6 +619,7 @@ export interface FileRoutesById {
   '/_authenticated/pipeline': typeof AuthenticatedPipelineRoute
   '/_authenticated/produtos': typeof AuthenticatedProdutosRoute
   '/_authenticated/receita-em-risco': typeof AuthenticatedReceitaEmRiscoRoute
+  '/_authenticated/sistemas': typeof AuthenticatedSistemasRoute
   '/_authenticated/sos': typeof AuthenticatedSosRoute
   '/_authenticated/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
@@ -513,8 +638,13 @@ export interface FileRoutesById {
   '/_authenticated/clientes_/$clientId': typeof AuthenticatedClientesClientIdRoute
   '/_authenticated/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/_authenticated/financeiro/$': typeof AuthenticatedFinanceiroSplatRoute
+  '/_authenticated/flowclean/calendario': typeof AuthenticatedFlowcleanCalendarioRoute
+  '/_authenticated/flowclean/clientes': typeof AuthenticatedFlowcleanClientesRoute
+  '/_authenticated/flowclean/configuracoes': typeof AuthenticatedFlowcleanConfiguracoesRoute
+  '/_authenticated/flowclean/financeiro': typeof AuthenticatedFlowcleanFinanceiroRoute
   '/_authenticated/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/flowclean/': typeof AuthenticatedFlowcleanIndexRoute
   '/_authenticated/quizzes/': typeof AuthenticatedQuizzesIndexRoute
   '/_authenticated/admin/billing/delinquency': typeof AuthenticatedAdminBillingDelinquencyRoute
   '/_authenticated/admin/billing/payments': typeof AuthenticatedAdminBillingPaymentsRoute
@@ -523,10 +653,17 @@ export interface FileRoutesById {
   '/_authenticated/admin/billing/settings': typeof AuthenticatedAdminBillingSettingsRoute
   '/_authenticated/admin/billing/subscriptions': typeof AuthenticatedAdminBillingSubscriptionsRoute
   '/_authenticated/admin/billing/webhooks': typeof AuthenticatedAdminBillingWebhooksRoute
+  '/_authenticated/flowclean/higienizadores/$cleanerId': typeof AuthenticatedFlowcleanHigienizadoresCleanerIdRoute
+  '/_authenticated/flowclean/servicos/$serviceId': typeof AuthenticatedFlowcleanServicosServiceIdRoute
+  '/_authenticated/flowclean/servicos/novo': typeof AuthenticatedFlowcleanServicosNovoRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/_authenticated/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
+  '/_authenticated/flowclean/app/': typeof AuthenticatedFlowcleanAppIndexRoute
+  '/_authenticated/flowclean/higienizadores/': typeof AuthenticatedFlowcleanHigienizadoresIndexRoute
+  '/_authenticated/flowclean/servicos/': typeof AuthenticatedFlowcleanServicosIndexRoute
+  '/_authenticated/flowclean/app/servico/$serviceId': typeof AuthenticatedFlowcleanAppServicoServiceIdRoute
   '/api/public/billing/webhooks/$provider': typeof ApiPublicBillingWebhooksProviderRoute
 }
 export interface FileRouteTypes {
@@ -544,6 +681,7 @@ export interface FileRouteTypes {
     | '/contratos'
     | '/conversas'
     | '/dashboard'
+    | '/flowclean'
     | '/gestao'
     | '/gestao-pessoas'
     | '/inicio'
@@ -552,6 +690,7 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/produtos'
     | '/receita-em-risco'
+    | '/sistemas'
     | '/sos'
     | '/tarefas'
     | '/agenda/$slug'
@@ -570,8 +709,13 @@ export interface FileRouteTypes {
     | '/clientes/$clientId'
     | '/convite/$token'
     | '/financeiro/$'
+    | '/flowclean/calendario'
+    | '/flowclean/clientes'
+    | '/flowclean/configuracoes'
+    | '/flowclean/financeiro'
     | '/quizzes/$quizId'
     | '/admin/'
+    | '/flowclean/'
     | '/quizzes/'
     | '/admin/billing/delinquency'
     | '/admin/billing/payments'
@@ -580,10 +724,17 @@ export interface FileRouteTypes {
     | '/admin/billing/settings'
     | '/admin/billing/subscriptions'
     | '/admin/billing/webhooks'
+    | '/flowclean/higienizadores/$cleanerId'
+    | '/flowclean/servicos/$serviceId'
+    | '/flowclean/servicos/novo'
     | '/api/public/whatsapp/$connectionId'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/admin/billing/'
+    | '/flowclean/app/'
+    | '/flowclean/higienizadores/'
+    | '/flowclean/servicos/'
+    | '/flowclean/app/servico/$serviceId'
     | '/api/public/billing/webhooks/$provider'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -607,6 +758,7 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/produtos'
     | '/receita-em-risco'
+    | '/sistemas'
     | '/sos'
     | '/tarefas'
     | '/agenda/$slug'
@@ -625,8 +777,13 @@ export interface FileRouteTypes {
     | '/clientes/$clientId'
     | '/convite/$token'
     | '/financeiro/$'
+    | '/flowclean/calendario'
+    | '/flowclean/clientes'
+    | '/flowclean/configuracoes'
+    | '/flowclean/financeiro'
     | '/quizzes/$quizId'
     | '/admin'
+    | '/flowclean'
     | '/quizzes'
     | '/admin/billing/delinquency'
     | '/admin/billing/payments'
@@ -635,10 +792,17 @@ export interface FileRouteTypes {
     | '/admin/billing/settings'
     | '/admin/billing/subscriptions'
     | '/admin/billing/webhooks'
+    | '/flowclean/higienizadores/$cleanerId'
+    | '/flowclean/servicos/$serviceId'
+    | '/flowclean/servicos/novo'
     | '/api/public/whatsapp/$connectionId'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/admin/billing'
+    | '/flowclean/app'
+    | '/flowclean/higienizadores'
+    | '/flowclean/servicos'
+    | '/flowclean/app/servico/$serviceId'
     | '/api/public/billing/webhooks/$provider'
   id:
     | '__root__'
@@ -655,6 +819,7 @@ export interface FileRouteTypes {
     | '/_authenticated/contratos'
     | '/_authenticated/conversas'
     | '/_authenticated/dashboard'
+    | '/_authenticated/flowclean'
     | '/_authenticated/gestao'
     | '/_authenticated/gestao-pessoas'
     | '/_authenticated/inicio'
@@ -663,6 +828,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pipeline'
     | '/_authenticated/produtos'
     | '/_authenticated/receita-em-risco'
+    | '/_authenticated/sistemas'
     | '/_authenticated/sos'
     | '/_authenticated/tarefas'
     | '/agenda/$slug'
@@ -681,8 +847,13 @@ export interface FileRouteTypes {
     | '/_authenticated/clientes_/$clientId'
     | '/_authenticated/convite/$token'
     | '/_authenticated/financeiro/$'
+    | '/_authenticated/flowclean/calendario'
+    | '/_authenticated/flowclean/clientes'
+    | '/_authenticated/flowclean/configuracoes'
+    | '/_authenticated/flowclean/financeiro'
     | '/_authenticated/quizzes/$quizId'
     | '/_authenticated/admin/'
+    | '/_authenticated/flowclean/'
     | '/_authenticated/quizzes/'
     | '/_authenticated/admin/billing/delinquency'
     | '/_authenticated/admin/billing/payments'
@@ -691,10 +862,17 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/billing/settings'
     | '/_authenticated/admin/billing/subscriptions'
     | '/_authenticated/admin/billing/webhooks'
+    | '/_authenticated/flowclean/higienizadores/$cleanerId'
+    | '/_authenticated/flowclean/servicos/$serviceId'
+    | '/_authenticated/flowclean/servicos/novo'
     | '/api/public/whatsapp/$connectionId'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/_authenticated/admin/billing/'
+    | '/_authenticated/flowclean/app/'
+    | '/_authenticated/flowclean/higienizadores/'
+    | '/_authenticated/flowclean/servicos/'
+    | '/_authenticated/flowclean/app/servico/$serviceId'
     | '/api/public/billing/webhooks/$provider'
   fileRoutesById: FileRoutesById
 }
@@ -805,6 +983,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/flowclean': {
+      id: '/_authenticated/flowclean'
+      path: '/flowclean'
+      fullPath: '/flowclean'
+      preLoaderRoute: typeof AuthenticatedFlowcleanRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/gestao': {
       id: '/_authenticated/gestao'
       path: '/gestao'
@@ -859,6 +1044,13 @@ declare module '@tanstack/react-router' {
       path: '/receita-em-risco'
       fullPath: '/receita-em-risco'
       preLoaderRoute: typeof AuthenticatedReceitaEmRiscoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sistemas': {
+      id: '/_authenticated/sistemas'
+      path: '/sistemas'
+      fullPath: '/sistemas'
+      preLoaderRoute: typeof AuthenticatedSistemasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/sos': {
@@ -994,6 +1186,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFinanceiroSplatRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/flowclean/': {
+      id: '/_authenticated/flowclean/'
+      path: '/'
+      fullPath: '/flowclean/'
+      preLoaderRoute: typeof AuthenticatedFlowcleanIndexRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
+    '/_authenticated/flowclean/calendario': {
+      id: '/_authenticated/flowclean/calendario'
+      path: '/calendario'
+      fullPath: '/flowclean/calendario'
+      preLoaderRoute: typeof AuthenticatedFlowcleanCalendarioRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
+    '/_authenticated/flowclean/clientes': {
+      id: '/_authenticated/flowclean/clientes'
+      path: '/clientes'
+      fullPath: '/flowclean/clientes'
+      preLoaderRoute: typeof AuthenticatedFlowcleanClientesRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
+    '/_authenticated/flowclean/configuracoes': {
+      id: '/_authenticated/flowclean/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/flowclean/configuracoes'
+      preLoaderRoute: typeof AuthenticatedFlowcleanConfiguracoesRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
+    '/_authenticated/flowclean/financeiro': {
+      id: '/_authenticated/flowclean/financeiro'
+      path: '/financeiro'
+      fullPath: '/flowclean/financeiro'
+      preLoaderRoute: typeof AuthenticatedFlowcleanFinanceiroRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
     '/_authenticated/quizzes/': {
       id: '/_authenticated/quizzes/'
       path: '/quizzes'
@@ -1064,6 +1291,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBillingWebhooksRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/flowclean/app/': {
+      id: '/_authenticated/flowclean/app/'
+      path: '/app'
+      fullPath: '/flowclean/app/'
+      preLoaderRoute: typeof AuthenticatedFlowcleanAppIndexRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
+    '/_authenticated/flowclean/higienizadores/': {
+      id: '/_authenticated/flowclean/higienizadores/'
+      path: '/higienizadores'
+      fullPath: '/flowclean/higienizadores/'
+      preLoaderRoute: typeof AuthenticatedFlowcleanHigienizadoresIndexRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
+    '/_authenticated/flowclean/higienizadores/$cleanerId': {
+      id: '/_authenticated/flowclean/higienizadores/$cleanerId'
+      path: '/higienizadores/$cleanerId'
+      fullPath: '/flowclean/higienizadores/$cleanerId'
+      preLoaderRoute: typeof AuthenticatedFlowcleanHigienizadoresCleanerIdRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
+    '/_authenticated/flowclean/servicos/': {
+      id: '/_authenticated/flowclean/servicos/'
+      path: '/servicos'
+      fullPath: '/flowclean/servicos/'
+      preLoaderRoute: typeof AuthenticatedFlowcleanServicosIndexRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
+    '/_authenticated/flowclean/servicos/$serviceId': {
+      id: '/_authenticated/flowclean/servicos/$serviceId'
+      path: '/servicos/$serviceId'
+      fullPath: '/flowclean/servicos/$serviceId'
+      preLoaderRoute: typeof AuthenticatedFlowcleanServicosServiceIdRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
+    '/_authenticated/flowclean/servicos/novo': {
+      id: '/_authenticated/flowclean/servicos/novo'
+      path: '/servicos/novo'
+      fullPath: '/flowclean/servicos/novo'
+      preLoaderRoute: typeof AuthenticatedFlowcleanServicosNovoRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
     '/api/public/whatsapp/$connectionId': {
       id: '/api/public/whatsapp/$connectionId'
       path: '/api/public/whatsapp/$connectionId'
@@ -1085,6 +1354,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/flowclean/app/servico/$serviceId': {
+      id: '/_authenticated/flowclean/app/servico/$serviceId'
+      path: '/app/servico/$serviceId'
+      fullPath: '/flowclean/app/servico/$serviceId'
+      preLoaderRoute: typeof AuthenticatedFlowcleanAppServicoServiceIdRouteImport
+      parentRoute: typeof AuthenticatedFlowcleanRoute
+    }
     '/api/public/billing/webhooks/$provider': {
       id: '/api/public/billing/webhooks/$provider'
       path: '/api/public/billing/webhooks/$provider'
@@ -1094,6 +1370,51 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AuthenticatedFlowcleanRouteChildren {
+  AuthenticatedFlowcleanCalendarioRoute: typeof AuthenticatedFlowcleanCalendarioRoute
+  AuthenticatedFlowcleanClientesRoute: typeof AuthenticatedFlowcleanClientesRoute
+  AuthenticatedFlowcleanConfiguracoesRoute: typeof AuthenticatedFlowcleanConfiguracoesRoute
+  AuthenticatedFlowcleanFinanceiroRoute: typeof AuthenticatedFlowcleanFinanceiroRoute
+  AuthenticatedFlowcleanIndexRoute: typeof AuthenticatedFlowcleanIndexRoute
+  AuthenticatedFlowcleanHigienizadoresCleanerIdRoute: typeof AuthenticatedFlowcleanHigienizadoresCleanerIdRoute
+  AuthenticatedFlowcleanServicosServiceIdRoute: typeof AuthenticatedFlowcleanServicosServiceIdRoute
+  AuthenticatedFlowcleanServicosNovoRoute: typeof AuthenticatedFlowcleanServicosNovoRoute
+  AuthenticatedFlowcleanAppIndexRoute: typeof AuthenticatedFlowcleanAppIndexRoute
+  AuthenticatedFlowcleanHigienizadoresIndexRoute: typeof AuthenticatedFlowcleanHigienizadoresIndexRoute
+  AuthenticatedFlowcleanServicosIndexRoute: typeof AuthenticatedFlowcleanServicosIndexRoute
+  AuthenticatedFlowcleanAppServicoServiceIdRoute: typeof AuthenticatedFlowcleanAppServicoServiceIdRoute
+}
+
+const AuthenticatedFlowcleanRouteChildren: AuthenticatedFlowcleanRouteChildren =
+  {
+    AuthenticatedFlowcleanCalendarioRoute:
+      AuthenticatedFlowcleanCalendarioRoute,
+    AuthenticatedFlowcleanClientesRoute: AuthenticatedFlowcleanClientesRoute,
+    AuthenticatedFlowcleanConfiguracoesRoute:
+      AuthenticatedFlowcleanConfiguracoesRoute,
+    AuthenticatedFlowcleanFinanceiroRoute:
+      AuthenticatedFlowcleanFinanceiroRoute,
+    AuthenticatedFlowcleanIndexRoute: AuthenticatedFlowcleanIndexRoute,
+    AuthenticatedFlowcleanHigienizadoresCleanerIdRoute:
+      AuthenticatedFlowcleanHigienizadoresCleanerIdRoute,
+    AuthenticatedFlowcleanServicosServiceIdRoute:
+      AuthenticatedFlowcleanServicosServiceIdRoute,
+    AuthenticatedFlowcleanServicosNovoRoute:
+      AuthenticatedFlowcleanServicosNovoRoute,
+    AuthenticatedFlowcleanAppIndexRoute: AuthenticatedFlowcleanAppIndexRoute,
+    AuthenticatedFlowcleanHigienizadoresIndexRoute:
+      AuthenticatedFlowcleanHigienizadoresIndexRoute,
+    AuthenticatedFlowcleanServicosIndexRoute:
+      AuthenticatedFlowcleanServicosIndexRoute,
+    AuthenticatedFlowcleanAppServicoServiceIdRoute:
+      AuthenticatedFlowcleanAppServicoServiceIdRoute,
+  }
+
+const AuthenticatedFlowcleanRouteWithChildren =
+  AuthenticatedFlowcleanRoute._addFileChildren(
+    AuthenticatedFlowcleanRouteChildren,
+  )
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAgendaRoute: typeof AuthenticatedAgendaRoute
@@ -1106,6 +1427,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedContratosRoute: typeof AuthenticatedContratosRoute
   AuthenticatedConversasRoute: typeof AuthenticatedConversasRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedFlowcleanRoute: typeof AuthenticatedFlowcleanRouteWithChildren
   AuthenticatedGestaoRoute: typeof AuthenticatedGestaoRoute
   AuthenticatedGestaoPessoasRoute: typeof AuthenticatedGestaoPessoasRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
@@ -1114,6 +1436,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPipelineRoute: typeof AuthenticatedPipelineRoute
   AuthenticatedProdutosRoute: typeof AuthenticatedProdutosRoute
   AuthenticatedReceitaEmRiscoRoute: typeof AuthenticatedReceitaEmRiscoRoute
+  AuthenticatedSistemasRoute: typeof AuthenticatedSistemasRoute
   AuthenticatedSosRoute: typeof AuthenticatedSosRoute
   AuthenticatedTarefasRoute: typeof AuthenticatedTarefasRoute
   AuthenticatedAdminClientsRoute: typeof AuthenticatedAdminClientsRoute
@@ -1152,6 +1475,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContratosRoute: AuthenticatedContratosRoute,
   AuthenticatedConversasRoute: AuthenticatedConversasRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedFlowcleanRoute: AuthenticatedFlowcleanRouteWithChildren,
   AuthenticatedGestaoRoute: AuthenticatedGestaoRoute,
   AuthenticatedGestaoPessoasRoute: AuthenticatedGestaoPessoasRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
@@ -1160,6 +1484,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPipelineRoute: AuthenticatedPipelineRoute,
   AuthenticatedProdutosRoute: AuthenticatedProdutosRoute,
   AuthenticatedReceitaEmRiscoRoute: AuthenticatedReceitaEmRiscoRoute,
+  AuthenticatedSistemasRoute: AuthenticatedSistemasRoute,
   AuthenticatedSosRoute: AuthenticatedSosRoute,
   AuthenticatedTarefasRoute: AuthenticatedTarefasRoute,
   AuthenticatedAdminClientsRoute: AuthenticatedAdminClientsRoute,

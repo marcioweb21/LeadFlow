@@ -1,0 +1,1762 @@
+/**
+ * FlowClean — camada de dados (somente servidor).
+ *
+ * Todas as tabelas `fc_*` negam acesso pela Data API (RLS sem policies), então
+ * toda leitura e escrita passa por aqui, com a chave de serviço, DEPOIS que o
+ * contexto do usuário (organização, papel e higienizador vinculado) foi
+ * resolvido. Cada consulta é sempre filtrada pela organização do contexto e,
+ * para higienizadores, pelos serviços atribuídos a ele.
+ */
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  canTransition,
+  DEFAULT_CHECKLIST,
+  DEFAULT_SERVICE_TYPES,
+  effectiveStatus,
+  PHOTO_MIME,
+  MAX_PHOTO_BYTES,
+  type FcRole,
+  type ServiceStatus,
+  type StoredStatus,
+} from "./shared";
+
+const BUCKET = "flowclean-media";
+
+// As tabelas fc_* ainda não estão no types.ts gerado; o acesso é tipado pelos
+// tipos de linha declarados abaixo.
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+type Untyped = any;
+function db(): Untyped {
+  return supabaseAdmin as Untyped;
+}
+
+/** Nome da empresa e do usuário para o cabeçalho do FlowClean. */
+export async function getSessionInfo(ctx: FcContext) {
+  const [{ data: org }, { data: profile }] = await Promise.all([
+    db().from("organizations").select("name").eq("id", ctx.orgId).maybeSingle(),
+    db().from("profiles").select("full_name, email").eq("id", ctx.userId).maybeSingle(),
+  ]);
+  return {
+    companyName: (org?.name as string | undefined) ?? "Empresa",
+    userName:
+      (profile?.full_name as string | undefined) ||
+      (profile?.email as string | undefined) ||
+      "Usuário",
+    userEmail: (profile?.email as string | undefined) ?? null,
+  };
+}
+
+function fail(message: string): never {
+  throw new Error(message);
+}
+
+function check<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data;
+}
+
+/* ============================== Contexto ============================== */
+
+export type FcContext = {
+  userId: string;
+  orgId: string;
+  role: FcRole;
+  /** Higienizador vinculado ao usuário (obrigatório para o papel cleaner). */
+  cleanerId: string | null;
+  /** true quando é owner/admin do workspace e o FlowClean ainda não foi ativado. */
+  pendingActivation: boolean;
+};
+
+async function workspaceAdminOrg(userId: string): Promise<string | null> {
+  const { data: profile } = await db()
+    .from("profiles")
+    .select("organization_id")
+    .eq("id", userId)
+    .maybeSingle();
+  const orgId = (profile?.organization_id as string | null) ?? null;
+  if (!orgId) return null;
+  const { data: member } = await db()
+    .from("workspace_members")
+    .select("role")
+    .eq("organization_id", orgId)
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+  return member && (member.role === "owner" || member.role === "admin") ? orgId : null;
+}
+
+/** Resolve o acesso do usuário ao FlowClean. `null` = sem acesso. */
+export async function resolveFcContext(userId: string): Promise<FcContext | null> {
+  const { data: member } = await db()
+    .from("fc_members")
+    .select("organization_id, role")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (member) {
+    const role = member.role as FcRole;
+    let cleanerId: string | null = null;
+    if (role === "cleaner") {
+      const { data: cleaner } = await db()
+        .from("fc_cleaners")
+        .select("id, status")
+        .eq("organization_id", member.organization_id)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!cleaner || cleaner.status !== "active") return null;
+      cleanerId = cleaner.id as string;
+    }
+    return {
+      userId,
+      orgId: member.organization_id as string,
+      role,
+      cleanerId,
+      pendingActivation: false,
+    };
+  }
+
+  // Owner/admin do workspace do LeadFlow pode ativar o FlowClean da própria empresa.
+  const orgId = await workspaceAdminOrg(userId);
+  if (orgId) return { userId, orgId, role: "admin", cleanerId: null, pendingActivation: true };
+  return null;
+}
+
+export async function activateFlowClean(ctx: FcContext) {
+  if (!ctx.pendingActivation) return;
+  check(
+    await db().from("fc_members").upsert(
+      {
+        organization_id: ctx.orgId,
+        user_id: ctx.userId,
+        role: "admin",
+        status: "active",
+        created_by: ctx.userId,
+      },
+      { onConflict: "organization_id,user_id" },
+    ),
+  );
+  await ensureDefaults(ctx.orgId);
+}
+
+/** Cria tipos de serviço e checklist padrão na primeira utilização. */
+export async function ensureDefaults(orgId: string) {
+  const { count: typeCount } = await db()
+    .from("fc_service_types")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", orgId);
+  if (!typeCount) {
+    check(
+      await db()
+        .from("fc_service_types")
+        .insert(
+          DEFAULT_SERVICE_TYPES.map((name, position) => ({
+            organization_id: orgId,
+            name,
+            position,
+          })),
+        ),
+    );
+  }
+
+  const { count: stageCount } = await db()
+    .from("fc_checklist_stages")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", orgId);
+  if (!stageCount) {
+    for (const [stagePos, stage] of DEFAULT_CHECKLIST.entries()) {
+      const created = check(
+        await db()
+          .from("fc_checklist_stages")
+          .insert({ organization_id: orgId, name: stage.stage, position: stagePos })
+          .select("id")
+          .single(),
+      ) as { id: string };
+      check(
+        await db()
+          .from("fc_checklist_template_items")
+          .insert(
+            stage.items.map((label, position) => ({
+              organization_id: orgId,
+              stage_id: created.id,
+              label,
+              required: true,
+              position,
+            })),
+          ),
+      );
+    }
+  }
+}
+
+export function requireRole(ctx: FcContext, roles: FcRole[]) {
+  if (!roles.includes(ctx.role)) fail("Você não tem permissão para esta ação.");
+}
+
+/** Lista os produtos da plataforma que o usuário pode abrir. */
+export async function listUserProducts(userId: string) {
+  const [{ data: memberships }, fc] = await Promise.all([
+    db()
+      .from("workspace_members")
+      .select("organization_id")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .limit(1),
+    resolveFcContext(userId),
+  ]);
+  const hasLeadflow = (memberships ?? []).length > 0;
+  return {
+    leadflow: hasLeadflow,
+    flowclean: fc ? { role: fc.role, pendingActivation: fc.pendingActivation } : null,
+  };
+}
+
+/* ============================== Mídia ============================== */
+
+async function signPaths(paths: string[], expiresIn = 3600): Promise<Map<string, string>> {
+  const unique = Array.from(new Set(paths.filter(Boolean)));
+  if (unique.length === 0) return new Map();
+  const { data } = await db().storage.from(BUCKET).createSignedUrls(unique, expiresIn);
+  const map = new Map<string, string>();
+  for (const item of (data ?? []) as { path: string | null; signedUrl: string | null }[]) {
+    if (item.path && item.signedUrl) map.set(item.path, item.signedUrl);
+  }
+  return map;
+}
+
+function extFor(contentType: string) {
+  return (
+    {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+      "image/heic": "heic",
+      "image/heif": "heif",
+    }[contentType] ?? "jpg"
+  );
+}
+
+export async function createUploadSlot(
+  ctx: FcContext,
+  input: { target: "service" | "cleaner"; targetId: string; contentType: string; size: number },
+) {
+  if (!PHOTO_MIME.includes(input.contentType))
+    fail("Formato de imagem não suportado. Use JPG, PNG, WEBP ou HEIC.");
+  if (input.size <= 0 || input.size > MAX_PHOTO_BYTES)
+    fail("Cada imagem pode ter no máximo 10 MB.");
+
+  if (input.target === "service") {
+    await loadServiceForCtx(ctx, input.targetId);
+  } else {
+    requireRole(ctx, ["admin", "manager"]);
+    await loadCleaner(ctx, input.targetId);
+  }
+
+  const folder = input.target === "service" ? "services" : "cleaners";
+  const path = `${ctx.orgId}/${folder}/${input.targetId}/${crypto.randomUUID()}.${extFor(input.contentType)}`;
+  const { data, error } = await db().storage.from(BUCKET).createSignedUploadUrl(path);
+  if (error || !data) fail(error?.message ?? "Não foi possível preparar o envio da imagem.");
+  return { path, token: data.token as string };
+}
+
+async function assertUploaded(path: string) {
+  const folder = path.slice(0, path.lastIndexOf("/"));
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const { data } = await db().storage.from(BUCKET).list(folder, { search: name, limit: 1 });
+  if (!data || !(data as { name: string }[]).some((f) => f.name === name))
+    fail("Imagem não encontrada no armazenamento.");
+}
+
+/* ============================== Higienizadores ============================== */
+
+type CleanerRow = {
+  id: string;
+  organization_id: string;
+  user_id: string | null;
+  full_name: string;
+  phone: string | null;
+  email: string | null;
+  photo_path: string | null;
+  birth_date: string | null;
+  address: string | null;
+  notes: string | null;
+  status: "active" | "inactive";
+  created_at: string;
+};
+
+async function loadCleaner(ctx: FcContext, cleanerId: string): Promise<CleanerRow> {
+  const { data } = await db()
+    .from("fc_cleaners")
+    .select("*")
+    .eq("organization_id", ctx.orgId)
+    .eq("id", cleanerId)
+    .maybeSingle();
+  if (!data) fail("Higienizador não encontrado.");
+  return data as CleanerRow;
+}
+
+export async function listCleaners(ctx: FcContext, opts: { includeInactive: boolean }) {
+  requireRole(ctx, ["admin", "manager"]);
+  let q = db().from("fc_cleaners").select("*").eq("organization_id", ctx.orgId).order("full_name");
+  if (!opts.includeInactive) q = q.eq("status", "active");
+  const cleaners = (check(await q) ?? []) as CleanerRow[];
+
+  const ids = cleaners.map((c) => c.id);
+  const services = ids.length
+    ? ((check(
+        await db()
+          .from("fc_services")
+          .select("cleaner_id, status, scheduled_end, postponed_without_date")
+          .eq("organization_id", ctx.orgId)
+          .in("cleaner_id", ids),
+      ) ?? []) as {
+        cleaner_id: string;
+        status: string;
+        scheduled_end: string;
+        postponed_without_date: boolean;
+      }[])
+    : [];
+  const urls = await signPaths(cleaners.map((c) => c.photo_path ?? ""));
+
+  return cleaners.map((c) => {
+    const mine = services.filter((s) => s.cleaner_id === c.id);
+    return {
+      ...c,
+      photo_url: c.photo_path ? (urls.get(c.photo_path) ?? null) : null,
+      has_access: Boolean(c.user_id),
+      done_count: mine.filter((s) => s.status === "finished").length,
+      pending_count: mine.filter((s) => s.status !== "finished").length,
+      overdue_count: mine.filter((s) => effectiveStatus(s) === "overdue").length,
+    };
+  });
+}
+
+async function findUserIdByEmail(email: string): Promise<string | null> {
+  // `eq`, não `ilike`: "_" e "%" em e-mails não podem virar curingas.
+  const { data } = await db()
+    .from("profiles")
+    .select("id")
+    .eq("email", email.trim().toLowerCase())
+    .limit(1);
+  return ((data ?? []) as { id: string }[])[0]?.id ?? null;
+}
+
+/**
+ * Uma conta já existente só pode ser vinculada se não pertencer ao LeadFlow de
+ * OUTRA empresa — evita "capturar" o usuário de outro cliente da plataforma.
+ */
+async function assertLinkable(userId: string, orgId: string) {
+  const { data } = await db()
+    .from("workspace_members")
+    .select("organization_id")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .neq("organization_id", orgId)
+    .limit(1);
+  if ((data ?? []).length > 0)
+    fail("Este e-mail já pertence a outra empresa na plataforma. Use outro e-mail.");
+}
+
+/** Cria (ou vincula) a conta de acesso do higienizador. */
+async function provisionAccess(
+  ctx: FcContext,
+  input: {
+    email: string;
+    fullName: string;
+    mode: "password" | "invite";
+    password?: string | undefined;
+    origin: string;
+  },
+): Promise<string> {
+  const email = input.email.trim().toLowerCase();
+  let userId = await findUserIdByEmail(email);
+  if (userId) await assertLinkable(userId, ctx.orgId);
+
+  if (!userId) {
+    if (input.mode === "password") {
+      if (!input.password || input.password.length < 8)
+        fail("A senha precisa ter pelo menos 8 caracteres.");
+      const { data, error } = await db().auth.admin.createUser({
+        email,
+        password: input.password,
+        email_confirm: true,
+        user_metadata: { full_name: input.fullName },
+      });
+      if (error || !data?.user) fail(error?.message ?? "Não foi possível criar o acesso.");
+      userId = data.user.id as string;
+    } else {
+      const { data, error } = await db().auth.admin.inviteUserByEmail(email, {
+        data: { full_name: input.fullName },
+        redirectTo: `${input.origin}/auth`,
+      });
+      if (error || !data?.user) fail(error?.message ?? "Não foi possível enviar o convite.");
+      userId = data.user.id as string;
+    }
+  }
+
+  const { data: otherActive } = await db()
+    .from("fc_members")
+    .select("organization_id")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+  if (otherActive && otherActive.organization_id !== ctx.orgId) {
+    fail("Este e-mail já está vinculado ao FlowClean de outra empresa.");
+  }
+  if (otherActive && otherActive.organization_id === ctx.orgId) {
+    const { data: existing } = await db()
+      .from("fc_members")
+      .select("role")
+      .eq("organization_id", ctx.orgId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (existing && existing.role !== "cleaner")
+      fail("Este e-mail já pertence a um administrador ou gestor do FlowClean.");
+  }
+
+  check(
+    await db().from("fc_members").upsert(
+      {
+        organization_id: ctx.orgId,
+        user_id: userId,
+        role: "cleaner",
+        status: "active",
+        created_by: ctx.userId,
+      },
+      { onConflict: "organization_id,user_id" },
+    ),
+  );
+  return userId;
+}
+
+export type CleanerInput = {
+  fullName: string;
+  phone?: string | null | undefined;
+  email?: string | null | undefined;
+  birthDate?: string | null | undefined;
+  address?: string | null | undefined;
+  notes?: string | null | undefined;
+  status: "active" | "inactive";
+};
+
+function cleanerColumns(input: CleanerInput) {
+  return {
+    full_name: input.fullName.trim(),
+    phone: input.phone?.trim() || null,
+    email: input.email?.trim().toLowerCase() || null,
+    birth_date: input.birthDate || null,
+    address: input.address?.trim() || null,
+    notes: input.notes?.trim() || null,
+    status: input.status,
+  };
+}
+
+export async function createCleaner(
+  ctx: FcContext,
+  input: CleanerInput & { access: "none" | "password" | "invite"; password?: string | undefined },
+  origin: string,
+) {
+  requireRole(ctx, ["admin", "manager"]);
+  let userId: string | null = null;
+  if (input.access !== "none") {
+    if (!input.email) fail("Informe o e-mail para criar o acesso do higienizador.");
+    userId = await provisionAccess(ctx, {
+      email: input.email,
+      fullName: input.fullName,
+      mode: input.access,
+      password: input.password,
+      origin,
+    });
+    const { data: dup } = await db()
+      .from("fc_cleaners")
+      .select("id")
+      .eq("organization_id", ctx.orgId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (dup) fail("Já existe um higienizador com este acesso.");
+  }
+  const row = check(
+    await db()
+      .from("fc_cleaners")
+      .insert({
+        organization_id: ctx.orgId,
+        user_id: userId,
+        created_by: ctx.userId,
+        ...cleanerColumns(input),
+      })
+      .select("id")
+      .single(),
+  ) as { id: string };
+  if (userId && input.status === "inactive") {
+    await db()
+      .from("fc_members")
+      .update({ status: "inactive" })
+      .eq("organization_id", ctx.orgId)
+      .eq("user_id", userId);
+  }
+  return row;
+}
+
+export async function updateCleaner(ctx: FcContext, cleanerId: string, input: CleanerInput) {
+  requireRole(ctx, ["admin", "manager"]);
+  const current = await loadCleaner(ctx, cleanerId);
+  check(
+    await db()
+      .from("fc_cleaners")
+      .update(cleanerColumns(input))
+      .eq("organization_id", ctx.orgId)
+      .eq("id", cleanerId),
+  );
+  if (current.user_id && current.status !== input.status)
+    await syncCleanerAccess(ctx, current.user_id, input.status);
+  return { ok: true };
+}
+
+async function syncCleanerAccess(ctx: FcContext, userId: string, status: "active" | "inactive") {
+  const res = await db()
+    .from("fc_members")
+    .update({ status })
+    .eq("organization_id", ctx.orgId)
+    .eq("user_id", userId)
+    .eq("role", "cleaner");
+  if (res.error) {
+    fail(
+      /fc_members_one_active_per_user/.test(res.error.message)
+        ? "Este profissional já está ativo no FlowClean de outra empresa."
+        : res.error.message,
+    );
+  }
+}
+
+export async function setCleanerStatus(
+  ctx: FcContext,
+  cleanerId: string,
+  status: "active" | "inactive",
+) {
+  requireRole(ctx, ["admin", "manager"]);
+  const current = await loadCleaner(ctx, cleanerId);
+  if (current.user_id) await syncCleanerAccess(ctx, current.user_id, status);
+  check(
+    await db()
+      .from("fc_cleaners")
+      .update({ status })
+      .eq("organization_id", ctx.orgId)
+      .eq("id", cleanerId),
+  );
+  return { ok: true };
+}
+
+export async function grantCleanerAccess(
+  ctx: FcContext,
+  cleanerId: string,
+  input: { email: string; mode: "password" | "invite"; password?: string | undefined },
+  origin: string,
+) {
+  requireRole(ctx, ["admin", "manager"]);
+  const cleaner = await loadCleaner(ctx, cleanerId);
+  if (cleaner.user_id) fail("Este higienizador já possui acesso.");
+  const userId = await provisionAccess(ctx, {
+    email: input.email,
+    fullName: cleaner.full_name,
+    mode: input.mode,
+    password: input.password,
+    origin,
+  });
+  check(
+    await db()
+      .from("fc_cleaners")
+      .update({ user_id: userId, email: input.email.trim().toLowerCase() })
+      .eq("organization_id", ctx.orgId)
+      .eq("id", cleanerId),
+  );
+  if (cleaner.status === "inactive") await syncCleanerAccess(ctx, userId, "inactive");
+  return { ok: true };
+}
+
+export async function setCleanerPhoto(ctx: FcContext, cleanerId: string, path: string) {
+  requireRole(ctx, ["admin", "manager"]);
+  const cleaner = await loadCleaner(ctx, cleanerId);
+  if (!path.startsWith(`${ctx.orgId}/cleaners/${cleanerId}/`)) fail("Caminho de imagem inválido.");
+  await assertUploaded(path);
+  check(
+    await db()
+      .from("fc_cleaners")
+      .update({ photo_path: path })
+      .eq("organization_id", ctx.orgId)
+      .eq("id", cleanerId),
+  );
+  if (cleaner.photo_path && cleaner.photo_path !== path) {
+    await db().storage.from(BUCKET).remove([cleaner.photo_path]);
+  }
+  return { ok: true };
+}
+
+export async function getCleanerProfile(ctx: FcContext, cleanerId: string) {
+  requireRole(ctx, ["admin", "manager"]);
+  const cleaner = await loadCleaner(ctx, cleanerId);
+  const services = await listServices(ctx, { cleanerId });
+  const urls = await signPaths([cleaner.photo_path ?? ""]);
+  const count = (s: ServiceStatus) => services.filter((x) => x.effective_status === s).length;
+  return {
+    cleaner: {
+      ...cleaner,
+      photo_url: cleaner.photo_path ? (urls.get(cleaner.photo_path) ?? null) : null,
+      has_access: Boolean(cleaner.user_id),
+    },
+    stats: {
+      total: services.length,
+      scheduled: count("not_started"),
+      in_progress: count("in_progress"),
+      finished: count("finished"),
+      postponed: count("postponed"),
+      overdue: count("overdue"),
+    },
+    services,
+  };
+}
+
+/* ============================== Clientes ============================== */
+
+export type CustomerInput = {
+  name: string;
+  phone?: string | null | undefined;
+  email?: string | null | undefined;
+  address?: string | null | undefined;
+  notes?: string | null | undefined;
+};
+
+function customerColumns(input: CustomerInput) {
+  return {
+    name: input.name.trim(),
+    phone: input.phone?.trim() || null,
+    email: input.email?.trim().toLowerCase() || null,
+    address: input.address?.trim() || null,
+    notes: input.notes?.trim() || null,
+  };
+}
+
+export async function listCustomers(ctx: FcContext, search?: string) {
+  requireRole(ctx, ["admin", "manager"]);
+  let q = db()
+    .from("fc_customers")
+    .select("*")
+    .eq("organization_id", ctx.orgId)
+    .order("name")
+    .limit(1000);
+  if (search?.trim()) {
+    const s = `%${search.replace(/[,()"'\\%_*.]/g, " ").trim()}%`;
+    q = q.or(`name.ilike.${s},phone.ilike.${s},email.ilike.${s}`);
+  }
+  const customers = (check(await q) ?? []) as {
+    id: string;
+    name: string;
+    phone: string | null;
+    email: string | null;
+    address: string | null;
+    notes: string | null;
+  }[];
+  const ids = customers.map((c) => c.id);
+  const services = ids.length
+    ? ((check(
+        await db()
+          .from("fc_services")
+          .select("customer_id, scheduled_start")
+          .eq("organization_id", ctx.orgId)
+          .in("customer_id", ids),
+      ) ?? []) as { customer_id: string; scheduled_start: string }[])
+    : [];
+  return customers.map((c) => {
+    const mine = services.filter((s) => s.customer_id === c.id);
+    const last =
+      mine
+        .map((s) => s.scheduled_start)
+        .sort()
+        .at(-1) ?? null;
+    return { ...c, service_count: mine.length, last_service_at: last };
+  });
+}
+
+export async function createCustomer(ctx: FcContext, input: CustomerInput) {
+  requireRole(ctx, ["admin", "manager"]);
+  return check(
+    await db()
+      .from("fc_customers")
+      .insert({ organization_id: ctx.orgId, created_by: ctx.userId, ...customerColumns(input) })
+      .select("*")
+      .single(),
+  ) as { id: string; name: string; phone: string | null; address: string | null };
+}
+
+export async function updateCustomer(ctx: FcContext, customerId: string, input: CustomerInput) {
+  requireRole(ctx, ["admin", "manager"]);
+  check(
+    await db()
+      .from("fc_customers")
+      .update(customerColumns(input))
+      .eq("organization_id", ctx.orgId)
+      .eq("id", customerId),
+  );
+  return { ok: true };
+}
+
+export async function deleteCustomer(ctx: FcContext, customerId: string) {
+  requireRole(ctx, ["admin", "manager"]);
+  const { count } = await db()
+    .from("fc_services")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", ctx.orgId)
+    .eq("customer_id", customerId);
+  if (count) fail("Este cliente possui serviços cadastrados e não pode ser excluído.");
+  check(
+    await db().from("fc_customers").delete().eq("organization_id", ctx.orgId).eq("id", customerId),
+  );
+  return { ok: true };
+}
+
+/* ============================== Tipos de serviço ============================== */
+
+export async function listServiceTypes(ctx: FcContext, includeInactive = false) {
+  let q = db()
+    .from("fc_service_types")
+    .select("*")
+    .eq("organization_id", ctx.orgId)
+    .order("position");
+  if (!includeInactive) q = q.eq("active", true);
+  return (check(await q) ?? []) as {
+    id: string;
+    name: string;
+    position: number;
+    active: boolean;
+  }[];
+}
+
+export async function saveServiceType(
+  ctx: FcContext,
+  input: { id?: string | undefined; name: string; active: boolean },
+) {
+  requireRole(ctx, ["admin"]);
+  if (input.id) {
+    check(
+      await db()
+        .from("fc_service_types")
+        .update({ name: input.name.trim(), active: input.active })
+        .eq("organization_id", ctx.orgId)
+        .eq("id", input.id),
+    );
+    return { ok: true };
+  }
+  const existing = await listServiceTypes(ctx, true);
+  check(
+    await db().from("fc_service_types").insert({
+      organization_id: ctx.orgId,
+      name: input.name.trim(),
+      active: input.active,
+      position: existing.length,
+    }),
+  );
+  return { ok: true };
+}
+
+export async function deleteServiceType(ctx: FcContext, id: string) {
+  requireRole(ctx, ["admin"]);
+  // Serviços guardam o nome do tipo; a referência vira NULL e o histórico é preservado.
+  check(await db().from("fc_service_types").delete().eq("organization_id", ctx.orgId).eq("id", id));
+  return { ok: true };
+}
+
+async function reorder(
+  table: string,
+  orgId: string,
+  ids: string[],
+  extra?: Record<string, string>,
+) {
+  for (const [position, id] of ids.entries()) {
+    let q = db().from(table).update({ position }).eq("organization_id", orgId).eq("id", id);
+    for (const [k, v] of Object.entries(extra ?? {})) q = q.eq(k, v);
+    check(await q);
+  }
+}
+
+export async function reorderServiceTypes(ctx: FcContext, ids: string[]) {
+  requireRole(ctx, ["admin"]);
+  await reorder("fc_service_types", ctx.orgId, ids);
+  return { ok: true };
+}
+
+/* ============================== Checklist padrão ============================== */
+
+export async function getChecklistTemplate(ctx: FcContext) {
+  requireRole(ctx, ["admin"]);
+  const stages = (check(
+    await db()
+      .from("fc_checklist_stages")
+      .select("*")
+      .eq("organization_id", ctx.orgId)
+      .order("position"),
+  ) ?? []) as { id: string; name: string; position: number }[];
+  const items = (check(
+    await db()
+      .from("fc_checklist_template_items")
+      .select("*")
+      .eq("organization_id", ctx.orgId)
+      .order("position"),
+  ) ?? []) as {
+    id: string;
+    stage_id: string;
+    label: string;
+    required: boolean;
+    position: number;
+  }[];
+  return stages.map((s) => ({ ...s, items: items.filter((i) => i.stage_id === s.id) }));
+}
+
+export async function saveChecklistStage(
+  ctx: FcContext,
+  input: { id?: string | undefined; name: string },
+) {
+  requireRole(ctx, ["admin"]);
+  if (input.id) {
+    check(
+      await db()
+        .from("fc_checklist_stages")
+        .update({ name: input.name.trim() })
+        .eq("organization_id", ctx.orgId)
+        .eq("id", input.id),
+    );
+  } else {
+    const { count } = await db()
+      .from("fc_checklist_stages")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", ctx.orgId);
+    check(
+      await db()
+        .from("fc_checklist_stages")
+        .insert({ organization_id: ctx.orgId, name: input.name.trim(), position: count ?? 0 }),
+    );
+  }
+  return { ok: true };
+}
+
+export async function deleteChecklistStage(ctx: FcContext, id: string) {
+  requireRole(ctx, ["admin"]);
+  check(
+    await db().from("fc_checklist_stages").delete().eq("organization_id", ctx.orgId).eq("id", id),
+  );
+  return { ok: true };
+}
+
+export async function reorderChecklistStages(ctx: FcContext, ids: string[]) {
+  requireRole(ctx, ["admin"]);
+  await reorder("fc_checklist_stages", ctx.orgId, ids);
+  return { ok: true };
+}
+
+export async function saveChecklistItem(
+  ctx: FcContext,
+  input: { id?: string | undefined; stageId: string; label: string; required: boolean },
+) {
+  requireRole(ctx, ["admin"]);
+  const { data: stage } = await db()
+    .from("fc_checklist_stages")
+    .select("id")
+    .eq("organization_id", ctx.orgId)
+    .eq("id", input.stageId)
+    .maybeSingle();
+  if (!stage) fail("Etapa não encontrada.");
+  if (input.id) {
+    check(
+      await db()
+        .from("fc_checklist_template_items")
+        .update({ label: input.label.trim(), required: input.required, stage_id: input.stageId })
+        .eq("organization_id", ctx.orgId)
+        .eq("id", input.id),
+    );
+  } else {
+    const { count } = await db()
+      .from("fc_checklist_template_items")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", ctx.orgId)
+      .eq("stage_id", input.stageId);
+    check(
+      await db()
+        .from("fc_checklist_template_items")
+        .insert({
+          organization_id: ctx.orgId,
+          stage_id: input.stageId,
+          label: input.label.trim(),
+          required: input.required,
+          position: count ?? 0,
+        }),
+    );
+  }
+  return { ok: true };
+}
+
+export async function deleteChecklistItem(ctx: FcContext, id: string) {
+  requireRole(ctx, ["admin"]);
+  check(
+    await db()
+      .from("fc_checklist_template_items")
+      .delete()
+      .eq("organization_id", ctx.orgId)
+      .eq("id", id),
+  );
+  return { ok: true };
+}
+
+export async function reorderChecklistItems(ctx: FcContext, stageId: string, ids: string[]) {
+  requireRole(ctx, ["admin"]);
+  await reorder("fc_checklist_template_items", ctx.orgId, ids, { stage_id: stageId });
+  return { ok: true };
+}
+
+/* ============================== Serviços ============================== */
+
+type ServiceRow = {
+  id: string;
+  organization_id: string;
+  customer_id: string;
+  service_type_id: string | null;
+  service_type_name: string;
+  description: string | null;
+  customer_phone: string | null;
+  address: string;
+  scheduled_start: string;
+  scheduled_end: string;
+  price: number | null;
+  cleaner_id: string | null;
+  status: StoredStatus;
+  postponed_without_date: boolean;
+  internal_notes: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+  customer: { id: string; name: string; phone: string | null } | null;
+  cleaner: { id: string; full_name: string; photo_path: string | null } | null;
+};
+
+const SERVICE_SELECT =
+  "*, customer:fc_customers(id, name, phone), cleaner:fc_cleaners(id, full_name, photo_path)";
+
+/** Remove o que o higienizador não deve ver (valor e observações internas). */
+function shapeService(ctx: FcContext, row: ServiceRow, now = Date.now()) {
+  const base = { ...row, effective_status: effectiveStatus(row, now) };
+  if (ctx.role === "cleaner") {
+    const { price: _p, internal_notes: _n, ...rest } = base;
+    return { ...rest, price: null as number | null, internal_notes: null as string | null };
+  }
+  return base;
+}
+
+export type ServiceView = ReturnType<typeof shapeService> & {
+  progress?: { done: number; total: number };
+};
+
+async function loadServiceForCtx(ctx: FcContext, serviceId: string): Promise<ServiceRow> {
+  let q = db()
+    .from("fc_services")
+    .select(SERVICE_SELECT)
+    .eq("organization_id", ctx.orgId)
+    .eq("id", serviceId);
+  if (ctx.role === "cleaner")
+    q = q.eq("cleaner_id", ctx.cleanerId ?? "00000000-0000-0000-0000-000000000000");
+  const { data } = await q.maybeSingle();
+  if (!data) fail("Serviço não encontrado.");
+  return data as ServiceRow;
+}
+
+export async function listServices(
+  ctx: FcContext,
+  filters: {
+    from?: string | undefined;
+    to?: string | undefined;
+    status?: ServiceStatus | undefined;
+    cleanerId?: string | undefined;
+    serviceTypeId?: string | undefined;
+    customerId?: string | undefined;
+    search?: string | undefined;
+  },
+): Promise<ServiceView[]> {
+  let q = db()
+    .from("fc_services")
+    .select(SERVICE_SELECT)
+    .eq("organization_id", ctx.orgId)
+    .order("scheduled_start", { ascending: true })
+    .limit(2000);
+
+  if (ctx.role === "cleaner")
+    q = q.eq("cleaner_id", ctx.cleanerId ?? "00000000-0000-0000-0000-000000000000");
+  else if (filters.cleanerId) q = q.eq("cleaner_id", filters.cleanerId);
+  if (filters.from) q = q.gte("scheduled_start", filters.from);
+  if (filters.to) q = q.lte("scheduled_start", filters.to);
+  if (filters.serviceTypeId) q = q.eq("service_type_id", filters.serviceTypeId);
+  if (filters.customerId) q = q.eq("customer_id", filters.customerId);
+
+  const rows = (check(await q) ?? []) as ServiceRow[];
+  const now = Date.now();
+  let shaped: ServiceView[] = rows.map((r) => shapeService(ctx, r, now));
+  if (filters.status) shaped = shaped.filter((s) => s.effective_status === filters.status);
+  if (filters.search?.trim()) {
+    const s = filters.search.trim().toLowerCase();
+    shaped = shaped.filter(
+      (x) =>
+        x.customer?.name.toLowerCase().includes(s) ||
+        x.address.toLowerCase().includes(s) ||
+        x.service_type_name.toLowerCase().includes(s),
+    );
+  }
+
+  // Progresso do checklist de cada serviço.
+  const ids = shaped.map((s) => s.id);
+  if (ids.length) {
+    const items = (check(
+      await db()
+        .from("fc_service_checklist_items")
+        .select("service_id, done")
+        .eq("organization_id", ctx.orgId)
+        .in("service_id", ids),
+    ) ?? []) as { service_id: string; done: boolean }[];
+    const map = new Map<string, { done: number; total: number }>();
+    for (const it of items) {
+      const p = map.get(it.service_id) ?? { done: 0, total: 0 };
+      p.total += 1;
+      if (it.done) p.done += 1;
+      map.set(it.service_id, p);
+    }
+    shaped = shaped.map((s) => ({ ...s, progress: map.get(s.id) ?? { done: 0, total: 0 } }));
+  }
+
+  const urls = await signPaths(shaped.map((s) => s.cleaner?.photo_path ?? ""));
+  return shaped.map((s) => ({
+    ...s,
+    cleaner: s.cleaner
+      ? {
+          ...s.cleaner,
+          photo_url: s.cleaner.photo_path ? (urls.get(s.cleaner.photo_path) ?? null) : null,
+        }
+      : null,
+  })) as ServiceView[];
+}
+
+async function logEvent(
+  ctx: FcContext,
+  serviceId: string,
+  eventType: string,
+  opts: { from?: string | null; to?: string | null; details?: Record<string, unknown> } = {},
+) {
+  await db()
+    .from("fc_service_events")
+    .insert({
+      organization_id: ctx.orgId,
+      service_id: serviceId,
+      event_type: eventType,
+      from_value: opts.from ?? null,
+      to_value: opts.to ?? null,
+      details: opts.details ?? {},
+      user_id: ctx.userId,
+    });
+}
+
+/** Copia o checklist padrão VIGENTE para o serviço (cópia independente). */
+async function snapshotChecklist(ctx: FcContext, serviceId: string) {
+  await ensureDefaults(ctx.orgId);
+  const stages = (check(
+    await db()
+      .from("fc_checklist_stages")
+      .select("id, name, position")
+      .eq("organization_id", ctx.orgId)
+      .order("position"),
+  ) ?? []) as { id: string; name: string; position: number }[];
+  const items = (check(
+    await db()
+      .from("fc_checklist_template_items")
+      .select("stage_id, label, required, position")
+      .eq("organization_id", ctx.orgId)
+      .order("position"),
+  ) ?? []) as { stage_id: string; label: string; required: boolean; position: number }[];
+
+  const rows = stages.flatMap((stage, stageIdx) =>
+    items
+      .filter((i) => i.stage_id === stage.id)
+      .map((i, idx) => ({
+        organization_id: ctx.orgId,
+        service_id: serviceId,
+        stage_name: stage.name,
+        stage_position: stageIdx,
+        label: i.label,
+        required: i.required,
+        position: idx,
+      })),
+  );
+  if (rows.length) check(await db().from("fc_service_checklist_items").insert(rows));
+}
+
+export type ServiceInput = {
+  customerId?: string | undefined;
+  newCustomer?:
+    { name: string; phone?: string | undefined; email?: string | undefined } | undefined;
+  customerPhone?: string | null | undefined;
+  address: string;
+  serviceTypeId: string;
+  description?: string | null | undefined;
+  scheduledStart: string;
+  scheduledEnd: string;
+  price?: number | null | undefined;
+  cleanerId?: string | null | undefined;
+  internalNotes?: string | null | undefined;
+};
+
+async function serviceTypeName(ctx: FcContext, id: string) {
+  const { data } = await db()
+    .from("fc_service_types")
+    .select("name")
+    .eq("organization_id", ctx.orgId)
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) fail("Tipo de serviço inválido.");
+  return data.name as string;
+}
+
+async function assertActiveCleaner(ctx: FcContext, cleanerId: string) {
+  const cleaner = await loadCleaner(ctx, cleanerId);
+  if (cleaner.status !== "active") fail("O higienizador selecionado está inativo.");
+}
+
+export async function createService(ctx: FcContext, input: ServiceInput) {
+  requireRole(ctx, ["admin", "manager"]);
+  if (new Date(input.scheduledEnd) <= new Date(input.scheduledStart))
+    fail("O horário final precisa ser depois do inicial.");
+
+  let customerId = input.customerId ?? null;
+  if (!customerId) {
+    if (!input.newCustomer) fail("Selecione ou cadastre um cliente.");
+    const created = await createCustomer(ctx, {
+      name: input.newCustomer.name,
+      phone: input.newCustomer.phone ?? input.customerPhone ?? null,
+      email: input.newCustomer.email ?? null,
+      address: input.address,
+    });
+    customerId = created.id;
+  }
+  if (input.cleanerId) await assertActiveCleaner(ctx, input.cleanerId);
+
+  const row = check(
+    await db()
+      .from("fc_services")
+      .insert({
+        organization_id: ctx.orgId,
+        customer_id: customerId,
+        service_type_id: input.serviceTypeId,
+        service_type_name: await serviceTypeName(ctx, input.serviceTypeId),
+        description: input.description?.trim() || null,
+        customer_phone: input.customerPhone?.trim() || null,
+        address: input.address.trim(),
+        scheduled_start: input.scheduledStart,
+        scheduled_end: input.scheduledEnd,
+        price: input.price ?? null,
+        cleaner_id: input.cleanerId || null,
+        internal_notes: input.internalNotes?.trim() || null,
+        status: "not_started",
+        created_by: ctx.userId,
+      })
+      .select("id")
+      .single(),
+  ) as { id: string };
+
+  await snapshotChecklist(ctx, row.id);
+  await logEvent(ctx, row.id, "created", { to: "not_started" });
+  return row;
+}
+
+export async function updateService(ctx: FcContext, serviceId: string, input: ServiceInput) {
+  requireRole(ctx, ["admin", "manager"]);
+  const current = await loadServiceForCtx(ctx, serviceId);
+  if (new Date(input.scheduledEnd) <= new Date(input.scheduledStart))
+    fail("O horário final precisa ser depois do inicial.");
+  if (!input.customerId) fail("Selecione o cliente.");
+  if (input.cleanerId && input.cleanerId !== current.cleaner_id)
+    await assertActiveCleaner(ctx, input.cleanerId);
+
+  const patch: Record<string, unknown> = {
+    customer_id: input.customerId,
+    service_type_id: input.serviceTypeId,
+    service_type_name:
+      input.serviceTypeId === current.service_type_id
+        ? current.service_type_name
+        : await serviceTypeName(ctx, input.serviceTypeId),
+    description: input.description?.trim() || null,
+    customer_phone: input.customerPhone?.trim() || null,
+    address: input.address.trim(),
+    scheduled_start: input.scheduledStart,
+    scheduled_end: input.scheduledEnd,
+    price: input.price ?? null,
+    cleaner_id: input.cleanerId || null,
+    internal_notes: input.internalNotes?.trim() || null,
+  };
+  const rescheduled =
+    new Date(current.scheduled_start).getTime() !== new Date(input.scheduledStart).getTime() ||
+    new Date(current.scheduled_end).getTime() !== new Date(input.scheduledEnd).getTime();
+  if (rescheduled) patch["postponed_without_date"] = false;
+
+  check(
+    await db()
+      .from("fc_services")
+      .update(patch)
+      .eq("organization_id", ctx.orgId)
+      .eq("id", serviceId),
+  );
+
+  if (rescheduled) {
+    await logEvent(ctx, serviceId, "rescheduled", {
+      from: current.scheduled_start,
+      to: input.scheduledStart,
+      details: { from_end: current.scheduled_end, to_end: input.scheduledEnd },
+    });
+  }
+  if ((current.cleaner_id ?? null) !== (input.cleanerId || null)) {
+    await logEvent(ctx, serviceId, "cleaner_changed", {
+      from: current.cleaner_id,
+      to: input.cleanerId || null,
+    });
+  }
+  await logEvent(ctx, serviceId, "updated");
+  return { ok: true };
+}
+
+export async function deleteService(ctx: FcContext, serviceId: string) {
+  requireRole(ctx, ["admin"]);
+  await loadServiceForCtx(ctx, serviceId);
+  const photos = (check(
+    await db()
+      .from("fc_service_photos")
+      .select("storage_path")
+      .eq("organization_id", ctx.orgId)
+      .eq("service_id", serviceId),
+  ) ?? []) as { storage_path: string }[];
+  check(
+    await db().from("fc_services").delete().eq("organization_id", ctx.orgId).eq("id", serviceId),
+  );
+  if (photos.length)
+    await db()
+      .storage.from(BUCKET)
+      .remove(photos.map((p) => p.storage_path));
+  return { ok: true };
+}
+
+export async function changeServiceStatus(
+  ctx: FcContext,
+  serviceId: string,
+  input: {
+    to: StoredStatus;
+    newStart?: string | undefined;
+    newEnd?: string | undefined;
+    reason?: string | undefined;
+  },
+) {
+  const current = await loadServiceForCtx(ctx, serviceId);
+  if (!canTransition(current.status, input.to, ctx.role)) {
+    fail(`Não é possível mudar de "${current.status}" para "${input.to}".`);
+  }
+
+  const patch: Record<string, unknown> = { status: input.to };
+  const nowIso = new Date().toISOString();
+
+  if (input.to === "in_progress") {
+    if (!current.started_at) patch["started_at"] = nowIso;
+    patch["finished_at"] = null;
+  }
+
+  if (input.to === "finished") {
+    const items = (check(
+      await db()
+        .from("fc_service_checklist_items")
+        .select("required, done")
+        .eq("organization_id", ctx.orgId)
+        .eq("service_id", serviceId),
+    ) ?? []) as { required: boolean; done: boolean }[];
+    const missing = items.filter((i) => i.required && !i.done).length;
+    if (missing > 0)
+      fail(`Conclua as ${missing} tarefa(s) obrigatória(s) do checklist antes de finalizar.`);
+    patch["finished_at"] = nowIso;
+  }
+
+  let rescheduled = false;
+  if (input.to === "postponed") {
+    if (input.newStart && input.newEnd) {
+      if (new Date(input.newEnd) <= new Date(input.newStart))
+        fail("O horário final precisa ser depois do inicial.");
+      patch["scheduled_start"] = input.newStart;
+      patch["scheduled_end"] = input.newEnd;
+      patch["postponed_without_date"] = false;
+      rescheduled = true;
+    } else {
+      patch["postponed_without_date"] = true;
+    }
+  } else {
+    patch["postponed_without_date"] = false;
+  }
+
+  check(
+    await db()
+      .from("fc_services")
+      .update(patch)
+      .eq("organization_id", ctx.orgId)
+      .eq("id", serviceId),
+  );
+  await logEvent(ctx, serviceId, "status_changed", {
+    from: current.status,
+    to: input.to,
+    details: input.reason?.trim() ? { reason: input.reason.trim() } : {},
+  });
+  if (rescheduled) {
+    await logEvent(ctx, serviceId, "rescheduled", {
+      from: current.scheduled_start,
+      to: input.newStart ?? null,
+      details: {
+        from_end: current.scheduled_end,
+        to_end: input.newEnd ?? null,
+        reason: "Adiamento",
+      },
+    });
+  }
+  return { ok: true };
+}
+
+export async function toggleChecklistItem(
+  ctx: FcContext,
+  serviceId: string,
+  itemId: string,
+  done: boolean,
+) {
+  const service = await loadServiceForCtx(ctx, serviceId);
+  if (service.status === "finished")
+    fail("O serviço já foi finalizado; o checklist está somente para consulta.");
+  if (ctx.role === "cleaner" && service.status !== "in_progress")
+    fail("Inicie o atendimento para marcar o checklist.");
+
+  const { data: item } = await db()
+    .from("fc_service_checklist_items")
+    .select("id, label, done")
+    .eq("organization_id", ctx.orgId)
+    .eq("service_id", serviceId)
+    .eq("id", itemId)
+    .maybeSingle();
+  if (!item) fail("Tarefa não encontrada.");
+  if (item.done === done) return { ok: true };
+
+  check(
+    await db()
+      .from("fc_service_checklist_items")
+      .update({
+        done,
+        done_at: done ? new Date().toISOString() : null,
+        done_by: done ? ctx.userId : null,
+      })
+      .eq("organization_id", ctx.orgId)
+      .eq("id", itemId),
+  );
+  await logEvent(ctx, serviceId, "checklist_item", {
+    to: done ? "done" : "undone",
+    details: { item: item.label },
+  });
+  return { ok: true };
+}
+
+export async function addServicePhoto(
+  ctx: FcContext,
+  serviceId: string,
+  path: string,
+  kind: "before" | "after",
+) {
+  const service = await loadServiceForCtx(ctx, serviceId);
+  if (!path.startsWith(`${ctx.orgId}/services/${serviceId}/`)) fail("Caminho de imagem inválido.");
+  if (ctx.role === "cleaner" && service.status === "finished") fail("O serviço já foi finalizado.");
+  await assertUploaded(path);
+  check(
+    await db().from("fc_service_photos").insert({
+      organization_id: ctx.orgId,
+      service_id: serviceId,
+      kind,
+      storage_path: path,
+      uploaded_by: ctx.userId,
+    }),
+  );
+  await logEvent(ctx, serviceId, "photo_added", { to: kind });
+  return { ok: true };
+}
+
+export async function removeServicePhoto(ctx: FcContext, serviceId: string, photoId: string) {
+  const service = await loadServiceForCtx(ctx, serviceId);
+  const { data: photo } = await db()
+    .from("fc_service_photos")
+    .select("id, storage_path, kind, uploaded_by")
+    .eq("organization_id", ctx.orgId)
+    .eq("service_id", serviceId)
+    .eq("id", photoId)
+    .maybeSingle();
+  if (!photo) fail("Foto não encontrada.");
+  if (
+    ctx.role === "cleaner" &&
+    (photo.uploaded_by !== ctx.userId || service.status === "finished")
+  ) {
+    fail("Você só pode remover fotos que enviou, antes de finalizar o serviço.");
+  }
+  check(
+    await db()
+      .from("fc_service_photos")
+      .delete()
+      .eq("organization_id", ctx.orgId)
+      .eq("id", photoId),
+  );
+  await db().storage.from(BUCKET).remove([photo.storage_path]);
+  await logEvent(ctx, serviceId, "photo_removed", { from: photo.kind });
+  return { ok: true };
+}
+
+export async function addServiceNote(ctx: FcContext, serviceId: string, body: string) {
+  await loadServiceForCtx(ctx, serviceId);
+  check(
+    await db().from("fc_service_notes").insert({
+      organization_id: ctx.orgId,
+      service_id: serviceId,
+      author_id: ctx.userId,
+      author_role: ctx.role,
+      body: body.trim(),
+    }),
+  );
+  await logEvent(ctx, serviceId, "note_added");
+  return { ok: true };
+}
+
+async function namesFor(userIds: (string | null)[]) {
+  const ids = Array.from(new Set(userIds.filter(Boolean))) as string[];
+  if (!ids.length) return new Map<string, string>();
+  const { data } = await db().from("profiles").select("id, full_name, email").in("id", ids);
+  return new Map(
+    ((data ?? []) as { id: string; full_name: string | null; email: string | null }[]).map((p) => [
+      p.id,
+      p.full_name || p.email || "Usuário",
+    ]),
+  );
+}
+
+export async function getServiceDetail(ctx: FcContext, serviceId: string) {
+  const row = await loadServiceForCtx(ctx, serviceId);
+  const [photosRes, itemsRes, notesRes, eventsRes, customerRes] = await Promise.all([
+    db()
+      .from("fc_service_photos")
+      .select("*")
+      .eq("organization_id", ctx.orgId)
+      .eq("service_id", serviceId)
+      .order("created_at"),
+    db()
+      .from("fc_service_checklist_items")
+      .select("*")
+      .eq("organization_id", ctx.orgId)
+      .eq("service_id", serviceId)
+      .order("stage_position")
+      .order("position"),
+    db()
+      .from("fc_service_notes")
+      .select("*")
+      .eq("organization_id", ctx.orgId)
+      .eq("service_id", serviceId)
+      .order("created_at"),
+    db()
+      .from("fc_service_events")
+      .select("*")
+      .eq("organization_id", ctx.orgId)
+      .eq("service_id", serviceId)
+      .order("created_at", { ascending: false }),
+    db()
+      .from("fc_customers")
+      .select("id, name, phone, email, address")
+      .eq("organization_id", ctx.orgId)
+      .eq("id", row.customer_id)
+      .maybeSingle(),
+  ]);
+
+  const photos = (check(photosRes) ?? []) as {
+    id: string;
+    kind: "before" | "after";
+    storage_path: string;
+    uploaded_by: string | null;
+    created_at: string;
+  }[];
+  const items = (check(itemsRes) ?? []) as {
+    id: string;
+    stage_name: string;
+    stage_position: number;
+    label: string;
+    required: boolean;
+    position: number;
+    done: boolean;
+    done_at: string | null;
+    done_by: string | null;
+  }[];
+  const notes = (check(notesRes) ?? []) as {
+    id: string;
+    author_id: string | null;
+    author_role: FcRole;
+    body: string;
+    created_at: string;
+  }[];
+  const events = (check(eventsRes) ?? []) as {
+    id: string;
+    event_type: string;
+    from_value: string | null;
+    to_value: string | null;
+    details: Record<string, string | null>;
+    user_id: string | null;
+    created_at: string;
+  }[];
+
+  // Nomes de higienizadores citados em trocas de responsável.
+  const cleanerIds = events
+    .filter((e) => e.event_type === "cleaner_changed")
+    .flatMap((e) => [e.from_value, e.to_value])
+    .filter(Boolean) as string[];
+  const cleanerNames = new Map<string, string>();
+  if (cleanerIds.length && ctx.role !== "cleaner") {
+    const { data } = await db()
+      .from("fc_cleaners")
+      .select("id, full_name")
+      .eq("organization_id", ctx.orgId)
+      .in("id", cleanerIds);
+    for (const c of (data ?? []) as { id: string; full_name: string }[])
+      cleanerNames.set(c.id, c.full_name);
+  }
+
+  const [urls, names] = await Promise.all([
+    signPaths([...photos.map((p) => p.storage_path), row.cleaner?.photo_path ?? ""]),
+    namesFor([
+      ...items.map((i) => i.done_by),
+      ...notes.map((n) => n.author_id),
+      ...events.map((e) => e.user_id),
+    ]),
+  ]);
+
+  const service = shapeService(ctx, row);
+  return {
+    viewerRole: ctx.role,
+    viewerUserId: ctx.userId,
+    service: {
+      ...service,
+      cleaner: service.cleaner
+        ? {
+            ...service.cleaner,
+            photo_url: service.cleaner.photo_path
+              ? (urls.get(service.cleaner.photo_path) ?? null)
+              : null,
+          }
+        : null,
+    },
+    customer: (customerRes.data ?? null) as {
+      id: string;
+      name: string;
+      phone: string | null;
+      email: string | null;
+      address: string | null;
+    } | null,
+    photos: photos.map((p) => ({
+      ...p,
+      url: urls.get(p.storage_path) ?? null,
+      mine: p.uploaded_by === ctx.userId,
+    })),
+    checklist: items.map((i) => ({
+      ...i,
+      done_by_name: i.done_by ? (names.get(i.done_by) ?? null) : null,
+    })),
+    notes: notes.map((n) => ({
+      ...n,
+      author_name: n.author_id ? (names.get(n.author_id) ?? null) : null,
+    })),
+    // O histórico (com nomes da equipe) é exclusivo de administrador e gestor.
+    events: (ctx.role === "cleaner" ? [] : events).map((e) => ({
+      ...e,
+      user_name: e.user_id ? (names.get(e.user_id) ?? null) : null,
+      from_label:
+        e.event_type === "cleaner_changed" && e.from_value
+          ? (cleanerNames.get(e.from_value) ?? "—")
+          : null,
+      to_label:
+        e.event_type === "cleaner_changed" && e.to_value
+          ? (cleanerNames.get(e.to_value) ?? "—")
+          : null,
+    })),
+  };
+}
+
+/* ============================== Painéis ============================== */
+
+export async function getDashboard(ctx: FcContext, tzOffsetMinutes: number) {
+  requireRole(ctx, ["admin", "manager"]);
+  const services = await listServices(ctx, {});
+  const now = Date.now();
+  // Dia "hoje" no fuso do navegador do usuário.
+  const local = new Date(now - tzOffsetMinutes * 60000);
+  const startUtc =
+    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) +
+    tzOffsetMinutes * 60000;
+  const endUtc = startUtc + 86400000;
+  const monthStart =
+    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) + tzOffsetMinutes * 60000;
+
+  const today = services.filter((s) => {
+    const t = new Date(s.scheduled_start).getTime();
+    return t >= startUtc && t < endUtc;
+  });
+  const by = (st: ServiceStatus) => services.filter((s) => s.effective_status === st);
+  const finishedThisMonth = services.filter(
+    (s) =>
+      s.status === "finished" && s.finished_at && new Date(s.finished_at).getTime() >= monthStart,
+  );
+
+  const { count: cleanerCount } = await db()
+    .from("fc_cleaners")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", ctx.orgId)
+    .eq("status", "active");
+
+  return {
+    role: ctx.role,
+    counts: {
+      today: today.length,
+      not_started: by("not_started").length,
+      in_progress: by("in_progress").length,
+      postponed: by("postponed").length,
+      overdue: by("overdue").length,
+      finished_month: finishedThisMonth.length,
+      cleaners: cleanerCount ?? 0,
+    },
+    revenue_month:
+      ctx.role === "admin"
+        ? finishedThisMonth.reduce((sum, s) => sum + Number(s.price ?? 0), 0)
+        : null,
+    today,
+    overdue: by("overdue").slice(0, 10),
+    upcoming: services
+      .filter((s) => new Date(s.scheduled_start).getTime() >= now && s.status !== "finished")
+      .slice(0, 8),
+  };
+}
+
+export async function getCleanerHome(ctx: FcContext) {
+  if (ctx.role !== "cleaner") fail("Área exclusiva do higienizador.");
+  const cleaner = await loadCleaner(ctx, ctx.cleanerId!);
+  const services = await listServices(ctx, {});
+  const now = Date.now();
+  const urls = await signPaths([cleaner.photo_path ?? ""]);
+  const open = services.filter((s) => s.status !== "finished");
+  return {
+    cleaner: {
+      id: cleaner.id,
+      full_name: cleaner.full_name,
+      photo_url: cleaner.photo_path ? (urls.get(cleaner.photo_path) ?? null) : null,
+    },
+    next:
+      open
+        .filter((s) => s.status !== "in_progress" && new Date(s.scheduled_end).getTime() >= now)
+        .sort((a, b) => a.scheduled_start.localeCompare(b.scheduled_start))[0] ?? null,
+    // "Hoje" é calculado no aparelho, no fuso do higienizador.
+    services,
+  };
+}
+
+/* ============================== Equipe ============================== */
+
+export async function listTeam(ctx: FcContext) {
+  requireRole(ctx, ["admin"]);
+  const members = (check(
+    await db()
+      .from("fc_members")
+      .select("id, user_id, role, status, created_at")
+      .eq("organization_id", ctx.orgId)
+      .order("created_at"),
+  ) ?? []) as { id: string; user_id: string; role: FcRole; status: string; created_at: string }[];
+  const { data: profiles } = await db()
+    .from("profiles")
+    .select("id, full_name, email")
+    .in("id", members.map((m) => m.user_id).concat(["00000000-0000-0000-0000-000000000000"]));
+  const map = new Map(
+    ((profiles ?? []) as { id: string; full_name: string | null; email: string | null }[]).map(
+      (p) => [p.id, p],
+    ),
+  );
+  return members
+    .filter((m) => m.role !== "cleaner")
+    .map((m) => ({
+      ...m,
+      name: map.get(m.user_id)?.full_name ?? null,
+      email: map.get(m.user_id)?.email ?? null,
+      isMe: m.user_id === ctx.userId,
+    }));
+}
+
+export async function addTeamMember(
+  ctx: FcContext,
+  input: {
+    email: string;
+    fullName: string;
+    role: "admin" | "manager";
+    password?: string | undefined;
+  },
+) {
+  requireRole(ctx, ["admin"]);
+  const email = input.email.trim().toLowerCase();
+  let userId = await findUserIdByEmail(email);
+  if (userId) await assertLinkable(userId, ctx.orgId);
+  if (!userId) {
+    if (!input.password || input.password.length < 8)
+      fail("Conta inexistente: defina uma senha inicial de pelo menos 8 caracteres.");
+    const { data, error } = await db().auth.admin.createUser({
+      email,
+      password: input.password,
+      email_confirm: true,
+      user_metadata: { full_name: input.fullName },
+    });
+    if (error || !data?.user) fail(error?.message ?? "Não foi possível criar a conta.");
+    userId = data.user.id as string;
+  }
+  const { data: other } = await db()
+    .from("fc_members")
+    .select("organization_id")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+  if (other && other.organization_id !== ctx.orgId)
+    fail("Este e-mail já está vinculado ao FlowClean de outra empresa.");
+  check(
+    await db().from("fc_members").upsert(
+      {
+        organization_id: ctx.orgId,
+        user_id: userId,
+        role: input.role,
+        status: "active",
+        created_by: ctx.userId,
+      },
+      { onConflict: "organization_id,user_id" },
+    ),
+  );
+  return { ok: true };
+}
+
+export async function updateTeamMember(
+  ctx: FcContext,
+  memberId: string,
+  input: { role: "admin" | "manager"; status: "active" | "inactive" },
+) {
+  requireRole(ctx, ["admin"]);
+  const { data: member } = await db()
+    .from("fc_members")
+    .select("user_id, role")
+    .eq("organization_id", ctx.orgId)
+    .eq("id", memberId)
+    .maybeSingle();
+  if (!member || member.role === "cleaner") fail("Membro não encontrado.");
+  if (member.user_id === ctx.userId) fail("Você não pode alterar o seu próprio acesso.");
+  check(
+    await db().from("fc_members").update(input).eq("organization_id", ctx.orgId).eq("id", memberId),
+  );
+  return { ok: true };
+}

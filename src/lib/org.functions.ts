@@ -140,6 +140,11 @@ export const bootstrapOrganization = createServerFn({ method: "POST" })
     const { data: existing } = await supabase.from("profiles").select("organization_id").eq("id", userId).maybeSingle();
     if (existing?.organization_id) return { orgId: existing.organization_id, created: false };
 
+    // Higienizadores do FlowClean não criam workspace do LeadFlow.
+    const { resolveFcContext } = await import("@/lib/flowclean/flowclean.server");
+    const fc = await resolveFcContext(userId);
+    if (fc?.role === "cleaner") throw new Error("Seu acesso é exclusivo da área do higienizador no FlowClean.");
+
     const { createOrganizationForUser, seedDemoData } = await import("@/lib/org.server");
     const { orgId, pipelineId } = await createOrganizationForUser(userId, data.name, data.fullName);
     if (data.seedDemo) await seedDemoData(orgId, pipelineId, userId);

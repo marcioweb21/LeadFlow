@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -50,7 +50,10 @@ import {
   HelpCircle,
   User,
   SlidersHorizontal,
+  LayoutGrid,
 } from "lucide-react";
+import { myProductsQuery } from "@/lib/flowclean/queries";
+import { availableProducts } from "@/lib/platform-products";
 import { toast } from "sonner";
 import { clearStoredSession } from "@/lib/auth-session";
 import { getWorkspace, bootstrapOrganization } from "@/lib/org.functions";
@@ -309,14 +312,18 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { data, isLoading, refetch } = useQuery(workspaceQuery);
   const { data: access } = useQuery(myAccessQuery);
+  const { data: products, isLoading: productsLoading } = useQuery(myProductsQuery);
+  const hasOtherSystems = products ? availableProducts(products).length > 1 : false;
 
-  if (isLoading) {
+  if (isLoading || (!data?.organization && productsLoading)) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Carregando…</div>
     );
   }
 
   if (!data?.organization) {
+    // Quem só tem acesso ao FlowClean (ex.: higienizador) não cria workspace do LeadFlow.
+    if (products?.flowclean && !products.leadflow) return <Navigate to="/sistemas" replace />;
     return <OnboardingCard onDone={() => refetch()} />;
   }
 
@@ -497,6 +504,14 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
             <DropdownMenuItem onSelect={() => navigate({ to: "/configuracoes" })}>
               <SlidersHorizontal className="mr-2 h-4 w-4" /> Preferências
             </DropdownMenuItem>
+            {hasOtherSystems && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => navigate({ to: "/sistemas", search: { escolher: true } })}>
+                  <LayoutGrid className="mr-2 h-4 w-4" /> Trocar de sistema
+                </DropdownMenuItem>
+              </>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => void signOut()}>
               <LogOut className="mr-2 h-4 w-4" /> Sair

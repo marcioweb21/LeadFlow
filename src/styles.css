@@ -237,3 +237,21 @@ svg.lucide {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* ---- FlowClean: identidade própria (turquesa) sobre os mesmos componentes ---- */
+[data-product="flowclean"] {
+  --primary: oklch(0.56 0.105 192);
+  --primary-foreground: oklch(0.99 0.005 190);
+  --ring: oklch(0.56 0.105 192);
+  --accent: oklch(0.95 0.035 192);
+  --accent-foreground: oklch(0.34 0.07 195);
+  --sidebar-primary: oklch(0.56 0.105 192);
+}
+.dark [data-product="flowclean"],
+[data-product="flowclean"].dark {
+  --primary: oklch(0.7 0.11 190);
+  --primary-foreground: oklch(0.2 0.03 200);
+  --ring: oklch(0.7 0.11 190);
+  --accent: oklch(0.32 0.05 195);
+  --accent-foreground: oklch(0.95 0.02 190);
+}

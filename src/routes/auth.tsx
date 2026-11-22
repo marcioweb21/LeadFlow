@@ -42,7 +42,7 @@ function AuthPage() {
       clearStoredSession();
       const result = await authenticate({ data: credentials });
       storeSession(result.session);
-      await navigate({ to: "/dashboard", replace: true });
+      await navigate({ to: "/sistemas", replace: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Não foi possível autenticar";
       toast.error(
@@ -84,7 +84,7 @@ function AuthPage() {
           user: { id: session.user.id, email: session.user.email },
         });
         window.history.replaceState({}, "", url.pathname);
-        await navigate({ to: "/dashboard", replace: true });
+        await navigate({ to: "/sistemas", replace: true });
       } catch (err) {
         if (!cancelled) toast.error(err instanceof Error ? err.message : "Falha no login com Google");
       }
