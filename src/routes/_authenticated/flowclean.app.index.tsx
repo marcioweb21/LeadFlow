@@ -29,6 +29,7 @@ import {
 } from "@/components/flowclean/ui";
 import { ServiceCard } from "@/components/flowclean/service-card";
 import { FcThemeToggle } from "@/components/flowclean/theme";
+import { FcOrgSwitcher } from "@/components/flowclean/org-switcher";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -91,6 +92,9 @@ function CleanerHome() {
               <RefreshCw className={cn("h-5 w-5", isFetching && "animate-spin")} />
             </button>
           </div>
+        </div>
+        <div className="mx-auto mt-3 flex max-w-xl empty:hidden">
+          <FcOrgSwitcher variant="light" />
         </div>
         <div className="mx-auto mt-6 flex max-w-xl items-center gap-4">
           <div className="relative">

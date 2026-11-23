@@ -8,6 +8,7 @@ import { activateFc } from "@/lib/flowclean.functions";
 import { fcSessionQuery } from "@/lib/flowclean/queries";
 import { FlowCleanMark } from "@/components/flowclean/brand";
 import { FcThemeProvider } from "@/components/flowclean/theme";
+import { FcOrgSwitcher } from "@/components/flowclean/org-switcher";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -158,6 +159,10 @@ function ActivationScreen({ companyName }: { companyName: string }) {
             Voltar
           </Link>
         </Button>
+        <div className="mt-4 border-t border-border pt-4 [&:not(:has(button))]:hidden">
+          <p className="mb-2 text-xs text-muted-foreground">Ou abrir o FlowClean de outra empresa:</p>
+          <FcOrgSwitcher />
+        </div>
       </div>
     </div>
   );

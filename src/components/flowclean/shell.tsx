@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { InstallAppMenuItem } from "@/components/install-app";
+import { FcOrgSwitcher } from "@/components/flowclean/org-switcher";
 
 type NavItem = {
   to: string;
@@ -116,6 +117,9 @@ export function FcShell({
     <aside className="flex h-screen w-[264px] max-w-[85vw] flex-col border-r border-sidebar-border bg-sidebar">
       <div className="flex h-16 items-center px-4">
         <FlowCleanWordmark subtitle={session?.companyName ?? "Higienização profissional"} />
+      </div>
+      <div className="px-3 empty:hidden">
+        <FcOrgSwitcher />
       </div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
         {items.map((item) => {

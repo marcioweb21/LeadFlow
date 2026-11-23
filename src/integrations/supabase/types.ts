@@ -5108,6 +5108,7 @@ export type Database = {
         Row: {
           created_at: string
           email: string | null
+          fc_organization_id: string | null
           full_name: string | null
           id: string
           organization_id: string | null
@@ -5115,6 +5116,7 @@ export type Database = {
         Insert: {
           created_at?: string
           email?: string | null
+          fc_organization_id?: string | null
           full_name?: string | null
           id: string
           organization_id?: string | null
@@ -5122,11 +5124,19 @@ export type Database = {
         Update: {
           created_at?: string
           email?: string | null
+          fc_organization_id?: string | null
           full_name?: string | null
           id?: string
           organization_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "profiles_fc_organization_id_fkey"
+            columns: ["fc_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "profiles_organization_id_fkey"
             columns: ["organization_id"]

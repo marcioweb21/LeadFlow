@@ -63,6 +63,18 @@ export const getFcSession = createServerFn({ method: "GET" })
     };
   });
 
+/** Empresas do FlowClean do usuário (troca de organização). */
+export const fcListMyOrganizations = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => (await server()).listFcOrganizations(context.userId));
+
+export const fcSwitchOrganization = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ orgId: uuid }).parse(input))
+  .handler(async ({ data, context }) =>
+    (await server()).switchFcOrganization(context.userId, data.orgId),
+  );
+
 export const activateFc = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

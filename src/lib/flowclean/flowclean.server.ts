@@ -86,41 +86,93 @@ async function workspaceAdminOrg(userId: string): Promise<string | null> {
   return member && (member.role === "owner" || member.role === "admin") ? orgId : null;
 }
 
-/** Resolve o acesso do usuário ao FlowClean. `null` = sem acesso. */
-export async function resolveFcContext(userId: string): Promise<FcContext | null> {
-  const { data: member } = await db()
+type FcOption = { orgId: string; role: FcRole; cleanerId: string | null; pendingActivation: boolean };
+
+/**
+ * Empresas do FlowClean que o usuário pode usar: as que ele é membro ativo e,
+ * se for owner/admin de um workspace do LeadFlow que ainda não ativou o
+ * FlowClean, essa empresa (para ativar).
+ */
+async function fcOptions(userId: string): Promise<FcOption[]> {
+  const { data: members } = await db()
     .from("fc_members")
-    .select("organization_id, role")
+    .select("organization_id, role, created_at")
     .eq("user_id", userId)
     .eq("status", "active")
-    .maybeSingle();
+    .order("created_at");
+  const rows = (members ?? []) as { organization_id: string; role: FcRole }[];
 
-  if (member) {
-    const role = member.role as FcRole;
-    let cleanerId: string | null = null;
-    if (role === "cleaner") {
-      const { data: cleaner } = await db()
-        .from("fc_cleaners")
-        .select("id, status")
-        .eq("organization_id", member.organization_id)
-        .eq("user_id", userId)
-        .maybeSingle();
-      if (!cleaner || cleaner.status !== "active") return null;
-      cleanerId = cleaner.id as string;
+  const cleanerOrgs = rows.filter((m) => m.role === "cleaner").map((m) => m.organization_id);
+  const cleaners = cleanerOrgs.length
+    ? (((
+        await db()
+          .from("fc_cleaners")
+          .select("id, organization_id, status")
+          .eq("user_id", userId)
+          .in("organization_id", cleanerOrgs)
+      ).data ?? []) as { id: string; organization_id: string; status: string }[])
+    : [];
+
+  const options: FcOption[] = [];
+  for (const m of rows) {
+    if (m.role === "cleaner") {
+      // Higienizador só entra se o cadastro dele naquela empresa estiver ativo.
+      const c = cleaners.find((x) => x.organization_id === m.organization_id);
+      if (!c || c.status !== "active") continue;
+      options.push({ orgId: m.organization_id, role: "cleaner", cleanerId: c.id, pendingActivation: false });
+    } else {
+      options.push({ orgId: m.organization_id, role: m.role, cleanerId: null, pendingActivation: false });
     }
-    return {
-      userId,
-      orgId: member.organization_id as string,
-      role,
-      cleanerId,
-      pendingActivation: false,
-    };
   }
 
-  // Owner/admin do workspace do LeadFlow pode ativar o FlowClean da própria empresa.
-  const orgId = await workspaceAdminOrg(userId);
-  if (orgId) return { userId, orgId, role: "admin", cleanerId: null, pendingActivation: true };
-  return null;
+  const own = await workspaceAdminOrg(userId);
+  if (own && !options.some((o) => o.orgId === own))
+    options.push({ orgId: own, role: "admin", cleanerId: null, pendingActivation: true });
+  return options;
+}
+
+/** Resolve o acesso do usuário ao FlowClean na empresa escolhida. `null` = sem acesso. */
+export async function resolveFcContext(userId: string): Promise<FcContext | null> {
+  const [options, { data: profile }] = await Promise.all([
+    fcOptions(userId),
+    db().from("profiles").select("fc_organization_id, organization_id").eq("id", userId).maybeSingle(),
+  ]);
+  if (!options.length) return null;
+  const chosen =
+    options.find((o) => o.orgId === profile?.fc_organization_id) ??
+    // Sem escolha: a empresa do LeadFlow em uso, se tiver FlowClean ativo nela.
+    options.find((o) => o.orgId === profile?.organization_id && !o.pendingActivation) ??
+    options.find((o) => !o.pendingActivation) ??
+    options[0]!;
+  return { userId, ...chosen };
+}
+
+/** Lista as empresas do FlowClean do usuário para a troca de organização. */
+export async function listFcOrganizations(userId: string) {
+  const [options, current] = await Promise.all([fcOptions(userId), resolveFcContext(userId)]);
+  const { data: orgs } = await db()
+    .from("organizations")
+    .select("id, name")
+    .in("id", options.map((o) => o.orgId).concat(["00000000-0000-0000-0000-000000000000"]));
+  const names = new Map(((orgs ?? []) as { id: string; name: string }[]).map((o) => [o.id, o.name]));
+  return options
+    .map((o) => ({
+      orgId: o.orgId,
+      name: names.get(o.orgId) ?? "Empresa",
+      role: o.role,
+      pendingActivation: o.pendingActivation,
+      current: o.orgId === current?.orgId,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
+/** Troca a empresa do FlowClean em uso (só entre as que o usuário tem acesso). */
+export async function switchFcOrganization(userId: string, orgId: string) {
+  const options = await fcOptions(userId);
+  const target = options.find((o) => o.orgId === orgId);
+  if (!target) fail("Você não tem acesso ao FlowClean desta empresa.");
+  check(await db().from("profiles").update({ fc_organization_id: orgId }).eq("id", userId));
+  return { ok: true, role: target.role };
 }
 
 export async function activateFlowClean(ctx: FcContext) {
@@ -342,22 +394,6 @@ async function findUserIdByEmail(email: string): Promise<string | null> {
   return ((data ?? []) as { id: string }[])[0]?.id ?? null;
 }
 
-/**
- * Uma conta já existente só pode ser vinculada se não pertencer ao LeadFlow de
- * OUTRA empresa — evita "capturar" o usuário de outro cliente da plataforma.
- */
-async function assertLinkable(userId: string, orgId: string) {
-  const { data } = await db()
-    .from("workspace_members")
-    .select("organization_id")
-    .eq("user_id", userId)
-    .eq("status", "active")
-    .neq("organization_id", orgId)
-    .limit(1);
-  if ((data ?? []).length > 0)
-    fail("Este e-mail já pertence a outra empresa na plataforma. Use outro e-mail.");
-}
-
 /** Cria (ou vincula) a conta de acesso do higienizador. */
 async function provisionAccess(
   ctx: FcContext,
@@ -371,8 +407,6 @@ async function provisionAccess(
 ): Promise<string> {
   const email = input.email.trim().toLowerCase();
   let userId = await findUserIdByEmail(email);
-  if (userId) await assertLinkable(userId, ctx.orgId);
-
   if (!userId) {
     if (input.mode === "password") {
       if (!input.password || input.password.length < 8)
@@ -396,25 +430,16 @@ async function provisionAccess(
     }
   }
 
-  const { data: otherActive } = await db()
+  // A mesma pessoa pode atuar em várias empresas; só não pode ter dois papéis
+  // na mesma empresa.
+  const { data: existing } = await db()
     .from("fc_members")
-    .select("organization_id")
+    .select("role, status")
+    .eq("organization_id", ctx.orgId)
     .eq("user_id", userId)
-    .eq("status", "active")
     .maybeSingle();
-  if (otherActive && otherActive.organization_id !== ctx.orgId) {
-    fail("Este e-mail já está vinculado ao FlowClean de outra empresa.");
-  }
-  if (otherActive && otherActive.organization_id === ctx.orgId) {
-    const { data: existing } = await db()
-      .from("fc_members")
-      .select("role")
-      .eq("organization_id", ctx.orgId)
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (existing && existing.role !== "cleaner")
-      fail("Este e-mail já pertence a um administrador ou gestor do FlowClean.");
-  }
+  if (existing && existing.status === "active" && existing.role !== "cleaner")
+    fail("Este e-mail já pertence a um administrador ou gestor do FlowClean desta empresa.");
 
   check(
     await db().from("fc_members").upsert(
@@ -521,13 +546,7 @@ async function syncCleanerAccess(ctx: FcContext, userId: string, status: "active
     .eq("organization_id", ctx.orgId)
     .eq("user_id", userId)
     .eq("role", "cleaner");
-  if (res.error) {
-    fail(
-      /fc_members_one_active_per_user/.test(res.error.message)
-        ? "Este profissional já está ativo no FlowClean de outra empresa."
-        : res.error.message,
-    );
-  }
+  if (res.error) fail(res.error.message);
 }
 
 export async function setCleanerStatus(
@@ -1751,7 +1770,6 @@ export async function addTeamMember(
   requireRole(ctx, ["admin"]);
   const email = input.email.trim().toLowerCase();
   let userId = await findUserIdByEmail(email);
-  if (userId) await assertLinkable(userId, ctx.orgId);
   if (!userId) {
     if (!input.password || input.password.length < 8)
       fail("Conta inexistente: defina uma senha inicial de pelo menos 8 caracteres.");
@@ -1764,14 +1782,7 @@ export async function addTeamMember(
     if (error || !data?.user) fail(error?.message ?? "Não foi possível criar a conta.");
     userId = data.user.id as string;
   }
-  const { data: other } = await db()
-    .from("fc_members")
-    .select("organization_id")
-    .eq("user_id", userId)
-    .eq("status", "active")
-    .maybeSingle();
-  if (other && other.organization_id !== ctx.orgId)
-    fail("Este e-mail já está vinculado ao FlowClean de outra empresa.");
+  // Pode já ser membro de outras empresas (ex.: suporte da Veazzy): tudo bem.
   check(
     await db().from("fc_members").upsert(
       {
