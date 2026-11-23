@@ -125,6 +125,27 @@ async function fcOptions(userId: string): Promise<FcOption[]> {
     }
   }
 
+  // Admin geral da plataforma: entra como administrador em qualquer empresa que
+  // já usa o FlowClean, sem precisar ser adicionado por ela.
+  const { data: platformAdmin } = await db()
+    .from("platform_admins")
+    .select("user_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (platformAdmin) {
+    const { data: active } = await db()
+      .from("fc_members")
+      .select("organization_id")
+      .eq("status", "active")
+      .in("role", ["admin", "manager"]);
+    const orgIds = new Set(((active ?? []) as { organization_id: string }[]).map((r) => r.organization_id));
+    for (const orgId of orgIds) {
+      const existing = options.find((o) => o.orgId === orgId);
+      if (!existing) options.push({ orgId, role: "admin", cleanerId: null, pendingActivation: false });
+      else if (existing.role !== "admin") Object.assign(existing, { role: "admin", cleanerId: null });
+    }
+  }
+
   const own = await workspaceAdminOrg(userId);
   if (own && !options.some((o) => o.orgId === own))
     options.push({ orgId: own, role: "admin", cleanerId: null, pendingActivation: true });
