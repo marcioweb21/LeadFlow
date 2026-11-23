@@ -93,15 +93,51 @@ export function canTransition(from: StoredStatus, to: StoredStatus, role: FcRole
 }
 
 export const DEFAULT_SERVICE_TYPES = [
-  "Sofá",
-  "Colchão",
-  "Poltrona",
-  "Cadeira",
-  "Cabeceira",
-  "Tapete",
-  "Banco automotivo",
-  "Outros",
+  "Higienização",
+  "Impermeabilização",
+  "Retirada/devolução de tapete",
+  "Retoque",
 ];
+
+/** Um serviço dentro do atendimento (um atendimento pode ter vários). */
+export type ServiceItem = { type_id: string | null; name: string; price: number | null };
+
+/** Formata telefone brasileiro enquanto digita: (99) 9999-9999 ou (99) 99999-9999. */
+export function formatPhoneBR(value: string) {
+  const d = value
+    .replace(/\D/g, "")
+    .replace(/^55(?=\d{10,11}$)/, "")
+    .slice(0, 11);
+  if (!d) return "";
+  if (d.length <= 2) return `(${d}`;
+  const ddd = d.slice(0, 2);
+  const rest = d.slice(2);
+  if (rest.length <= 4) return `(${ddd}) ${rest}`;
+  const split = rest.length === 9 ? 5 : 4;
+  return `(${ddd}) ${rest.slice(0, split)}-${rest.slice(split)}`;
+}
+
+/** Link do Google Maps colado pelo usuário (maps.app.goo.gl, goo.gl/maps, google.com/maps). */
+export function isGoogleMapsLink(value: string) {
+  try {
+    const u = new URL(value.trim());
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const host = u.hostname.replace(/^www\./, "");
+    return (
+      host === "maps.app.goo.gl" ||
+      (host === "goo.gl" && u.pathname.startsWith("/maps")) ||
+      host === "maps.google.com" ||
+      (/^google\.[a-z.]+$/.test(host) && u.pathname.startsWith("/maps"))
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Extrai o primeiro link de um texto colado (o "Compartilhar" do Maps cola nome + link). */
+export function extractUrl(value: string) {
+  return value.match(/https?:\/\/\S+/)?.[0] ?? value.trim();
+}
 
 export const DEFAULT_CHECKLIST: { stage: string; items: string[] }[] = [
   {

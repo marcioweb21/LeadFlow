@@ -414,7 +414,7 @@ export function ServiceDetail({
                     {service.address}
                   </span>
                   <a
-                    href={mapsUrl(service.address)}
+                    href={mapsUrl(service.address, service.maps_url)}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"

@@ -11,6 +11,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { FcContext } from "@/lib/flowclean/flowclean.server";
+import { isGoogleMapsLink } from "@/lib/flowclean/shared";
 
 const server = () => import("@/lib/flowclean/flowclean.server");
 
@@ -27,6 +28,13 @@ const requireFlowClean = createMiddleware({ type: "function" })
 const origin = () => new URL(getRequest().url).origin;
 const uuid = z.string().uuid();
 const optText = (max: number) => z.string().trim().max(max).optional().nullable();
+const mapsLink = z
+  .string()
+  .trim()
+  .max(1000)
+  .refine((v) => !v || isGoogleMapsLink(v), "Cole um link do Google Maps")
+  .optional()
+  .nullable();
 const isoDate = z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Data inválida");
 const STORED = z.enum(["not_started", "in_progress", "postponed", "finished"]);
 const ANY_STATUS = z.enum(["not_started", "in_progress", "postponed", "finished", "overdue"]);
@@ -191,6 +199,7 @@ const customerFields = {
     .or(z.literal("")),
   address: optText(400),
   notes: optText(2000),
+  mapsUrl: mapsLink,
 };
 
 export const fcListCustomers = createServerFn({ method: "GET" })
@@ -228,7 +237,16 @@ const serviceFields = z.object({
     .optional(),
   customerPhone: optText(30),
   address: z.string().trim().min(5, "Informe o endereço completo").max(400),
-  serviceTypeId: uuid,
+  mapsUrl: mapsLink,
+  serviceItems: z
+    .array(
+      z.object({
+        typeId: uuid,
+        price: z.number().min(0).max(1_000_000).optional().nullable(),
+      }),
+    )
+    .min(1, "Selecione ao menos um serviço")
+    .max(10),
   description: optText(2000),
   scheduledStart: isoDate,
   scheduledEnd: isoDate,

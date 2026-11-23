@@ -16,9 +16,9 @@ import {
   UsersRound,
 } from "lucide-react";
 import { fcDeleteCustomer, fcListCustomers, fcSaveCustomer } from "@/lib/flowclean.functions";
-import { formatDate } from "@/lib/flowclean/shared";
+import { extractUrl, formatDate, formatPhoneBR, isGoogleMapsLink } from "@/lib/flowclean/shared";
 import { FcShell } from "@/components/flowclean/shell";
-import { EmptyBox, ErrorBlock, LoadingBlock } from "@/components/flowclean/ui";
+import { EmptyBox, ErrorBlock, LoadingBlock, mapsUrl } from "@/components/flowclean/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,6 +58,7 @@ type Customer = {
   email: string | null;
   address: string | null;
   notes: string | null;
+  maps_url: string | null;
   service_count: number;
   last_service_at: string | null;
 };
@@ -181,6 +182,16 @@ function CustomersPage() {
                     <span className="line-clamp-2">{c.address}</span>
                   </p>
                 )}
+                {(c.maps_url || c.address) && (
+                  <a
+                    href={mapsUrl(c.address ?? "", c.maps_url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    Abrir no Maps
+                  </a>
+                )}
               </div>
             ))}
           </div>
@@ -226,9 +237,10 @@ function CustomerDialog({ customer, onClose }: { customer: Customer | null; onCl
   const save = useServerFn(fcSaveCustomer);
   const [form, setForm] = useState({
     name: customer?.name ?? "",
-    phone: customer?.phone ?? "",
+    phone: formatPhoneBR(customer?.phone ?? ""),
     email: customer?.email ?? "",
     address: customer?.address ?? "",
+    mapsUrl: customer?.maps_url ?? "",
     notes: customer?.notes ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -242,6 +254,7 @@ function CustomerDialog({ customer, onClose }: { customer: Customer | null; onCl
           phone: form.phone || null,
           email: form.email || null,
           address: form.address || null,
+          mapsUrl: form.mapsUrl.trim() || null,
           notes: form.notes || null,
         },
       }),
@@ -258,6 +271,11 @@ function CustomerDialog({ customer, onClose }: { customer: Customer | null; onCl
     const next: Record<string, string> = {};
     if (form.name.trim().length < 2) next["name"] = "Informe o nome do cliente.";
     if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) next["email"] = "E-mail inválido.";
+    const digits = form.phone.replace(/\D/g, "");
+    if (digits && digits.length !== 10 && digits.length !== 11)
+      next["phone"] = "Telefone incompleto: DDD e número.";
+    if (form.mapsUrl.trim() && !isGoogleMapsLink(form.mapsUrl))
+      next["mapsUrl"] = "Cole o link do Google Maps (Compartilhar → Copiar link).";
     setErrors(next);
     if (Object.keys(next).length === 0) mutation.mutate();
   };
@@ -284,13 +302,15 @@ function CustomerDialog({ customer, onClose }: { customer: Customer | null; onCl
               <Input
                 id="c-phone"
                 value={form.phone}
-                onChange={set("phone")}
+                onChange={(e) => setForm((f) => ({ ...f, phone: formatPhoneBR(e.target.value) }))}
                 inputMode="tel"
-                placeholder="(11) 99999-9999"
+                placeholder="(99) 99999-9999"
+                maxLength={15}
               />
+              {errors["phone"] && <p className="text-xs text-destructive">{errors["phone"]}</p>}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="c-email">E-mail</Label>
+              <Label htmlFor="c-email">E-mail (opcional)</Label>
               <Input id="c-email" type="email" value={form.email} onChange={set("email")} />
               {errors["email"] && <p className="text-xs text-destructive">{errors["email"]}</p>}
             </div>
@@ -303,6 +323,20 @@ function CustomerDialog({ customer, onClose }: { customer: Customer | null; onCl
               onChange={set("address")}
               placeholder="Rua, número, bairro, cidade"
             />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="c-maps">Link do Google Maps</Label>
+            <Input
+              id="c-maps"
+              value={form.mapsUrl}
+              onChange={(e) => {
+                const v = e.target.value;
+                setForm((f) => ({ ...f, mapsUrl: /\s/.test(v.trim()) ? extractUrl(v) : v }));
+              }}
+              inputMode="url"
+              placeholder="Cole aqui o link do Maps"
+            />
+            {errors["mapsUrl"] && <p className="text-xs text-destructive">{errors["mapsUrl"]}</p>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="c-notes">Observações</Label>

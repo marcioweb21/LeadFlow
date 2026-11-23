@@ -10,7 +10,32 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15"
+    PostgrestVersion: "14.18"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
   public: {
     Tables: {
@@ -2617,6 +2642,573 @@ export type Database = {
           },
         ]
       }
+      fc_checklist_stages: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+          position: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+          position?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fc_checklist_stages_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fc_checklist_template_items: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          organization_id: string
+          position: number
+          required: boolean
+          stage_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          organization_id: string
+          position?: number
+          required?: boolean
+          stage_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          organization_id?: string
+          position?: number
+          required?: boolean
+          stage_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fc_checklist_template_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fc_checklist_template_items_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "fc_checklist_stages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fc_cleaners: {
+        Row: {
+          address: string | null
+          birth_date: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          full_name: string
+          id: string
+          notes: string | null
+          organization_id: string
+          phone: string | null
+          photo_path: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          address?: string | null
+          birth_date?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          full_name: string
+          id?: string
+          notes?: string | null
+          organization_id: string
+          phone?: string | null
+          photo_path?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          birth_date?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          full_name?: string
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          phone?: string | null
+          photo_path?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fc_cleaners_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fc_customers: {
+        Row: {
+          address: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          id: string
+          maps_url: string | null
+          name: string
+          notes: string | null
+          organization_id: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          maps_url?: string | null
+          name: string
+          notes?: string | null
+          organization_id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          maps_url?: string | null
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fc_customers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fc_members: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          organization_id: string
+          role: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id: string
+          role: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id?: string
+          role?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fc_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fc_service_checklist_items: {
+        Row: {
+          created_at: string
+          done: boolean
+          done_at: string | null
+          done_by: string | null
+          id: string
+          label: string
+          organization_id: string
+          position: number
+          required: boolean
+          service_id: string
+          stage_name: string
+          stage_position: number
+        }
+        Insert: {
+          created_at?: string
+          done?: boolean
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          label: string
+          organization_id: string
+          position?: number
+          required?: boolean
+          service_id: string
+          stage_name: string
+          stage_position?: number
+        }
+        Update: {
+          created_at?: string
+          done?: boolean
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          label?: string
+          organization_id?: string
+          position?: number
+          required?: boolean
+          service_id?: string
+          stage_name?: string
+          stage_position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fc_service_checklist_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fc_service_checklist_items_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "fc_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fc_service_events: {
+        Row: {
+          created_at: string
+          details: Json
+          event_type: string
+          from_value: string | null
+          id: string
+          organization_id: string
+          service_id: string
+          to_value: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          details?: Json
+          event_type: string
+          from_value?: string | null
+          id?: string
+          organization_id: string
+          service_id: string
+          to_value?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          details?: Json
+          event_type?: string
+          from_value?: string | null
+          id?: string
+          organization_id?: string
+          service_id?: string
+          to_value?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fc_service_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fc_service_events_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "fc_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fc_service_notes: {
+        Row: {
+          author_id: string | null
+          author_role: string
+          body: string
+          created_at: string
+          id: string
+          organization_id: string
+          service_id: string
+        }
+        Insert: {
+          author_id?: string | null
+          author_role: string
+          body: string
+          created_at?: string
+          id?: string
+          organization_id: string
+          service_id: string
+        }
+        Update: {
+          author_id?: string | null
+          author_role?: string
+          body?: string
+          created_at?: string
+          id?: string
+          organization_id?: string
+          service_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fc_service_notes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fc_service_notes_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "fc_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fc_service_photos: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          organization_id: string
+          service_id: string
+          storage_path: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind?: string
+          organization_id: string
+          service_id: string
+          storage_path: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          organization_id?: string
+          service_id?: string
+          storage_path?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fc_service_photos_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fc_service_photos_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "fc_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fc_service_types: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+          position: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+          position?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fc_service_types_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fc_services: {
+        Row: {
+          address: string
+          cleaner_id: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          customer_phone: string | null
+          description: string | null
+          finished_at: string | null
+          id: string
+          internal_notes: string | null
+          maps_url: string | null
+          organization_id: string
+          postponed_without_date: boolean
+          price: number | null
+          scheduled_end: string
+          scheduled_start: string
+          service_items: Json
+          service_type_id: string | null
+          service_type_name: string
+          started_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          address: string
+          cleaner_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          customer_phone?: string | null
+          description?: string | null
+          finished_at?: string | null
+          id?: string
+          internal_notes?: string | null
+          maps_url?: string | null
+          organization_id: string
+          postponed_without_date?: boolean
+          price?: number | null
+          scheduled_end: string
+          scheduled_start: string
+          service_items?: Json
+          service_type_id?: string | null
+          service_type_name: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          cleaner_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          customer_phone?: string | null
+          description?: string | null
+          finished_at?: string | null
+          id?: string
+          internal_notes?: string | null
+          maps_url?: string | null
+          organization_id?: string
+          postponed_without_date?: boolean
+          price?: number | null
+          scheduled_end?: string
+          scheduled_start?: string
+          service_items?: Json
+          service_type_id?: string | null
+          service_type_name?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fc_services_cleaner_id_fkey"
+            columns: ["cleaner_id"]
+            isOneToOne: false
+            referencedRelation: "fc_cleaners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fc_services_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "fc_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fc_services_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fc_services_service_type_id_fkey"
+            columns: ["service_type_id"]
+            isOneToOne: false
+            referencedRelation: "fc_service_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       finance_categories: {
         Row: {
           color: string
@@ -5103,22 +5695,33 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          organization_id: string | null
           permission: string
           role: Database["public"]["Enums"]["app_role"]
         }
         Insert: {
           created_at?: string
           id?: string
+          organization_id?: string | null
           permission: string
           role: Database["public"]["Enums"]["app_role"]
         }
         Update: {
           created_at?: string
           id?: string
+          organization_id?: string | null
           permission?: string
           role?: Database["public"]["Enums"]["app_role"]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       scheduled_actions: {
         Row: {
@@ -5765,6 +6368,47 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      user_module_access: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          id: string
+          module: string
+          organization_id: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          enabled: boolean
+          id?: string
+          module: string
+          organization_id: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          module?: string
+          organization_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_module_access_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -6427,8 +7071,16 @@ export type Database = {
       is_platform_admin: { Args: { _user_id?: string }; Returns: boolean }
       is_workspace_member: { Args: { _org_id: string }; Returns: boolean }
       mark_overdue_entries: { Args: { _org_id: string }; Returns: number }
+      permission_module: { Args: { _permission: string }; Returns: string }
       workspace_can_operate: { Args: { _org_id?: string }; Returns: boolean }
       workspace_role: { Args: { _org_id: string }; Returns: string }
+      workspace_role_permissions: {
+        Args: { _org_id: string }
+        Returns: {
+          permission: string
+          role: Database["public"]["Enums"]["app_role"]
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "manager" | "sdr" | "viewer" | "closer" | "ceo"
@@ -6559,6 +7211,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       app_role: ["admin", "manager", "sdr", "viewer", "closer", "ceo"],

@@ -174,7 +174,7 @@ function CleanerHome() {
                       </div>
                       <div className="grid grid-cols-2 border-t border-border">
                         <a
-                          href={mapsUrl(data.next.address)}
+                          href={mapsUrl(data.next.address, data.next.maps_url)}
                           target="_blank"
                           rel="noreferrer"
                           className="flex items-center justify-center gap-1.5 py-3 text-sm font-medium text-primary hover:bg-muted/50"

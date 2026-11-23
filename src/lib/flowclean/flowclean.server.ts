@@ -16,6 +16,7 @@ import {
   PHOTO_MIME,
   MAX_PHOTO_BYTES,
   type FcRole,
+  type ServiceItem,
   type ServiceStatus,
   type StoredStatus,
 } from "./shared";
@@ -624,6 +625,7 @@ export type CustomerInput = {
   email?: string | null | undefined;
   address?: string | null | undefined;
   notes?: string | null | undefined;
+  mapsUrl?: string | null | undefined;
 };
 
 function customerColumns(input: CustomerInput) {
@@ -633,6 +635,8 @@ function customerColumns(input: CustomerInput) {
     email: input.email?.trim().toLowerCase() || null,
     address: input.address?.trim() || null,
     notes: input.notes?.trim() || null,
+    // Só altera o link quando ele vem no pedido (telas antigas não o enviam).
+    ...(input.mapsUrl !== undefined ? { maps_url: input.mapsUrl?.trim() || null } : {}),
   };
 }
 
@@ -655,6 +659,7 @@ export async function listCustomers(ctx: FcContext, search?: string) {
     email: string | null;
     address: string | null;
     notes: string | null;
+    maps_url: string | null;
   }[];
   const ids = customers.map((c) => c.id);
   const services = ids.length
@@ -919,6 +924,8 @@ type ServiceRow = {
   customer_id: string;
   service_type_id: string | null;
   service_type_name: string;
+  service_items: ServiceItem[];
+  maps_url: string | null;
   description: string | null;
   customer_phone: string | null;
   address: string;
@@ -990,10 +997,16 @@ export async function listServices(
   else if (filters.cleanerId) q = q.eq("cleaner_id", filters.cleanerId);
   if (filters.from) q = q.gte("scheduled_start", filters.from);
   if (filters.to) q = q.lte("scheduled_start", filters.to);
-  if (filters.serviceTypeId) q = q.eq("service_type_id", filters.serviceTypeId);
   if (filters.customerId) q = q.eq("customer_id", filters.customerId);
 
-  const rows = (check(await q) ?? []) as ServiceRow[];
+  let rows = (check(await q) ?? []) as ServiceRow[];
+  // Um atendimento pode ter vários serviços: o filtro olha todos os itens.
+  const typeId = filters.serviceTypeId;
+  if (typeId)
+    rows = rows.filter(
+      (r) =>
+        r.service_type_id === typeId || (r.service_items ?? []).some((i) => i.type_id === typeId),
+    );
   const now = Date.now();
   let shaped: ServiceView[] = rows.map((r) => shapeService(ctx, r, now));
   if (filters.status) shaped = shaped.filter((s) => s.effective_status === filters.status);
@@ -1098,7 +1111,8 @@ export type ServiceInput = {
     { name: string; phone?: string | undefined; email?: string | undefined } | undefined;
   customerPhone?: string | null | undefined;
   address: string;
-  serviceTypeId: string;
+  mapsUrl?: string | null | undefined;
+  serviceItems: { typeId: string; price?: number | null | undefined }[];
   description?: string | null | undefined;
   scheduledStart: string;
   scheduledEnd: string;
@@ -1107,15 +1121,37 @@ export type ServiceInput = {
   internalNotes?: string | null | undefined;
 };
 
-async function serviceTypeName(ctx: FcContext, id: string) {
-  const { data } = await db()
-    .from("fc_service_types")
-    .select("name")
-    .eq("organization_id", ctx.orgId)
-    .eq("id", id)
-    .maybeSingle();
-  if (!data) fail("Tipo de serviço inválido.");
-  return data.name as string;
+/**
+ * Monta os itens do atendimento com o nome de cada tipo e as colunas de
+ * compatibilidade (primeiro tipo e nomes unidos por " + ").
+ */
+async function resolveServiceItems(ctx: FcContext, input: ServiceInput) {
+  const wanted = input.serviceItems;
+  if (!wanted.length) fail("Selecione ao menos um serviço.");
+  const ids = [...new Set(wanted.map((i) => i.typeId))];
+  const types = (check(
+    await db()
+      .from("fc_service_types")
+      .select("id, name")
+      .eq("organization_id", ctx.orgId)
+      .in("id", ids),
+  ) ?? []) as { id: string; name: string }[];
+  const names = new Map(types.map((t) => [t.id, t.name]));
+  const items: ServiceItem[] = ids.map((id) => {
+    const name = names.get(id);
+    if (!name) fail("Tipo de serviço inválido.");
+    const price = wanted.find((w) => w.typeId === id)?.price;
+    return { type_id: id, name, price: price ?? null };
+  });
+  const priced = items.filter((i) => i.price != null);
+  const itemsTotal = priced.length ? priced.reduce((sum, i) => sum + (i.price ?? 0), 0) : null;
+  return {
+    service_items: items,
+    service_type_id: items[0]!.type_id,
+    service_type_name: items.map((i) => i.name).join(" + "),
+    // Sem valor total informado, usa a soma dos valores de cada serviço.
+    price: input.price ?? itemsTotal,
+  };
 }
 
 async function assertActiveCleaner(ctx: FcContext, cleanerId: string) {
@@ -1128,6 +1164,9 @@ export async function createService(ctx: FcContext, input: ServiceInput) {
   if (new Date(input.scheduledEnd) <= new Date(input.scheduledStart))
     fail("O horário final precisa ser depois do inicial.");
 
+  const resolved = await resolveServiceItems(ctx, input);
+  const mapsUrl = input.mapsUrl?.trim() || null;
+
   let customerId = input.customerId ?? null;
   if (!customerId) {
     if (!input.newCustomer) fail("Selecione ou cadastre um cliente.");
@@ -1136,8 +1175,19 @@ export async function createService(ctx: FcContext, input: ServiceInput) {
       phone: input.newCustomer.phone ?? input.customerPhone ?? null,
       email: input.newCustomer.email ?? null,
       address: input.address,
+      mapsUrl,
     });
     customerId = created.id;
+  } else if (mapsUrl) {
+    // Guarda o link no cliente para os próximos agendamentos, se ainda não tiver.
+    check(
+      await db()
+        .from("fc_customers")
+        .update({ maps_url: mapsUrl })
+        .eq("organization_id", ctx.orgId)
+        .eq("id", customerId)
+        .is("maps_url", null),
+    );
   }
   if (input.cleanerId) await assertActiveCleaner(ctx, input.cleanerId);
 
@@ -1147,14 +1197,13 @@ export async function createService(ctx: FcContext, input: ServiceInput) {
       .insert({
         organization_id: ctx.orgId,
         customer_id: customerId,
-        service_type_id: input.serviceTypeId,
-        service_type_name: await serviceTypeName(ctx, input.serviceTypeId),
+        ...resolved,
+        maps_url: mapsUrl,
         description: input.description?.trim() || null,
         customer_phone: input.customerPhone?.trim() || null,
         address: input.address.trim(),
         scheduled_start: input.scheduledStart,
         scheduled_end: input.scheduledEnd,
-        price: input.price ?? null,
         cleaner_id: input.cleanerId || null,
         internal_notes: input.internalNotes?.trim() || null,
         status: "not_started",
@@ -1180,17 +1229,13 @@ export async function updateService(ctx: FcContext, serviceId: string, input: Se
 
   const patch: Record<string, unknown> = {
     customer_id: input.customerId,
-    service_type_id: input.serviceTypeId,
-    service_type_name:
-      input.serviceTypeId === current.service_type_id
-        ? current.service_type_name
-        : await serviceTypeName(ctx, input.serviceTypeId),
+    ...(await resolveServiceItems(ctx, input)),
+    maps_url: input.mapsUrl?.trim() || null,
     description: input.description?.trim() || null,
     customer_phone: input.customerPhone?.trim() || null,
     address: input.address.trim(),
     scheduled_start: input.scheduledStart,
     scheduled_end: input.scheduledEnd,
-    price: input.price ?? null,
     cleaner_id: input.cleanerId || null,
     internal_notes: input.internalNotes?.trim() || null,
   };

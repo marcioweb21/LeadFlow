@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ImagePlus, Loader2, UserPlus, Users } from "lucide-react";
+import { Check, ExternalLink, ImagePlus, Loader2, MapPin, UserPlus, Users } from "lucide-react";
 import {
   fcAddPhoto,
   fcCreateService,
@@ -13,6 +13,12 @@ import {
 } from "@/lib/flowclean.functions";
 import { uploadFcImage, validateImage } from "@/components/flowclean/upload";
 import { PhotoGallery, combineLocal, toDateInput, toTimeInput } from "@/components/flowclean/ui";
+import {
+  extractUrl,
+  formatPhoneBR,
+  isGoogleMapsLink,
+  type ServiceItem,
+} from "@/lib/flowclean/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +36,9 @@ export type ServiceFormInitial = {
   customer_id: string;
   customer_phone: string | null;
   address: string;
+  maps_url: string | null;
   service_type_id: string | null;
+  service_items: ServiceItem[] | null;
   description: string | null;
   scheduled_start: string;
   scheduled_end: string;
@@ -40,6 +48,29 @@ export type ServiceFormInitial = {
 };
 
 type PendingPhoto = { id: string; file: File; url: string };
+type SelectedItem = { typeId: string; name: string; price: string };
+
+/** "1.234,56" → 1234.56; vazio → null; inválido → NaN. */
+function parseMoney(v: string) {
+  if (!v.trim()) return null;
+  return Number(v.replace(/\./g, "").replace(",", "."));
+}
+const formatMoney = (n: number) =>
+  n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function initialItems(initial: ServiceFormInitial | undefined): SelectedItem[] {
+  if (!initial) return [];
+  const items = initial.service_items ?? [];
+  if (items.length)
+    return items
+      .filter((i) => i.type_id)
+      .map((i) => ({
+        typeId: i.type_id!,
+        name: i.name,
+        price: i.price != null && items.length > 1 ? formatMoney(i.price) : "",
+      }));
+  return initial.service_type_id ? [{ typeId: initial.service_type_id, name: "", price: "" }] : [];
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -89,18 +120,20 @@ export function ServiceForm({
   const [f, setF] = useState(() => ({
     customerId: initial?.customer_id ?? defaultCustomerId ?? "",
     newName: "",
-    newEmail: "",
-    phone: initial?.customer_phone ?? "",
+    phone: formatPhoneBR(initial?.customer_phone ?? ""),
     address: initial?.address ?? "",
-    typeId: initial?.service_type_id ?? "",
+    mapsUrl: initial?.maps_url ?? "",
     description: initial?.description ?? "",
     date: initial ? toDateInput(initial.scheduled_start) : toDateInput(new Date().toISOString()),
     start: initial ? toTimeInput(initial.scheduled_start) : "09:00",
     end: initial ? toTimeInput(initial.scheduled_end) : "10:30",
-    price: initial?.price != null ? String(initial.price).replace(".", ",") : "",
+    price: initial?.price != null ? formatMoney(initial.price) : "",
     cleanerId: initial?.cleaner_id ?? "none",
     notes: initial?.internal_notes ?? "",
   }));
+  const [items, setItems] = useState<SelectedItem[]>(() => initialItems(initial));
+  // Enquanto o valor total não for digitado à mão, ele acompanha a soma dos serviços.
+  const [priceTouched, setPriceTouched] = useState(Boolean(initial?.price != null));
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState<string | null>(null);
@@ -114,8 +147,9 @@ export function ServiceForm({
     if (!selectedCustomer || initial) return;
     setF((cur) => ({
       ...cur,
-      phone: cur.phone || selectedCustomer.phone || "",
+      phone: cur.phone || formatPhoneBR(selectedCustomer.phone ?? ""),
       address: cur.address || selectedCustomer.address || "",
+      mapsUrl: cur.mapsUrl || selectedCustomer.maps_url || "",
     }));
   }, [selectedCustomer, initial]);
 
@@ -124,6 +158,37 @@ export function ServiceForm({
   const set =
     (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setF((cur) => ({ ...cur, [k]: e.target.value }));
+
+  const itemsTotal = useMemo(() => {
+    const prices = items
+      .map((i) => parseMoney(i.price))
+      .filter((n): n is number => n != null && !Number.isNaN(n));
+    return prices.length ? prices.reduce((a, b) => a + b, 0) : null;
+  }, [items]);
+  useEffect(() => {
+    if (priceTouched) return;
+    setF((cur) => ({ ...cur, price: itemsTotal == null ? "" : formatMoney(itemsTotal) }));
+  }, [itemsTotal, priceTouched]);
+
+  const toggleType = (id: string, name: string) =>
+    setItems((cur) =>
+      cur.some((i) => i.typeId === id)
+        ? cur.filter((i) => i.typeId !== id)
+        : [...cur, { typeId: id, name, price: "" }],
+    );
+  const setItemPrice = (id: string, price: string) =>
+    setItems((cur) => cur.map((i) => (i.typeId === id ? { ...i, price } : i)));
+
+  // Tipos ativos + os já escolhidos que foram desativados depois (edição).
+  const typeOptions = useMemo(() => {
+    const active = (types.data ?? []).map((t) => ({ id: t.id, name: t.name }));
+    const extra = items
+      .filter((i) => !active.some((t) => t.id === i.typeId))
+      .map((i) => ({ id: i.typeId, name: i.name || "Serviço anterior" }));
+    return [...active, ...extra];
+  }, [types.data, items]);
+
+  const mapsValid = !f.mapsUrl.trim() || isGoogleMapsLink(f.mapsUrl);
 
   const addFiles = (files: FileList | null) => {
     if (!files) return;
@@ -144,16 +209,19 @@ export function ServiceForm({
     const e: Record<string, string> = {};
     if (newCustomer) {
       if (f.newName.trim().length < 2) e["customer"] = "Informe o nome do novo cliente.";
-      if (f.newEmail && !/^\S+@\S+\.\S+$/.test(f.newEmail))
-        e["customer"] = "E-mail do cliente inválido.";
     } else if (!f.customerId) e["customer"] = "Selecione um cliente.";
     if (f.address.trim().length < 5) e["address"] = "Informe o endereço completo do atendimento.";
-    if (!f.typeId) e["typeId"] = "Selecione o tipo de serviço.";
+    const digits = f.phone.replace(/\D/g, "");
+    if (digits && digits.length !== 10 && digits.length !== 11)
+      e["phone"] = "Telefone incompleto: DDD e número.";
+    if (!mapsValid) e["mapsUrl"] = "Cole o link do Google Maps (Compartilhar → Copiar link).";
+    if (!items.length) e["typeId"] = "Selecione ao menos um serviço.";
+    else if (items.some((i) => Number.isNaN(parseMoney(i.price) ?? 0)))
+      e["typeId"] = "Valor de serviço inválido.";
     if (!f.date) e["date"] = "Informe a data.";
     if (!f.start || !f.end) e["time"] = "Informe o horário.";
     else if (f.end <= f.start) e["time"] = "O horário final precisa ser depois do inicial.";
-    if (f.price && Number.isNaN(Number(f.price.replace(/\./g, "").replace(",", "."))))
-      e["price"] = "Valor inválido.";
+    if (Number.isNaN(parseMoney(f.price) ?? 0)) e["price"] = "Valor inválido.";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -166,17 +234,17 @@ export function ServiceForm({
               newCustomer: {
                 name: f.newName.trim(),
                 ...(f.phone.trim() ? { phone: f.phone.trim() } : {}),
-                ...(f.newEmail.trim() ? { email: f.newEmail.trim() } : {}),
               },
             }
           : { customerId: f.customerId }),
         customerPhone: f.phone || null,
         address: f.address,
-        serviceTypeId: f.typeId,
+        mapsUrl: f.mapsUrl.trim() || null,
+        serviceItems: items.map((i) => ({ typeId: i.typeId, price: parseMoney(i.price) })),
         description: f.description || null,
         scheduledStart: combineLocal(f.date, f.start),
         scheduledEnd: combineLocal(f.date, f.end),
-        price: f.price ? Number(f.price.replace(/\./g, "").replace(",", ".")) : null,
+        price: parseMoney(f.price),
         cleanerId: f.cleanerId === "none" ? null : f.cleanerId,
         internalNotes: f.notes || null,
       };
@@ -244,15 +312,9 @@ export function ServiceForm({
           </div>
         )}
         {newCustomer ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="s-newname">Nome do cliente *</Label>
-              <Input id="s-newname" value={f.newName} onChange={set("newName")} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="s-newemail">E-mail</Label>
-              <Input id="s-newemail" type="email" value={f.newEmail} onChange={set("newEmail")} />
-            </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="s-newname">Nome do cliente *</Label>
+            <Input id="s-newname" value={f.newName} onChange={set("newName")} autoComplete="off" />
           </div>
         ) : (
           <div className="space-y-1.5">
@@ -285,7 +347,15 @@ export function ServiceForm({
         <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
           <div className="space-y-1.5">
             <Label htmlFor="s-phone">Telefone</Label>
-            <Input id="s-phone" value={f.phone} onChange={set("phone")} inputMode="tel" />
+            <Input
+              id="s-phone"
+              value={f.phone}
+              onChange={(e) => setF((cur) => ({ ...cur, phone: formatPhoneBR(e.target.value) }))}
+              inputMode="tel"
+              placeholder="(99) 99999-9999"
+              maxLength={15}
+            />
+            <FieldError msg={errors["phone"]} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="s-address">Endereço completo do atendimento *</Label>
@@ -298,26 +368,103 @@ export function ServiceForm({
             <FieldError msg={errors["address"]} />
           </div>
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="s-maps">Localização no Google Maps</Label>
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="s-maps"
+                value={f.mapsUrl}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  // O "Compartilhar" do Maps cola nome + link: guarda só o link.
+                  setF((cur) => ({ ...cur, mapsUrl: /\s/.test(v.trim()) ? extractUrl(v) : v }));
+                }}
+                inputMode="url"
+                placeholder="Cole aqui o link do Maps"
+                className="pl-9"
+              />
+            </div>
+            {f.mapsUrl.trim() && mapsValid && (
+              <Button type="button" variant="outline" asChild>
+                <a href={f.mapsUrl.trim()} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="mr-1.5 h-4 w-4" /> Abrir
+                </a>
+              </Button>
+            )}
+          </div>
+          {errors["mapsUrl"] ? (
+            <FieldError msg={errors["mapsUrl"]} />
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              No Google Maps, abra o local, toque em <b>Compartilhar</b> → <b>Copiar link</b> e
+              cole aqui.
+            </p>
+          )}
+        </div>
       </Section>
 
       <Section title="Informações do serviço">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label>Tipo de serviço *</Label>
-            <Select value={f.typeId} onValueChange={(v) => setF((cur) => ({ ...cur, typeId: v }))}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione" />
-              </SelectTrigger>
-              <SelectContent>
-                {(types.data ?? []).map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldError msg={errors["typeId"]} />
+        <div className="space-y-2">
+          <Label>Serviços *</Label>
+          <p className="-mt-1 text-xs text-muted-foreground">
+            Selecione um ou mais. O valor de cada um é opcional e entra na soma do total.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {typeOptions.map((t) => {
+              const sel = items.find((i) => i.typeId === t.id);
+              return (
+                <div
+                  key={t.id}
+                  className={`rounded-lg border transition-colors ${sel ? "border-primary bg-primary/5" : "border-border"}`}
+                >
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={Boolean(sel)}
+                    onClick={() => toggleType(t.id, t.name)}
+                    className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm"
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${sel ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40"}`}
+                    >
+                      {sel && <Check className="h-3.5 w-3.5" />}
+                    </span>
+                    <span className="font-medium">{t.name}</span>
+                  </button>
+                  {sel && (
+                    <div className="flex items-center gap-2 px-3 pb-2.5">
+                      <span className="text-xs text-muted-foreground">R$</span>
+                      <Input
+                        aria-label={`Valor de ${t.name}`}
+                        inputMode="decimal"
+                        placeholder="0,00 (opcional)"
+                        value={sel.price}
+                        onChange={(e) => setItemPrice(t.id, e.target.value)}
+                        className="h-8"
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {types.isLoading && <p className="text-xs text-muted-foreground">Carregando serviços…</p>}
           </div>
+          {items.length > 1 && (
+            <p className="text-xs text-muted-foreground">
+              {items.length} serviços selecionados
+              {itemsTotal != null && (
+                <>
+                  {" "}
+                  · soma: <b>R$ {formatMoney(itemsTotal)}</b>
+                </>
+              )}
+            </p>
+          )}
+          <FieldError msg={errors["typeId"]} />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>Higienizador responsável</Label>
             <Select
@@ -367,12 +514,15 @@ export function ServiceForm({
             <Input id="s-end" type="time" value={f.end} onChange={set("end")} />
           </div>
           <div className="col-span-2 space-y-1.5 sm:col-span-1">
-            <Label htmlFor="s-price">Valor combinado (R$)</Label>
+            <Label htmlFor="s-price">Valor total (R$)</Label>
             <Input
               id="s-price"
               inputMode="decimal"
               value={f.price}
-              onChange={set("price")}
+              onChange={(e) => {
+                setPriceTouched(e.target.value.trim() !== "");
+                setF((cur) => ({ ...cur, price: e.target.value }));
+              }}
               placeholder="0,00"
             />
             <FieldError msg={errors["price"]} />

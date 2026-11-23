@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, ImageOff, Loader2, Trash2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { STATUS_META, type ServiceStatus } from "@/lib/flowclean/shared";
+import { isGoogleMapsLink, STATUS_META, type ServiceStatus } from "@/lib/flowclean/shared";
 import { cn } from "@/lib/utils";
 
 export function StatusBadge({ status, className }: { status: ServiceStatus; className?: string }) {
@@ -277,7 +277,9 @@ export function sameLocalDay(iso: string, day: Date) {
   );
 }
 
-export function mapsUrl(address: string) {
+/** Link do Maps: o colado no cadastro (ponto exato) ou, sem ele, a busca pelo endereço. */
+export function mapsUrl(address: string, link?: string | null) {
+  if (link && isGoogleMapsLink(link)) return link.trim();
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 }
 
