@@ -527,12 +527,27 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <div className="hidden shrink-0 lg:block">{sidebar}</div>
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="h-full">{sidebar}</div>
-          <div className="flex-1 bg-foreground/40 backdrop-blur-[1px]" onClick={() => setMobileOpen(false)} />
+      <div
+        className={cn("fixed inset-0 z-50 flex lg:hidden", !mobileOpen && "pointer-events-none")}
+        inert={!mobileOpen}
+        aria-hidden={!mobileOpen}
+      >
+        <div
+          className={cn(
+            "relative z-10 h-full shadow-xl transition-transform duration-300 ease-out motion-reduce:transition-none",
+            mobileOpen ? "translate-x-0" : "-translate-x-full",
+          )}
+        >
+          {sidebar}
         </div>
-      )}
+        <div
+          className={cn(
+            "flex-1 bg-foreground/40 backdrop-blur-[1px] transition-opacity duration-300 motion-reduce:transition-none",
+            mobileOpen ? "opacity-100" : "opacity-0",
+          )}
+          onClick={() => setMobileOpen(false)}
+        />
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col h-full overflow-hidden">
         <header className="shrink-0 z-30 flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background/85 px-4 py-3 backdrop-blur sm:flex-nowrap sm:py-0 lg:px-8">
@@ -550,7 +565,9 @@ export function AppShell({ title, subtitle, actions, children }: { title: string
         <TrialBanner />
         <main className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 lg:px-8">
           <TrialGate>
-            {currentModule ? <AccessGuard module={currentModule}>{children}</AccessGuard> : children}
+            <div key={pathname} className="ui-page-enter">
+              {currentModule ? <AccessGuard module={currentModule}>{children}</AccessGuard> : children}
+            </div>
           </TrialGate>
         </main>
 

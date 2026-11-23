@@ -530,10 +530,10 @@ export function ServiceForm({
         </div>
         <FieldError msg={errors["time"]} />
         <div className="space-y-1.5">
-          <Label htmlFor="s-notes">Observações internas</Label>
+          <Label htmlFor="s-notes">Observações</Label>
           <Textarea id="s-notes" value={f.notes} onChange={set("notes")} rows={3} />
           <p className="text-xs text-muted-foreground">
-            Visíveis apenas para administradores e gestores.
+            O higienizador também vê estas observações (o valor continua oculto para ele).
           </p>
         </div>
       </Section>

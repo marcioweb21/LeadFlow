@@ -328,7 +328,9 @@ export function ServiceDetail({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold sm:text-xl">{service.service_type_name}</h1>
-            <StatusBadge status={service.effective_status} />
+            <span key={service.effective_status} className="ui-pop-in inline-flex">
+              <StatusBadge status={service.effective_status} />
+            </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {formatDate(service.scheduled_start, {
@@ -621,10 +623,10 @@ export function ServiceDetail({
         <div className="space-y-4">
           {/* Observações */}
           <Card title="Observações" icon={MessageSquare}>
-            {canManage && service.internal_notes && (
-              <div className="rounded-lg border border-dashed border-border p-3 text-sm">
+            {service.internal_notes && (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
                 <p className="text-xs font-medium text-muted-foreground">
-                  Observações internas (não visíveis ao higienizador)
+                  Observações do agendamento
                 </p>
                 <p className="mt-0.5 whitespace-pre-wrap">{service.internal_notes}</p>
               </div>

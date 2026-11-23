@@ -171,6 +171,11 @@ function CleanerHome() {
                           · {formatTimeRange(data.next.scheduled_start, data.next.scheduled_end)}
                         </p>
                         <p className="text-sm text-muted-foreground">{data.next.address}</p>
+                        {data.next.internal_notes && (
+                          <p className="mt-2 line-clamp-3 whitespace-pre-wrap rounded-md border border-amber-500/40 bg-amber-500/5 px-2.5 py-1.5 text-sm">
+                            {data.next.internal_notes}
+                          </p>
+                        )}
                       </div>
                       <div className="grid grid-cols-2 border-t border-border">
                         <a

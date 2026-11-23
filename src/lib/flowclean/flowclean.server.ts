@@ -946,12 +946,12 @@ type ServiceRow = {
 const SERVICE_SELECT =
   "*, customer:fc_customers(id, name, phone), cleaner:fc_cleaners(id, full_name, photo_path)";
 
-/** Remove o que o higienizador não deve ver (valor e observações internas). */
+/** Remove o que o higienizador não deve ver (valor). As observações ele vê. */
 function shapeService(ctx: FcContext, row: ServiceRow, now = Date.now()) {
   const base = { ...row, effective_status: effectiveStatus(row, now) };
   if (ctx.role === "cleaner") {
-    const { price: _p, internal_notes: _n, ...rest } = base;
-    return { ...rest, price: null as number | null, internal_notes: null as string | null };
+    const { price: _p, ...rest } = base;
+    return { ...rest, price: null as number | null };
   }
   return base;
 }

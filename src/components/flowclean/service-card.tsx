@@ -96,7 +96,7 @@ export function ServiceCard({
               <span className="flex min-w-[140px] flex-1 items-center gap-2 text-xs text-muted-foreground">
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                   <span
-                    className="block h-full rounded-full bg-primary"
+                    className="block h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
                     style={{ width: `${pct}%` }}
                   />
                 </span>
