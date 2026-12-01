@@ -27,11 +27,13 @@ export const Route = createFileRoute("/flowclean/entrar")({
       },
     ],
   }),
-  // Quem já está logado vai direto para o FlowClean.
+  // Quem já está logado vai direto para o FlowClean. Usa o mesmo critério do guard de
+  // /_authenticated (sessão do cliente de login); com critérios diferentes, uma sessão
+  // que um aceita e o outro recusa ficaria num vai-e-volta infinito de redirecionamentos.
   beforeLoad: async () => {
-    // Só com token ainda válido: uma sessão vencida ficaria num vai-e-volta com o guard.
-    const { readValidAccessToken } = await import("@/lib/auth-session");
-    if (readValidAccessToken()) throw redirect({ to: "/flowclean" });
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { data, error } = await supabase.auth.getSession();
+    if (!error && data.session) throw redirect({ to: "/flowclean" });
   },
   component: FlowCleanLogin,
 });
