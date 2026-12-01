@@ -79,7 +79,7 @@ export function useFcSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
     clearStoredSession();
-    await navigate({ to: "/auth", replace: true });
+    await navigate({ to: "/flowclean/entrar", replace: true });
   };
 }
 

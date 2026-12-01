@@ -14,6 +14,7 @@ import {
   History,
   KeyRound,
   Mail,
+  MapPin,
   PauseCircle,
   Pencil,
   Phone,
@@ -25,6 +26,7 @@ import {
   ALL_STATUSES,
   STATUS_META,
   formatBRL,
+  formatCpf,
   formatDate,
   formatTimeRange,
   type ServiceStatus,
@@ -134,7 +136,18 @@ function CleanerProfilePage() {
                   <span className="flex items-center gap-1.5">
                     <Mail className="h-3.5 w-3.5" /> {data.cleaner.email || "Sem e-mail"}
                   </span>
+                  <span className="flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5" />{" "}
+                    {data.cleaner.service_region || "Região não informada"}
+                  </span>
                 </div>
+                {(data.cleaner.cpf || data.cleaner.mei) && (
+                  <p className="mt-1 text-xs text-white/80">
+                    {data.cleaner.cpf ? `CPF ${formatCpf(data.cleaner.cpf)}` : ""}
+                    {data.cleaner.cpf && data.cleaner.mei ? " · " : ""}
+                    {data.cleaner.mei ? `MEI ${data.cleaner.mei}` : ""}
+                  </p>
+                )}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium">
                     {data.cleaner.status === "active" ? "Ativo" : "Inativo"}

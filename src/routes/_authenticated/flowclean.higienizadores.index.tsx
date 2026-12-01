@@ -8,7 +8,9 @@ import {
   ClipboardList,
   History,
   KeyRound,
+  Link2,
   Mail,
+  MapPin,
   MoreHorizontal,
   Pencil,
   Phone,
@@ -17,8 +19,14 @@ import {
   Search,
   Sparkles,
   UserRound,
+  X,
 } from "lucide-react";
-import { fcListCleaners, fcSetCleanerStatus } from "@/lib/flowclean.functions";
+import {
+  fcListCleanerInvites,
+  fcListCleaners,
+  fcRevokeCleanerInvite,
+  fcSetCleanerStatus,
+} from "@/lib/flowclean.functions";
 import { FcShell } from "@/components/flowclean/shell";
 import { EmptyBox, ErrorBlock, LoadingBlock, PersonAvatar } from "@/components/flowclean/ui";
 import {
@@ -61,6 +69,20 @@ function CleanersPage() {
     queryFn: () => fcListCleaners({ data: { includeInactive: true } }),
   });
 
+  const revokeInvite = useServerFn(fcRevokeCleanerInvite);
+  const invites = useQuery({
+    queryKey: ["fc", "cleaner-invites"],
+    queryFn: () => fcListCleanerInvites(),
+  });
+  const revoke = useMutation({
+    mutationFn: (id: string) => revokeInvite({ data: { id } }),
+    onSuccess: async () => {
+      toast.success("Convite cancelado");
+      await queryClient.invalidateQueries({ queryKey: ["fc", "cleaner-invites"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const toggle = useMutation({
     mutationFn: (c: Cleaner) =>
       setStatus({ data: { id: c.id, status: c.status === "active" ? "inactive" : "active" } }),
@@ -79,6 +101,7 @@ function CleanersPage() {
         (!s ||
           c.full_name.toLowerCase().includes(s) ||
           (c.email ?? "").includes(s) ||
+          (c.service_region ?? "").toLowerCase().includes(s) ||
           (c.phone ?? "").includes(s)),
     );
   }, [data, filter, search]);
@@ -112,6 +135,34 @@ function CleanersPage() {
             />
           </div>
         </div>
+
+        {(invites.data ?? []).length > 0 && (
+          <div className="card-soft space-y-2 p-4">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <Link2 className="h-4 w-4 text-primary" /> Convites aguardando cadastro
+            </p>
+            <ul className="divide-y divide-border">
+              {(invites.data ?? []).map((i) => (
+                <li key={i.id} className="flex items-center gap-3 py-2 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{i.label || "Convite sem nome"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Válido até {new Date(i.expires_at).toLocaleDateString("pt-BR")}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={revoke.isPending}
+                    onClick={() => revoke.mutate(i.id)}
+                  >
+                    <X className="mr-1 h-4 w-4" /> Cancelar
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {isLoading ? (
           <LoadingBlock />
@@ -240,6 +291,10 @@ function CleanersPage() {
                   <p className="flex items-center gap-1.5 truncate">
                     <Mail className="h-3.5 w-3.5 shrink-0" />{" "}
                     <span className="truncate">{c.email || "—"}</span>
+                  </p>
+                  <p className="flex items-center gap-1.5 truncate">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" />{" "}
+                    <span className="truncate">{c.service_region || "Região não informada"}</span>
                   </p>
                 </div>
 
