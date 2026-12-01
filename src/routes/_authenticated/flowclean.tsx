@@ -20,7 +20,31 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/_authenticated/flowclean")({
   head: () => ({ meta: [{ title: "FlowClean" }] }),
   component: FlowCleanRoot,
+  // Qualquer falha numa tela do FlowClean aparece como mensagem (e não como tela em branco).
+  errorComponent: FlowCleanError,
 });
+
+function FlowCleanError({ error, reset }: { error: unknown; reset: () => void }) {
+  return (
+    <FcThemeProvider>
+      <div data-product="flowclean" className="min-h-screen bg-background text-foreground">
+        <CenteredMessage
+          title="Não foi possível abrir esta tela"
+          text={(error instanceof Error && error.message) || "Ocorreu um erro inesperado."}
+        >
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={reset}>
+              Tentar novamente
+            </Button>
+            <Button asChild variant="ghost">
+              <Link to="/flowclean/entrar">Voltar ao login</Link>
+            </Button>
+          </div>
+        </CenteredMessage>
+      </div>
+    </FcThemeProvider>
+  );
+}
 
 function FlowCleanRoot() {
   // Aplica a identidade do FlowClean também a diálogos e menus (renderizados fora desta árvore).
@@ -160,7 +184,9 @@ function ActivationScreen({ companyName }: { companyName: string }) {
           </Link>
         </Button>
         <div className="mt-4 border-t border-border pt-4 [&:not(:has(button))]:hidden">
-          <p className="mb-2 text-xs text-muted-foreground">Ou abrir o FlowClean de outra empresa:</p>
+          <p className="mb-2 text-xs text-muted-foreground">
+            Ou abrir o FlowClean de outra empresa:
+          </p>
           <FcOrgSwitcher />
         </div>
       </div>
