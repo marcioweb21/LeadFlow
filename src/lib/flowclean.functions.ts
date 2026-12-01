@@ -162,6 +162,11 @@ export const fcUpdateCleaner = createServerFn({ method: "POST" })
     return (await server()).updateCleaner(context.fc, id, rest);
   });
 
+export const fcDeleteCleaner = createServerFn({ method: "POST" })
+  .middleware([requireFlowClean])
+  .inputValidator((input) => z.object({ id: uuid, confirm: z.literal(true) }).parse(input))
+  .handler(async ({ data, context }) => (await server()).deleteCleaner(context.fc, data.id));
+
 export const fcSetCleanerStatus = createServerFn({ method: "POST" })
   .middleware([requireFlowClean])
   .inputValidator((input) =>
@@ -188,6 +193,42 @@ export const fcGrantCleanerAccess = createServerFn({ method: "POST" })
       password: data.password,
     }),
   );
+
+/* ---------------- Avisos (Web Push) ---------------- */
+
+/** Registra este aparelho para receber os avisos dos serviços (qualquer papel do FlowClean). */
+export const fcSavePushSubscription = createServerFn({ method: "POST" })
+  .middleware([requireFlowClean])
+  .inputValidator((input) =>
+    z
+      .object({
+        endpoint: z.string().url().max(2000),
+        p256dh: z.string().min(10).max(500),
+        auth: z.string().min(4).max(500),
+        deviceLabel: z.string().max(120).optional(),
+        userAgent: z.string().max(400).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("push_subscriptions").upsert(
+      {
+        user_id: context.fc.userId,
+        organization_id: context.fc.orgId,
+        endpoint: data.endpoint,
+        p256dh: data.p256dh,
+        auth: data.auth,
+        device_label: data.deviceLabel ?? null,
+        user_agent: data.userAgent ?? null,
+        failure_count: 0,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "endpoint" },
+    );
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
 
 /* ---------------- Convite de higienizador por link ---------------- */
 

@@ -6,6 +6,7 @@ import { Camera, Check, Copy, KeyRound, Link2, Loader2, MessageCircle, UserX } f
 import {
   fcCreateCleaner,
   fcCreateCleanerInvite,
+  fcDeleteCleaner,
   fcGrantCleanerAccess,
   fcSetCleanerPhoto,
   fcUpdateCleaner,
@@ -26,6 +27,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 
 export type CleanerFormData = {
@@ -597,5 +607,78 @@ export function GrantAccessDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Confirmação para excluir o cadastro do higienizador de vez (só administrador). */
+export function DeleteCleanerDialog({
+  cleaner,
+  serviceCount,
+  onClose,
+  onDeleted,
+}: {
+  cleaner: { id: string; full_name: string; has_access: boolean };
+  serviceCount: number;
+  onClose: () => void;
+  onDeleted?: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const remove = useServerFn(fcDeleteCleaner);
+  const mutation = useMutation({
+    mutationFn: () => remove({ data: { id: cleaner.id, confirm: true } }),
+    onSuccess: async (result) => {
+      toast.success(
+        result.accountRemoved
+          ? "Cadastro e login excluídos"
+          : "Cadastro excluído (o login foi mantido porque a conta também é usada em outro lugar)",
+      );
+      await queryClient.invalidateQueries({ queryKey: ["fc"] });
+      onClose();
+      onDeleted?.();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <AlertDialog open onOpenChange={(o) => !o && !mutation.isPending && onClose()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Excluir {cleaner.full_name}?</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <p>Isto apaga de vez e não pode ser desfeito:</p>
+              <ul className="list-disc space-y-1 pl-5">
+                <li>a ficha do profissional (dados, CPF, MEI, região e foto);</li>
+                <li>os convites pendentes dele;</li>
+                {cleaner.has_access && (
+                  <li>
+                    o acesso ao sistema (login e avisos no celular), se a conta não for usada em
+                    outro lugar.
+                  </li>
+                )}
+              </ul>
+              {serviceCount > 0 && (
+                <p>
+                  Os <strong>{serviceCount}</strong> serviço(s) dele continuam no histórico e no
+                  financeiro da empresa, só que sem higienizador. Para não perder o histórico,
+                  considere apenas <strong>Desativar</strong>.
+                </p>
+              )}
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={mutation.isPending}>Cancelar</AlertDialogCancel>
+          <Button
+            variant="destructive"
+            disabled={mutation.isPending}
+            onClick={() => mutation.mutate()}
+          >
+            {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Excluir
+            definitivamente
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

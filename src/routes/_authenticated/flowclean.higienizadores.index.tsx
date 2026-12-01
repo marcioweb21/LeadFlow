@@ -18,6 +18,7 @@ import {
   Power,
   Search,
   Sparkles,
+  Trash2,
   UserRound,
   X,
 } from "lucide-react";
@@ -29,8 +30,10 @@ import {
 } from "@/lib/flowclean.functions";
 import { FcShell } from "@/components/flowclean/shell";
 import { EmptyBox, ErrorBlock, LoadingBlock, PersonAvatar } from "@/components/flowclean/ui";
+import { fcSessionQuery } from "@/lib/flowclean/queries";
 import {
   CleanerDialog,
+  DeleteCleanerDialog,
   GrantAccessDialog,
   type CleanerFormData,
 } from "@/components/flowclean/cleaner-form";
@@ -63,6 +66,9 @@ function CleanersPage() {
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Cleaner | "new" | null>(null);
   const [granting, setGranting] = useState<Cleaner | null>(null);
+  const [deleting, setDeleting] = useState<Cleaner | null>(null);
+  const { data: session } = useQuery(fcSessionQuery);
+  const isAdmin = session?.role === "admin";
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["fc", "cleaners", "all"],
@@ -280,6 +286,14 @@ function CleanersPage() {
                         <Power className="mr-2 h-4 w-4" />{" "}
                         {c.status === "active" ? "Desativar" : "Ativar"}
                       </DropdownMenuItem>
+                      {isAdmin && (
+                        <DropdownMenuItem
+                          onSelect={() => setDeleting(c)}
+                          className="text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" /> Excluir cadastro
+                        </DropdownMenuItem>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
@@ -325,6 +339,13 @@ function CleanersPage() {
         <CleanerDialog
           cleaner={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
+        />
+      )}
+      {deleting && (
+        <DeleteCleanerDialog
+          cleaner={deleting}
+          serviceCount={deleting.done_count + deleting.pending_count}
+          onClose={() => setDeleting(null)}
         />
       )}
       {granting && (

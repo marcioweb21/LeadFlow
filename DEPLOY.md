@@ -96,3 +96,17 @@ npm install
 npm run dev            # http://localhost:8080
 ```
 Build igual ao da Vercel: `NITRO_PRESET=vercel npm run build`.
+
+## 4. Avisos do FlowClean ao higienizador (Web Push)
+
+O higienizador recebe um aviso ao ser escalado/remarcado e lembretes 1 dia, 2 horas
+e 30 minutos antes do serviço. Ele ativa os avisos no próprio painel (botão
+"Ativar avisos de serviço"). No iPhone é preciso instalar o app na Tela de Início.
+
+1. As chaves `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` precisam estar
+   na Vercel (veja `.env.example`).
+2. Crie a variável `CRON_SECRET` na Vercel (texto longo e aleatório) e faça um novo deploy.
+3. Rode `supabase/migrations/20261201130000_flowclean_reminders.sql` (ou `db push`).
+4. Abra `supabase/cron/flowclean-lembretes.sql`, troque `COLE_AQUI_O_CRON_SECRET` pelo valor
+   da `CRON_SECRET` e rode no SQL Editor do Supabase. Isso agenda a chamada a cada 5 minutos
+   para `/api/public/flowclean/reminders`.

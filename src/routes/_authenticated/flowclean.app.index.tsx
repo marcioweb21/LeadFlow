@@ -9,11 +9,15 @@ import {
   LogOut,
   Navigation,
   PlayCircle,
+  BellRing,
   RefreshCw,
   User,
 } from "lucide-react";
 import { z } from "zod";
-import { fcCleanerHome } from "@/lib/flowclean.functions";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { fcCleanerHome, fcSavePushSubscription } from "@/lib/flowclean.functions";
+import { usePushNotifications } from "@/lib/notifications/use-push";
 import { fcSessionQuery } from "@/lib/flowclean/queries";
 import { formatDate, formatTimeRange } from "@/lib/flowclean/shared";
 import { FlowCleanWordmark } from "@/components/flowclean/brand";
@@ -153,6 +157,7 @@ function CleanerHome() {
 
             {aba === "inicio" && (
               <>
+                <PushPrompt />
                 {groups.inProgress.length > 0 && (
                   <Section title="Em andamento" icon={PlayCircle}>
                     {groups.inProgress.map((s) => (
@@ -383,5 +388,62 @@ function Section({
       </h2>
       <div className="space-y-2.5">{children}</div>
     </section>
+  );
+}
+
+/** Convite para ativar os avisos de serviço (Web Push) neste aparelho. */
+function PushPrompt() {
+  const save = useServerFn(fcSavePushSubscription);
+  const push = usePushNotifications({ saveSubscription: (d) => save({ data: d }) });
+
+  if (push.subscribed && push.permission === "granted") return null;
+
+  let body: React.ReactNode;
+  if (push.needsInstall) {
+    body = (
+      <p className="text-sm text-muted-foreground">
+        No iPhone, para receber avisos, instale o app: toque em Compartilhar e depois em “Adicionar
+        à Tela de Início”. Abra o FlowClean por lá e ative os avisos.
+      </p>
+    );
+  } else if (!push.supported) {
+    return null;
+  } else if (push.permission === "denied") {
+    body = (
+      <p className="text-sm text-muted-foreground">
+        Os avisos estão bloqueados neste navegador. Libere as notificações nas configurações do site
+        para receber os lembretes dos seus serviços.
+      </p>
+    );
+  } else {
+    body = (
+      <>
+        <p className="text-sm text-muted-foreground">
+          Receba um aviso quando um serviço for marcado para você e lembretes 1 dia, 2 horas e 30
+          minutos antes.
+        </p>
+        <Button
+          size="sm"
+          className="mt-3"
+          disabled={push.busy}
+          onClick={async () => {
+            const result = await push.enable();
+            if (result.ok) toast.success("Avisos ativados neste aparelho");
+            else toast.error(result.reason ?? "Não foi possível ativar os avisos.");
+          }}
+        >
+          <BellRing className="mr-1.5 h-4 w-4" /> Ativar avisos de serviço
+        </Button>
+      </>
+    );
+  }
+
+  return (
+    <div className="card-soft p-4">
+      <p className="flex items-center gap-2 text-sm font-semibold">
+        <BellRing className="h-4 w-4 text-primary" /> Avisos dos seus serviços
+      </p>
+      <div className="mt-1.5">{body}</div>
+    </div>
   );
 }
