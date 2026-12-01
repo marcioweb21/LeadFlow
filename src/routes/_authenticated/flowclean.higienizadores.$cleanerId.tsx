@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ import {
   Phone,
   PlayCircle,
   Power,
+  Trash2,
 } from "lucide-react";
 import { fcCleanerProfile, fcSetCleanerStatus } from "@/lib/flowclean.functions";
 import {
@@ -40,7 +41,12 @@ import {
   PersonAvatar,
   StatusBadge,
 } from "@/components/flowclean/ui";
-import { CleanerDialog, GrantAccessDialog } from "@/components/flowclean/cleaner-form";
+import {
+  CleanerDialog,
+  DeleteCleanerDialog,
+  GrantAccessDialog,
+} from "@/components/flowclean/cleaner-form";
+import { fcSessionQuery } from "@/lib/flowclean/queries";
 import { ServiceCard } from "@/components/flowclean/service-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,6 +79,9 @@ function CleanerProfilePage() {
   const setStatus = useServerFn(fcSetCleanerStatus);
   const [editing, setEditing] = useState(false);
   const [granting, setGranting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const navigate = useNavigate();
+  const { data: session } = useQuery(fcSessionQuery);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["fc", "cleaner", cleanerId],
@@ -176,6 +185,16 @@ function CleanerProfilePage() {
                   <Power className="mr-1.5 h-4 w-4" />{" "}
                   {data.cleaner.status === "active" ? "Desativar" : "Ativar"}
                 </Button>
+                {session?.role === "admin" && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-white hover:bg-red-500/30 hover:text-white"
+                    onClick={() => setDeleting(true)}
+                  >
+                    <Trash2 className="mr-1.5 h-4 w-4" /> Excluir cadastro
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -221,6 +240,14 @@ function CleanerProfilePage() {
 
       {editing && data && (
         <CleanerDialog cleaner={data.cleaner} onClose={() => setEditing(false)} />
+      )}
+      {deleting && data && (
+        <DeleteCleanerDialog
+          cleaner={data.cleaner}
+          serviceCount={data.stats.total}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => void navigate({ to: "/flowclean/higienizadores" })}
+        />
       )}
       {granting && data && (
         <GrantAccessDialog

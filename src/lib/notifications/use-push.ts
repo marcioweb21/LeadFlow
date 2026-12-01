@@ -68,16 +68,35 @@ function isStandalone(): boolean {
   );
 }
 
-export function usePushNotifications() {
+type SaveInput = {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  deviceLabel?: string;
+  userAgent?: string;
+};
+
+/** `saveSubscription`: outro destino para guardar o aparelho (ex.: FlowClean, fora do CRM). */
+export function usePushNotifications(options?: {
+  saveSubscription?: (data: SaveInput) => Promise<unknown>;
+}) {
   const [permission, setPermission] = useState<PushPermission>("unsupported");
   const [subscribed, setSubscribed] = useState(false);
   const [swReady, setSwReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const publicKeyFn = useServerFn(getPushPublicKey);
-  const saveFn = useServerFn(savePushSubscription);
+  const defaultSaveFn = useServerFn(savePushSubscription);
+  const customSave = options?.saveSubscription;
+  const saveFn = useCallback(
+    (args: { data: SaveInput }) => (customSave ? customSave(args.data) : defaultSaveFn(args)),
+    [customSave, defaultSaveFn],
+  );
 
   const supported =
-    typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    typeof window !== "undefined" &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window;
 
   const needsInstall = isIosSafari() && !isStandalone();
 
@@ -130,7 +149,10 @@ export function usePushNotifications() {
       setSubscribed(true);
       return { ok: true };
     } catch (error) {
-      return { ok: false, reason: error instanceof Error ? error.message : "Falha ao ativar notificações." };
+      return {
+        ok: false,
+        reason: error instanceof Error ? error.message : "Falha ao ativar notificações.",
+      };
     } finally {
       setBusy(false);
     }

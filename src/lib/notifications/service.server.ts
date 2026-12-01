@@ -90,7 +90,9 @@ async function loadSettings(userIds: string[]): Promise<Map<string, Settings>> {
   if (!userIds.length) return map;
   const { data } = await supabaseAdmin
     .from("notification_settings")
-    .select("user_id, in_app_enabled, push_enabled, quiet_start, quiet_end, allow_critical_outside_hours, grouping_enabled, group_window_minutes, timezone")
+    .select(
+      "user_id, in_app_enabled, push_enabled, quiet_start, quiet_end, allow_critical_outside_hours, grouping_enabled, group_window_minutes, timezone",
+    )
     .in("user_id", userIds);
   for (const row of data ?? []) {
     const { user_id: userId, ...rest } = row as Settings & { user_id: string };
@@ -100,7 +102,10 @@ async function loadSettings(userIds: string[]): Promise<Map<string, Settings>> {
 }
 
 async function loadPreferences(userIds: string[], type: string) {
-  const map = new Map<string, { enabled: boolean; in_app_enabled: boolean; push_enabled: boolean }>();
+  const map = new Map<
+    string,
+    { enabled: boolean; in_app_enabled: boolean; push_enabled: boolean }
+  >();
   if (!userIds.length) return map;
   const { data } = await supabaseAdmin
     .from("notification_preferences")
@@ -108,7 +113,11 @@ async function loadPreferences(userIds: string[], type: string) {
     .eq("notification_type", type)
     .in("user_id", userIds);
   for (const row of data ?? []) {
-    map.set(row.user_id, { enabled: row.enabled, in_app_enabled: row.in_app_enabled, push_enabled: row.push_enabled });
+    map.set(row.user_id, {
+      enabled: row.enabled,
+      in_app_enabled: row.in_app_enabled,
+      push_enabled: row.push_enabled,
+    });
   }
   return map;
 }
@@ -131,7 +140,7 @@ async function canReceive(userId: string, type: string): Promise<boolean> {
   return access.full || access.modules.includes(required);
 }
 
-async function pushToUser(userId: string, payload: Parameters<typeof sendPush>[1]) {
+export async function pushToUser(userId: string, payload: Parameters<typeof sendPush>[1]) {
   const { data: subs } = await supabaseAdmin
     .from("push_subscriptions")
     .select("id, endpoint, p256dh, auth")
@@ -150,7 +159,11 @@ async function pushToUser(userId: string, payload: Parameters<typeof sendPush>[1
     } else if (result.gone) {
       await supabaseAdmin.from("push_subscriptions").delete().eq("id", sub.id);
     } else {
-      const { data: current } = await supabaseAdmin.from("push_subscriptions").select("failure_count").eq("id", sub.id).maybeSingle();
+      const { data: current } = await supabaseAdmin
+        .from("push_subscriptions")
+        .select("failure_count")
+        .eq("id", sub.id)
+        .maybeSingle();
       await supabaseAdmin
         .from("push_subscriptions")
         .update({ failure_count: (current?.failure_count ?? 0) + 1 })
@@ -180,10 +193,15 @@ export async function dispatchNotification(input: DispatchInput): Promise<{ crea
   const priority = input.priority ?? def.priority;
 
   const explicit = (input.userIds ?? []).filter((id): id is string => Boolean(id));
-  const recipients = Array.from(new Set(explicit.length ? explicit : await activeMembers(input.orgId)));
+  const recipients = Array.from(
+    new Set(explicit.length ? explicit : await activeMembers(input.orgId)),
+  );
   if (!recipients.length) return { created: 0 };
 
-  const [settingsMap, prefsMap] = await Promise.all([loadSettings(recipients), loadPreferences(recipients, input.type)]);
+  const [settingsMap, prefsMap] = await Promise.all([
+    loadSettings(recipients),
+    loadPreferences(recipients, input.type),
+  ]);
 
   let created = 0;
 
@@ -200,7 +218,9 @@ export async function dispatchNotification(input: DispatchInput): Promise<{ crea
 
     // ---- Agrupamento: evita dezenas de notificações iguais em poucos segundos.
     if (input.groupKey && settings.grouping_enabled) {
-      const windowStart = new Date(Date.now() - settings.group_window_minutes * 60000).toISOString();
+      const windowStart = new Date(
+        Date.now() - settings.group_window_minutes * 60000,
+      ).toISOString();
       const { data: group } = await supabaseAdmin
         .from("notification_groups")
         .select("id, count, notification_id, first_event_at")
@@ -229,7 +249,10 @@ export async function dispatchNotification(input: DispatchInput): Promise<{ crea
       }
 
       if (group) {
-        await supabaseAdmin.from("notification_groups").update({ closed_at: new Date().toISOString() }).eq("id", group.id);
+        await supabaseAdmin
+          .from("notification_groups")
+          .update({ closed_at: new Date().toISOString() })
+          .eq("id", group.id);
       }
     }
 
@@ -290,7 +313,10 @@ export async function dispatchNotification(input: DispatchInput): Promise<{ crea
         notificationId: notification.id,
       });
       if (result.sent > 0) {
-        await supabaseAdmin.from("notifications").update({ delivered_push: true }).eq("id", notification.id);
+        await supabaseAdmin
+          .from("notifications")
+          .update({ delivered_push: true })
+          .eq("id", notification.id);
       }
     }
   }

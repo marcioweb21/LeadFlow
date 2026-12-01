@@ -78,6 +78,7 @@ import { Route as AuthenticatedFlowcleanHigienizadoresCleanerIdRouteImport } fro
 import { Route as AuthenticatedFlowcleanServicosIndexRouteImport } from './routes/_authenticated/flowclean.servicos.index'
 import { Route as AuthenticatedFlowcleanServicosServiceIdRouteImport } from './routes/_authenticated/flowclean.servicos.$serviceId'
 import { Route as AuthenticatedFlowcleanServicosNovoRouteImport } from './routes/_authenticated/flowclean.servicos.novo'
+import { Route as ApiPublicFlowcleanRemindersRouteImport } from './routes/api/public/flowclean/reminders'
 import { Route as ApiPublicWhatsappConnectionIdRouteImport } from './routes/api/public/whatsapp/$connectionId'
 import { Route as AuthenticatedFlowcleanAppServicoServiceIdRouteImport } from './routes/_authenticated/flowclean.app.servico.$serviceId'
 import { Route as ApiPublicBillingWebhooksProviderRouteImport } from './routes/api/public/billing/webhooks/$provider'
@@ -464,6 +465,12 @@ const AuthenticatedFlowcleanServicosNovoRoute =
     path: '/servicos/novo',
     getParentRoute: () => AuthenticatedFlowcleanRoute,
   } as any)
+const ApiPublicFlowcleanRemindersRoute =
+  ApiPublicFlowcleanRemindersRouteImport.update({
+    id: '/api/public/flowclean/reminders',
+    path: '/api/public/flowclean/reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicWhatsappConnectionIdRoute =
   ApiPublicWhatsappConnectionIdRouteImport.update({
     id: '/api/public/whatsapp/$connectionId',
@@ -548,6 +555,7 @@ export interface FileRoutesByFullPath {
   '/flowclean/higienizadores/$cleanerId': typeof AuthenticatedFlowcleanHigienizadoresCleanerIdRoute
   '/flowclean/servicos/$serviceId': typeof AuthenticatedFlowcleanServicosServiceIdRoute
   '/flowclean/servicos/novo': typeof AuthenticatedFlowcleanServicosNovoRoute
+  '/api/public/flowclean/reminders': typeof ApiPublicFlowcleanRemindersRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
   '/flowclean/app/': typeof AuthenticatedFlowcleanAppIndexRoute
@@ -620,6 +628,7 @@ export interface FileRoutesByTo {
   '/flowclean/higienizadores/$cleanerId': typeof AuthenticatedFlowcleanHigienizadoresCleanerIdRoute
   '/flowclean/servicos/$serviceId': typeof AuthenticatedFlowcleanServicosServiceIdRoute
   '/flowclean/servicos/novo': typeof AuthenticatedFlowcleanServicosNovoRoute
+  '/api/public/flowclean/reminders': typeof ApiPublicFlowcleanRemindersRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/admin/billing': typeof AuthenticatedAdminBillingIndexRoute
   '/flowclean/app': typeof AuthenticatedFlowcleanAppIndexRoute
@@ -695,6 +704,7 @@ export interface FileRoutesById {
   '/_authenticated/flowclean/higienizadores/$cleanerId': typeof AuthenticatedFlowcleanHigienizadoresCleanerIdRoute
   '/_authenticated/flowclean/servicos/$serviceId': typeof AuthenticatedFlowcleanServicosServiceIdRoute
   '/_authenticated/flowclean/servicos/novo': typeof AuthenticatedFlowcleanServicosNovoRoute
+  '/api/public/flowclean/reminders': typeof ApiPublicFlowcleanRemindersRoute
   '/api/public/whatsapp/$connectionId': typeof ApiPublicWhatsappConnectionIdRoute
   '/_authenticated/admin/billing/': typeof AuthenticatedAdminBillingIndexRoute
   '/_authenticated/flowclean/app/': typeof AuthenticatedFlowcleanAppIndexRoute
@@ -770,6 +780,7 @@ export interface FileRouteTypes {
     | '/flowclean/higienizadores/$cleanerId'
     | '/flowclean/servicos/$serviceId'
     | '/flowclean/servicos/novo'
+    | '/api/public/flowclean/reminders'
     | '/api/public/whatsapp/$connectionId'
     | '/admin/billing/'
     | '/flowclean/app/'
@@ -842,6 +853,7 @@ export interface FileRouteTypes {
     | '/flowclean/higienizadores/$cleanerId'
     | '/flowclean/servicos/$serviceId'
     | '/flowclean/servicos/novo'
+    | '/api/public/flowclean/reminders'
     | '/api/public/whatsapp/$connectionId'
     | '/admin/billing'
     | '/flowclean/app'
@@ -916,6 +928,7 @@ export interface FileRouteTypes {
     | '/_authenticated/flowclean/higienizadores/$cleanerId'
     | '/_authenticated/flowclean/servicos/$serviceId'
     | '/_authenticated/flowclean/servicos/novo'
+    | '/api/public/flowclean/reminders'
     | '/api/public/whatsapp/$connectionId'
     | '/_authenticated/admin/billing/'
     | '/_authenticated/flowclean/app/'
@@ -938,6 +951,7 @@ export interface RootRouteChildren {
   QSlugRoute: typeof QSlugRoute
   ReuniaoTokenRoute: typeof ReuniaoTokenRoute
   FlowcleanConviteTokenRoute: typeof FlowcleanConviteTokenRoute
+  ApiPublicFlowcleanRemindersRoute: typeof ApiPublicFlowcleanRemindersRoute
   ApiPublicWhatsappConnectionIdRoute: typeof ApiPublicWhatsappConnectionIdRoute
   ApiPublicBillingWebhooksProviderRoute: typeof ApiPublicBillingWebhooksProviderRoute
 }
@@ -1427,6 +1441,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFlowcleanServicosNovoRouteImport
       parentRoute: typeof AuthenticatedFlowcleanRoute
     }
+    '/api/public/flowclean/reminders': {
+      id: '/api/public/flowclean/reminders'
+      path: '/api/public/flowclean/reminders'
+      fullPath: '/api/public/flowclean/reminders'
+      preLoaderRoute: typeof ApiPublicFlowcleanRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/whatsapp/$connectionId': {
       id: '/api/public/whatsapp/$connectionId'
       path: '/api/public/whatsapp/$connectionId'
@@ -1616,6 +1637,7 @@ const rootRouteChildren: RootRouteChildren = {
   QSlugRoute: QSlugRoute,
   ReuniaoTokenRoute: ReuniaoTokenRoute,
   FlowcleanConviteTokenRoute: FlowcleanConviteTokenRoute,
+  ApiPublicFlowcleanRemindersRoute: ApiPublicFlowcleanRemindersRoute,
   ApiPublicWhatsappConnectionIdRoute: ApiPublicWhatsappConnectionIdRoute,
   ApiPublicBillingWebhooksProviderRoute: ApiPublicBillingWebhooksProviderRoute,
 }

@@ -8,6 +8,7 @@
  * para higienizadores, pelos serviços atribuídos a ele.
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { notifyCleanerOfServiceSafe } from "./reminders.server";
 import {
   canTransition,
   DEFAULT_CHECKLIST,
@@ -686,6 +687,70 @@ export async function getCleanerProfile(ctx: FcContext, cleanerId: string) {
     },
     services,
   };
+}
+
+/**
+ * Exclui o cadastro do higienizador por completo: ficha, fotos, convites,
+ * vínculo com a empresa e — quando a conta existe só para isso — o próprio
+ * login. Os serviços já agendados/realizados continuam no histórico da empresa,
+ * apenas sem higienizador. Só administradores.
+ */
+export async function deleteCleaner(ctx: FcContext, cleanerId: string) {
+  requireRole(ctx, ["admin"]);
+  const cleaner = await loadCleaner(ctx, cleanerId);
+
+  const { count: servicesKept } = await db()
+    .from("fc_services")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", ctx.orgId)
+    .eq("cleaner_id", cleanerId);
+
+  // Fotos do cadastro no armazenamento.
+  const folder = `${ctx.orgId}/cleaners/${cleanerId}`;
+  const { data: files } = await db().storage.from(BUCKET).list(folder, { limit: 1000 });
+  const paths = ((files ?? []) as { name: string }[]).map((f) => `${folder}/${f.name}`);
+  if (cleaner.photo_path && !paths.includes(cleaner.photo_path)) paths.push(cleaner.photo_path);
+  if (paths.length) await db().storage.from(BUCKET).remove(paths);
+
+  // Ficha (convites ligados a ela saem junto; serviços ficam sem higienizador).
+  check(
+    await db().from("fc_cleaners").delete().eq("organization_id", ctx.orgId).eq("id", cleanerId),
+  );
+
+  let accountRemoved = false;
+  const userId = cleaner.user_id;
+  if (userId) {
+    await db()
+      .from("fc_members")
+      .delete()
+      .eq("organization_id", ctx.orgId)
+      .eq("user_id", userId)
+      .eq("role", "cleaner");
+
+    // O login só é apagado se não servir a mais nada (outra empresa, LeadFlow, admin da plataforma).
+    const [otherFc, workspace, platform, otherCleaner] = await Promise.all([
+      db().from("fc_members").select("id", { count: "exact", head: true }).eq("user_id", userId),
+      db()
+        .from("workspace_members")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId),
+      db()
+        .from("platform_admins")
+        .select("user_id", { count: "exact", head: true })
+        .eq("user_id", userId),
+      db().from("fc_cleaners").select("id", { count: "exact", head: true }).eq("user_id", userId),
+    ]);
+    // Na dúvida (erro na consulta), o login é preservado.
+    const checks = [otherFc, workspace, platform, otherCleaner];
+    const inUse = checks.some((r) => r.error || (r.count ?? 0) > 0);
+    if (!inUse) {
+      await db().from("push_subscriptions").delete().eq("user_id", userId);
+      const { error } = await db().auth.admin.deleteUser(userId);
+      if (error) fail(`Cadastro excluído, mas não foi possível remover o login: ${error.message}`);
+      accountRemoved = true;
+    }
+  }
+  return { ok: true, accountRemoved, servicesKept: servicesKept ?? 0 };
 }
 
 /* ===================== Convite de higienizador por link ===================== */
@@ -1560,6 +1625,7 @@ export async function createService(ctx: FcContext, input: ServiceInput) {
 
   await snapshotChecklist(ctx, row.id);
   await logEvent(ctx, row.id, "created", { to: "not_started" });
+  if (input.cleanerId) await notifyCleanerOfServiceSafe(row.id, "assigned");
   return row;
 }
 
@@ -1611,6 +1677,10 @@ export async function updateService(ctx: FcContext, serviceId: string, input: Se
     });
   }
   await logEvent(ctx, serviceId, "updated");
+  // Avisa o higienizador: serviço passou para ele ou mudou de horário.
+  const cleanerChanged = (current.cleaner_id ?? null) !== (input.cleanerId || null);
+  if (input.cleanerId && (cleanerChanged || rescheduled))
+    await notifyCleanerOfServiceSafe(serviceId, cleanerChanged ? "assigned" : "rescheduled");
   return { ok: true };
 }
 
