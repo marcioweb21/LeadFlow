@@ -39,6 +39,7 @@ import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/so
 import { Route as AuthenticatedTarefasRouteImport } from './routes/_authenticated/tarefas'
 import { Route as AgendaSlugRouteImport } from './routes/agenda.$slug'
 import { Route as ConviteTesteTokenRouteImport } from './routes/convite-teste.$token'
+import { Route as FlowcleanEntrarRouteImport } from './routes/flowclean.entrar'
 import { Route as QSlugRouteImport } from './routes/q.$slug'
 import { Route as ReuniaoTokenRouteImport } from './routes/reuniao.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
@@ -62,6 +63,7 @@ import { Route as AuthenticatedFlowcleanConfiguracoesRouteImport } from './route
 import { Route as AuthenticatedFlowcleanFinanceiroRouteImport } from './routes/_authenticated/flowclean.financeiro'
 import { Route as AuthenticatedQuizzesIndexRouteImport } from './routes/_authenticated/quizzes.index'
 import { Route as AuthenticatedQuizzesQuizIdRouteImport } from './routes/_authenticated/quizzes.$quizId'
+import { Route as FlowcleanConviteTokenRouteImport } from './routes/flowclean.convite.$token'
 import { Route as AuthenticatedAdminBillingIndexRouteImport } from './routes/_authenticated/admin.billing.index'
 import { Route as AuthenticatedAdminBillingDelinquencyRouteImport } from './routes/_authenticated/admin.billing.delinquency'
 import { Route as AuthenticatedAdminBillingPaymentsRouteImport } from './routes/_authenticated/admin.billing.payments'
@@ -234,6 +236,11 @@ const ConviteTesteTokenRoute = ConviteTesteTokenRouteImport.update({
   path: '/convite-teste/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FlowcleanEntrarRoute = FlowcleanEntrarRouteImport.update({
+  id: '/flowclean/entrar',
+  path: '/flowclean/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QSlugRoute = QSlugRouteImport.update({
   id: '/q/$slug',
   path: '/q/$slug',
@@ -368,6 +375,11 @@ const AuthenticatedQuizzesQuizIdRoute =
     path: '/quizzes/$quizId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const FlowcleanConviteTokenRoute = FlowcleanConviteTokenRouteImport.update({
+  id: '/flowclean/convite/$token',
+  path: '/flowclean/convite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminBillingIndexRoute =
   AuthenticatedAdminBillingIndexRouteImport.update({
     id: '/admin/billing/',
@@ -501,6 +513,7 @@ export interface FileRoutesByFullPath {
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
   '/convite-teste/$token': typeof ConviteTesteTokenRoute
+  '/flowclean/entrar': typeof FlowcleanEntrarRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -521,6 +534,7 @@ export interface FileRoutesByFullPath {
   '/flowclean/configuracoes': typeof AuthenticatedFlowcleanConfiguracoesRoute
   '/flowclean/financeiro': typeof AuthenticatedFlowcleanFinanceiroRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
+  '/flowclean/convite/$token': typeof FlowcleanConviteTokenRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/flowclean/': typeof AuthenticatedFlowcleanIndexRoute
   '/quizzes/': typeof AuthenticatedQuizzesIndexRoute
@@ -571,6 +585,7 @@ export interface FileRoutesByTo {
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
   '/convite-teste/$token': typeof ConviteTesteTokenRoute
+  '/flowclean/entrar': typeof FlowcleanEntrarRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -591,6 +606,7 @@ export interface FileRoutesByTo {
   '/flowclean/configuracoes': typeof AuthenticatedFlowcleanConfiguracoesRoute
   '/flowclean/financeiro': typeof AuthenticatedFlowcleanFinanceiroRoute
   '/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
+  '/flowclean/convite/$token': typeof FlowcleanConviteTokenRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/flowclean': typeof AuthenticatedFlowcleanIndexRoute
   '/quizzes': typeof AuthenticatedQuizzesIndexRoute
@@ -644,6 +660,7 @@ export interface FileRoutesById {
   '/_authenticated/tarefas': typeof AuthenticatedTarefasRoute
   '/agenda/$slug': typeof AgendaSlugRoute
   '/convite-teste/$token': typeof ConviteTesteTokenRoute
+  '/flowclean/entrar': typeof FlowcleanEntrarRoute
   '/q/$slug': typeof QSlugRoute
   '/reuniao/$token': typeof ReuniaoTokenRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -664,6 +681,7 @@ export interface FileRoutesById {
   '/_authenticated/flowclean/configuracoes': typeof AuthenticatedFlowcleanConfiguracoesRoute
   '/_authenticated/flowclean/financeiro': typeof AuthenticatedFlowcleanFinanceiroRoute
   '/_authenticated/quizzes/$quizId': typeof AuthenticatedQuizzesQuizIdRoute
+  '/flowclean/convite/$token': typeof FlowcleanConviteTokenRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/flowclean/': typeof AuthenticatedFlowcleanIndexRoute
   '/_authenticated/quizzes/': typeof AuthenticatedQuizzesIndexRoute
@@ -717,6 +735,7 @@ export interface FileRouteTypes {
     | '/tarefas'
     | '/agenda/$slug'
     | '/convite-teste/$token'
+    | '/flowclean/entrar'
     | '/q/$slug'
     | '/reuniao/$token'
     | '/admin/clients'
@@ -737,6 +756,7 @@ export interface FileRouteTypes {
     | '/flowclean/configuracoes'
     | '/flowclean/financeiro'
     | '/quizzes/$quizId'
+    | '/flowclean/convite/$token'
     | '/admin/'
     | '/flowclean/'
     | '/quizzes/'
@@ -787,6 +807,7 @@ export interface FileRouteTypes {
     | '/tarefas'
     | '/agenda/$slug'
     | '/convite-teste/$token'
+    | '/flowclean/entrar'
     | '/q/$slug'
     | '/reuniao/$token'
     | '/admin/clients'
@@ -807,6 +828,7 @@ export interface FileRouteTypes {
     | '/flowclean/configuracoes'
     | '/flowclean/financeiro'
     | '/quizzes/$quizId'
+    | '/flowclean/convite/$token'
     | '/admin'
     | '/flowclean'
     | '/quizzes'
@@ -859,6 +881,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tarefas'
     | '/agenda/$slug'
     | '/convite-teste/$token'
+    | '/flowclean/entrar'
     | '/q/$slug'
     | '/reuniao/$token'
     | '/_authenticated/admin/clients'
@@ -879,6 +902,7 @@ export interface FileRouteTypes {
     | '/_authenticated/flowclean/configuracoes'
     | '/_authenticated/flowclean/financeiro'
     | '/_authenticated/quizzes/$quizId'
+    | '/flowclean/convite/$token'
     | '/_authenticated/admin/'
     | '/_authenticated/flowclean/'
     | '/_authenticated/quizzes/'
@@ -910,8 +934,10 @@ export interface RootRouteChildren {
   TermosRoute: typeof TermosRoute
   AgendaSlugRoute: typeof AgendaSlugRoute
   ConviteTesteTokenRoute: typeof ConviteTesteTokenRoute
+  FlowcleanEntrarRoute: typeof FlowcleanEntrarRoute
   QSlugRoute: typeof QSlugRoute
   ReuniaoTokenRoute: typeof ReuniaoTokenRoute
+  FlowcleanConviteTokenRoute: typeof FlowcleanConviteTokenRoute
   ApiPublicWhatsappConnectionIdRoute: typeof ApiPublicWhatsappConnectionIdRoute
   ApiPublicBillingWebhooksProviderRoute: typeof ApiPublicBillingWebhooksProviderRoute
 }
@@ -1128,6 +1154,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConviteTesteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/flowclean/entrar': {
+      id: '/flowclean/entrar'
+      path: '/flowclean/entrar'
+      fullPath: '/flowclean/entrar'
+      preLoaderRoute: typeof FlowcleanEntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/q/$slug': {
       id: '/q/$slug'
       path: '/q/$slug'
@@ -1288,6 +1321,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/quizzes/$quizId'
       preLoaderRoute: typeof AuthenticatedQuizzesQuizIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/flowclean/convite/$token': {
+      id: '/flowclean/convite/$token'
+      path: '/flowclean/convite/$token'
+      fullPath: '/flowclean/convite/$token'
+      preLoaderRoute: typeof FlowcleanConviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/billing/': {
       id: '/_authenticated/admin/billing/'
@@ -1572,8 +1612,10 @@ const rootRouteChildren: RootRouteChildren = {
   TermosRoute: TermosRoute,
   AgendaSlugRoute: AgendaSlugRoute,
   ConviteTesteTokenRoute: ConviteTesteTokenRoute,
+  FlowcleanEntrarRoute: FlowcleanEntrarRoute,
   QSlugRoute: QSlugRoute,
   ReuniaoTokenRoute: ReuniaoTokenRoute,
+  FlowcleanConviteTokenRoute: FlowcleanConviteTokenRoute,
   ApiPublicWhatsappConnectionIdRoute: ApiPublicWhatsappConnectionIdRoute,
   ApiPublicBillingWebhooksProviderRoute: ApiPublicBillingWebhooksProviderRoute,
 }

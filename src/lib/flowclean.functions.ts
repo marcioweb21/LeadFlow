@@ -11,7 +11,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { FcContext } from "@/lib/flowclean/flowclean.server";
-import { isGoogleMapsLink } from "@/lib/flowclean/shared";
+import { isGoogleMapsLink, isValidCpf } from "@/lib/flowclean/shared";
 
 const server = () => import("@/lib/flowclean/flowclean.server");
 
@@ -119,6 +119,14 @@ const cleanerFields = {
     .or(z.literal("")),
   address: optText(300),
   notes: optText(2000),
+  cpf: z
+    .string()
+    .trim()
+    .refine((v) => !v || isValidCpf(v), "CPF inválido")
+    .optional()
+    .nullable(),
+  mei: optText(30),
+  serviceRegion: optText(200),
   status: z.enum(["active", "inactive"]),
 };
 
@@ -135,7 +143,7 @@ export const fcCreateCleaner = createServerFn({ method: "POST" })
     z
       .object({
         ...cleanerFields,
-        access: z.enum(["none", "password", "invite"]),
+        access: z.enum(["none", "password"]),
         password: z
           .string()
           .min(8, "A senha precisa ter pelo menos 8 caracteres")
@@ -144,7 +152,7 @@ export const fcCreateCleaner = createServerFn({ method: "POST" })
       })
       .parse(input),
   )
-  .handler(async ({ data, context }) => (await server()).createCleaner(context.fc, data, origin()));
+  .handler(async ({ data, context }) => (await server()).createCleaner(context.fc, data));
 
 export const fcUpdateCleaner = createServerFn({ method: "POST" })
   .middleware([requireFlowClean])
@@ -170,19 +178,68 @@ export const fcGrantCleanerAccess = createServerFn({ method: "POST" })
       .object({
         id: uuid,
         email: z.string().trim().email("E-mail inválido"),
-        mode: z.enum(["password", "invite"]),
-        password: z.string().min(8).max(72).optional(),
+        password: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres").max(72),
       })
       .parse(input),
   )
   .handler(async ({ data, context }) =>
-    (await server()).grantCleanerAccess(
-      context.fc,
-      data.id,
-      { email: data.email, mode: data.mode, password: data.password },
-      origin(),
-    ),
+    (await server()).grantCleanerAccess(context.fc, data.id, {
+      email: data.email,
+      password: data.password,
+    }),
   );
+
+/* ---------------- Convite de higienizador por link ---------------- */
+
+/** Gera o link da ficha de cadastro (opcionalmente ligado a um cadastro já existente). */
+export const fcCreateCleanerInvite = createServerFn({ method: "POST" })
+  .middleware([requireFlowClean])
+  .inputValidator((input) =>
+    z.object({ label: optText(120), cleanerId: uuid.optional().nullable() }).parse(input ?? {}),
+  )
+  .handler(async ({ data, context }) =>
+    (await server()).createCleanerInvite(context.fc, data, origin()),
+  );
+
+export const fcListCleanerInvites = createServerFn({ method: "GET" })
+  .middleware([requireFlowClean])
+  .handler(async ({ context }) => (await server()).listCleanerInvites(context.fc));
+
+export const fcRevokeCleanerInvite = createServerFn({ method: "POST" })
+  .middleware([requireFlowClean])
+  .inputValidator((input) => z.object({ id: uuid }).parse(input))
+  .handler(async ({ data, context }) => (await server()).revokeCleanerInvite(context.fc, data.id));
+
+/* Públicas (sem login): a pessoa convidada ainda não tem conta. O token do link é a prova. */
+const inviteToken = z.string().regex(/^[0-9a-f]{64}$/, "Convite inválido");
+
+export const checkCleanerInviteFn = createServerFn({ method: "GET" })
+  .inputValidator((input) => z.object({ token: inviteToken }).parse(input))
+  .handler(async ({ data }) => (await server()).checkCleanerInvite(data.token));
+
+export const registerCleanerFromInviteFn = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        token: inviteToken,
+        fullName: z.string().trim().min(2, "Informe o nome completo").max(120),
+        email: z.string().trim().email("E-mail inválido").max(160),
+        password: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres").max(72),
+        phone: optText(30),
+        cpf: z.string().trim().min(1, "Informe o CPF").refine(isValidCpf, "CPF inválido"),
+        mei: optText(30),
+        serviceRegion: z.string().trim().min(2, "Informe a região em que você atende").max(200),
+        birthDate: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .nullable()
+          .or(z.literal("")),
+        address: optText(300),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => (await server()).registerCleanerFromInvite(data));
 
 export const fcCleanerProfile = createServerFn({ method: "GET" })
   .middleware([requireFlowClean])

@@ -73,7 +73,10 @@ function ResetPasswordPage() {
         user: { id: session.user.id, email: session.user.email },
       });
       toast.success(isInvite ? "Senha criada. Bem-vindo!" : "Senha alterada com sucesso.");
-      await navigate({ to: "/sistemas", replace: true });
+      // Quem pediu a nova senha pelo login do FlowClean volta para ele.
+      const fromFlowClean =
+        new URLSearchParams(window.location.search).get("produto") === "flowclean";
+      await navigate({ to: fromFlowClean ? "/flowclean" : "/sistemas", replace: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Não foi possível salvar a senha.";
       toast.error(
@@ -93,7 +96,9 @@ function ResetPasswordPage() {
       <div className="w-full max-w-sm space-y-5">
         <div className="flex flex-col items-center text-center">
           <img src="/leadflow-logo.png" alt="LeadFlow" className="h-9 w-auto object-contain" />
-          <h1 className="mt-5 text-xl font-semibold">{isInvite ? "Crie sua senha" : "Redefinir senha"}</h1>
+          <h1 className="mt-5 text-xl font-semibold">
+            {isInvite ? "Crie sua senha" : "Redefinir senha"}
+          </h1>
         </div>
 
         {state === "checking" && (

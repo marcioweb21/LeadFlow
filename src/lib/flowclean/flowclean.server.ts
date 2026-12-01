@@ -16,6 +16,7 @@ import {
   PHOTO_MIME,
   MAX_PHOTO_BYTES,
   type FcRole,
+  normalizeCpf,
   type ServiceItem,
   type ServiceStatus,
   type StoredStatus,
@@ -33,13 +34,24 @@ function db(): Untyped {
 
 /** Nome da empresa e do usuário para o cabeçalho do FlowClean. */
 export async function getSessionInfo(ctx: FcContext) {
-  const [{ data: org }, { data: profile }] = await Promise.all([
+  const [{ data: org }, { data: profile }, { data: cleaner }] = await Promise.all([
     db().from("organizations").select("name").eq("id", ctx.orgId).maybeSingle(),
     db().from("profiles").select("full_name, email").eq("id", ctx.userId).maybeSingle(),
+    // Higienizador: o nome exibido é o do cadastro dele na empresa, não o do
+    // perfil da conta (que pode ser de outro uso, ex.: um nome de teste antigo).
+    ctx.cleanerId
+      ? db()
+          .from("fc_cleaners")
+          .select("full_name")
+          .eq("organization_id", ctx.orgId)
+          .eq("id", ctx.cleanerId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
   return {
     companyName: (org?.name as string | undefined) ?? "Empresa",
     userName:
+      (cleaner?.full_name as string | undefined) ||
       (profile?.full_name as string | undefined) ||
       (profile?.email as string | undefined) ||
       "Usuário",
@@ -86,7 +98,12 @@ async function workspaceAdminOrg(userId: string): Promise<string | null> {
   return member && (member.role === "owner" || member.role === "admin") ? orgId : null;
 }
 
-type FcOption = { orgId: string; role: FcRole; cleanerId: string | null; pendingActivation: boolean };
+type FcOption = {
+  orgId: string;
+  role: FcRole;
+  cleanerId: string | null;
+  pendingActivation: boolean;
+};
 
 /**
  * Empresas do FlowClean que o usuário pode usar: as que ele é membro ativo e,
@@ -119,9 +136,19 @@ async function fcOptions(userId: string): Promise<FcOption[]> {
       // Higienizador só entra se o cadastro dele naquela empresa estiver ativo.
       const c = cleaners.find((x) => x.organization_id === m.organization_id);
       if (!c || c.status !== "active") continue;
-      options.push({ orgId: m.organization_id, role: "cleaner", cleanerId: c.id, pendingActivation: false });
+      options.push({
+        orgId: m.organization_id,
+        role: "cleaner",
+        cleanerId: c.id,
+        pendingActivation: false,
+      });
     } else {
-      options.push({ orgId: m.organization_id, role: m.role, cleanerId: null, pendingActivation: false });
+      options.push({
+        orgId: m.organization_id,
+        role: m.role,
+        cleanerId: null,
+        pendingActivation: false,
+      });
     }
   }
 
@@ -138,11 +165,15 @@ async function fcOptions(userId: string): Promise<FcOption[]> {
       .select("organization_id")
       .eq("status", "active")
       .in("role", ["admin", "manager"]);
-    const orgIds = new Set(((active ?? []) as { organization_id: string }[]).map((r) => r.organization_id));
+    const orgIds = new Set(
+      ((active ?? []) as { organization_id: string }[]).map((r) => r.organization_id),
+    );
     for (const orgId of orgIds) {
       const existing = options.find((o) => o.orgId === orgId);
-      if (!existing) options.push({ orgId, role: "admin", cleanerId: null, pendingActivation: false });
-      else if (existing.role !== "admin") Object.assign(existing, { role: "admin", cleanerId: null });
+      if (!existing)
+        options.push({ orgId, role: "admin", cleanerId: null, pendingActivation: false });
+      else if (existing.role !== "admin")
+        Object.assign(existing, { role: "admin", cleanerId: null });
     }
   }
 
@@ -156,7 +187,11 @@ async function fcOptions(userId: string): Promise<FcOption[]> {
 export async function resolveFcContext(userId: string): Promise<FcContext | null> {
   const [options, { data: profile }] = await Promise.all([
     fcOptions(userId),
-    db().from("profiles").select("fc_organization_id, organization_id").eq("id", userId).maybeSingle(),
+    db()
+      .from("profiles")
+      .select("fc_organization_id, organization_id")
+      .eq("id", userId)
+      .maybeSingle(),
   ]);
   if (!options.length) return null;
   const chosen =
@@ -175,7 +210,9 @@ export async function listFcOrganizations(userId: string) {
     .from("organizations")
     .select("id, name")
     .in("id", options.map((o) => o.orgId).concat(["00000000-0000-0000-0000-000000000000"]));
-  const names = new Map(((orgs ?? []) as { id: string; name: string }[]).map((o) => [o.id, o.name]));
+  const names = new Map(
+    ((orgs ?? []) as { id: string; name: string }[]).map((o) => [o.id, o.name]),
+  );
   return options
     .map((o) => ({
       orgId: o.orgId,
@@ -354,6 +391,9 @@ type CleanerRow = {
   birth_date: string | null;
   address: string | null;
   notes: string | null;
+  cpf: string | null;
+  mei: string | null;
+  service_region: string | null;
   status: "active" | "inactive";
   created_at: string;
 };
@@ -421,34 +461,22 @@ async function provisionAccess(
   input: {
     email: string;
     fullName: string;
-    mode: "password" | "invite";
     password?: string | undefined;
-    origin: string;
   },
 ): Promise<string> {
   const email = input.email.trim().toLowerCase();
   let userId = await findUserIdByEmail(email);
   if (!userId) {
-    if (input.mode === "password") {
-      if (!input.password || input.password.length < 8)
-        fail("A senha precisa ter pelo menos 8 caracteres.");
-      const { data, error } = await db().auth.admin.createUser({
-        email,
-        password: input.password,
-        email_confirm: true,
-        user_metadata: { full_name: input.fullName },
-      });
-      if (error || !data?.user) fail(error?.message ?? "Não foi possível criar o acesso.");
-      userId = data.user.id as string;
-    } else {
-      const { data, error } = await db().auth.admin.inviteUserByEmail(email, {
-        data: { full_name: input.fullName },
-        // O convidado ainda não tem senha: o link leva direto para criá-la.
-        redirectTo: `${input.origin}/redefinir-senha`,
-      });
-      if (error || !data?.user) fail(error?.message ?? "Não foi possível enviar o convite.");
-      userId = data.user.id as string;
-    }
+    if (!input.password || input.password.length < 8)
+      fail("A senha precisa ter pelo menos 8 caracteres.");
+    const { data, error } = await db().auth.admin.createUser({
+      email,
+      password: input.password,
+      email_confirm: true,
+      user_metadata: { full_name: input.fullName },
+    });
+    if (error || !data?.user) fail(error?.message ?? "Não foi possível criar o acesso.");
+    userId = data.user.id as string;
   }
 
   // A mesma pessoa pode atuar em várias empresas; só não pode ter dois papéis
@@ -484,6 +512,12 @@ export type CleanerInput = {
   birthDate?: string | null | undefined;
   address?: string | null | undefined;
   notes?: string | null | undefined;
+  /** CPF (só dígitos ou formatado; é normalizado para 11 dígitos). */
+  cpf?: string | null | undefined;
+  /** MEI — CNPJ do microempreendedor individual, quando houver. */
+  mei?: string | null | undefined;
+  /** Região em que o profissional atende (texto livre). */
+  serviceRegion?: string | null | undefined;
   status: "active" | "inactive";
 };
 
@@ -495,14 +529,16 @@ function cleanerColumns(input: CleanerInput) {
     birth_date: input.birthDate || null,
     address: input.address?.trim() || null,
     notes: input.notes?.trim() || null,
+    cpf: normalizeCpf(input.cpf),
+    mei: input.mei?.trim() || null,
+    service_region: input.serviceRegion?.trim() || null,
     status: input.status,
   };
 }
 
 export async function createCleaner(
   ctx: FcContext,
-  input: CleanerInput & { access: "none" | "password" | "invite"; password?: string | undefined },
-  origin: string,
+  input: CleanerInput & { access: "none" | "password"; password?: string | undefined },
 ) {
   requireRole(ctx, ["admin", "manager"]);
   let userId: string | null = null;
@@ -511,9 +547,7 @@ export async function createCleaner(
     userId = await provisionAccess(ctx, {
       email: input.email,
       fullName: input.fullName,
-      mode: input.access,
       password: input.password,
-      origin,
     });
     const { data: dup } = await db()
       .from("fc_cleaners")
@@ -591,8 +625,7 @@ export async function setCleanerStatus(
 export async function grantCleanerAccess(
   ctx: FcContext,
   cleanerId: string,
-  input: { email: string; mode: "password" | "invite"; password?: string | undefined },
-  origin: string,
+  input: { email: string; password?: string | undefined },
 ) {
   requireRole(ctx, ["admin", "manager"]);
   const cleaner = await loadCleaner(ctx, cleanerId);
@@ -600,9 +633,7 @@ export async function grantCleanerAccess(
   const userId = await provisionAccess(ctx, {
     email: input.email,
     fullName: cleaner.full_name,
-    mode: input.mode,
     password: input.password,
-    origin,
   });
   check(
     await db()
@@ -655,6 +686,280 @@ export async function getCleanerProfile(ctx: FcContext, cleanerId: string) {
     },
     services,
   };
+}
+
+/* ===================== Convite de higienizador por link ===================== */
+
+const INVITE_DAYS = 7;
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function newInviteToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+type InviteRow = {
+  id: string;
+  organization_id: string;
+  cleaner_id: string | null;
+  label: string | null;
+  expires_at: string;
+  revoked_at: string | null;
+  used_at: string | null;
+};
+
+/** Convite ainda utilizável (não usado, não revogado, não vencido) a partir do token do link. */
+async function findUsableInvite(token: string): Promise<InviteRow | null> {
+  const { data } = await db()
+    .from("fc_cleaner_invites")
+    .select("id, organization_id, cleaner_id, label, expires_at, revoked_at, used_at")
+    .eq("token_hash", await sha256Hex(token))
+    .maybeSingle();
+  const invite = data as InviteRow | null;
+  if (!invite || invite.revoked_at || invite.used_at) return null;
+  if (new Date(invite.expires_at).getTime() <= Date.now()) return null;
+  return invite;
+}
+
+/**
+ * Gera um link de cadastro para o higienizador. O token aparece só nesta
+ * resposta; no banco fica apenas o hash.
+ */
+export async function createCleanerInvite(
+  ctx: FcContext,
+  input: { label?: string | null | undefined; cleanerId?: string | null | undefined },
+  origin: string,
+) {
+  requireRole(ctx, ["admin", "manager"]);
+  if (input.cleanerId) {
+    const cleaner = await loadCleaner(ctx, input.cleanerId);
+    if (cleaner.user_id) fail("Este higienizador já possui acesso.");
+  }
+  const token = newInviteToken();
+  const expiresAt = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  check(
+    await db()
+      .from("fc_cleaner_invites")
+      .insert({
+        organization_id: ctx.orgId,
+        token_hash: await sha256Hex(token),
+        label: input.label?.trim() || null,
+        cleaner_id: input.cleanerId ?? null,
+        created_by: ctx.userId,
+        expires_at: expiresAt,
+      }),
+  );
+  return { url: `${origin}/flowclean/convite/${token}`, expiresAt };
+}
+
+/** Convites ainda abertos da empresa (o link em si não é recuperável). */
+export async function listCleanerInvites(ctx: FcContext) {
+  requireRole(ctx, ["admin", "manager"]);
+  const rows = (check(
+    await db()
+      .from("fc_cleaner_invites")
+      .select("id, label, cleaner_id, expires_at, created_at")
+      .eq("organization_id", ctx.orgId)
+      .is("used_at", null)
+      .is("revoked_at", null)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false }),
+  ) ?? []) as {
+    id: string;
+    label: string | null;
+    cleaner_id: string | null;
+    expires_at: string;
+    created_at: string;
+  }[];
+  return rows;
+}
+
+export async function revokeCleanerInvite(ctx: FcContext, inviteId: string) {
+  requireRole(ctx, ["admin", "manager"]);
+  check(
+    await db()
+      .from("fc_cleaner_invites")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("organization_id", ctx.orgId)
+      .eq("id", inviteId)
+      .is("used_at", null),
+  );
+  return { ok: true };
+}
+
+/** Público: o que a ficha de cadastro mostra antes do envio (sem dados sensíveis). */
+export async function checkCleanerInvite(token: string) {
+  const invite = await findUsableInvite(token);
+  if (!invite) {
+    return {
+      valid: false as const,
+      reason: "Este convite expirou, já foi usado ou foi cancelado. Peça um novo link à empresa.",
+    };
+  }
+  const [{ data: org }, { data: cleaner }] = await Promise.all([
+    db().from("organizations").select("name").eq("id", invite.organization_id).maybeSingle(),
+    invite.cleaner_id
+      ? db()
+          .from("fc_cleaners")
+          .select("full_name, phone, email, address, birth_date, service_region")
+          .eq("organization_id", invite.organization_id)
+          .eq("id", invite.cleaner_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  return {
+    valid: true as const,
+    companyName: (org?.name as string | undefined) ?? "Empresa",
+    prefill: {
+      fullName: (cleaner?.full_name as string | undefined) ?? invite.label ?? "",
+      phone: (cleaner?.phone as string | undefined) ?? "",
+      email: (cleaner?.email as string | undefined) ?? "",
+      address: (cleaner?.address as string | undefined) ?? "",
+      birthDate: (cleaner?.birth_date as string | undefined) ?? "",
+      serviceRegion: (cleaner?.service_region as string | undefined) ?? "",
+    },
+  };
+}
+
+export type CleanerSignupInput = {
+  token: string;
+  fullName: string;
+  email: string;
+  password: string;
+  phone?: string | null | undefined;
+  cpf?: string | null | undefined;
+  mei?: string | null | undefined;
+  serviceRegion?: string | null | undefined;
+  birthDate?: string | null | undefined;
+  address?: string | null | undefined;
+};
+
+/**
+ * Público: o higienizador preenche a ficha do convite. Cria a conta com o
+ * e-mail e a senha escolhidos, vincula à empresa como higienizador e cria (ou
+ * completa) o cadastro, que passa a aparecer na lista da empresa.
+ */
+export async function registerCleanerFromInvite(input: CleanerSignupInput) {
+  const invite = await findUsableInvite(input.token);
+  if (!invite)
+    fail("Este convite expirou, já foi usado ou foi cancelado. Peça um novo link à empresa.");
+
+  const email = input.email.trim().toLowerCase();
+  // Nunca vincula uma conta que já existe: quem tem o link não prova ser dono dela.
+  if (await findUserIdByEmail(email))
+    fail(
+      "Já existe uma conta com este e-mail. Use outro e-mail ou peça ao administrador para liberar o acesso.",
+    );
+  const cpf = normalizeCpf(input.cpf);
+
+  // Reserva o convite antes de criar qualquer coisa: duas pessoas abrindo o
+  // mesmo link ao mesmo tempo não conseguem usar os dois.
+  const { data: claimed } = await db()
+    .from("fc_cleaner_invites")
+    .update({ used_at: new Date().toISOString() })
+    .eq("id", invite.id)
+    .is("used_at", null)
+    .is("revoked_at", null)
+    .select("id");
+  if (!claimed || (claimed as unknown[]).length === 0)
+    fail("Este convite acabou de ser usado. Peça um novo link à empresa.");
+
+  const release = async () => {
+    await db().from("fc_cleaner_invites").update({ used_at: null }).eq("id", invite.id);
+  };
+
+  let userId: string | null = null;
+  let insertedCleanerId: string | null = null;
+  try {
+    const created = await db().auth.admin.createUser({
+      email,
+      password: input.password,
+      email_confirm: true,
+      user_metadata: { full_name: input.fullName.trim() },
+    });
+    if (created.error || !created.data?.user)
+      fail(created.error?.message ?? "Não foi possível criar o acesso.");
+    userId = created.data.user.id as string;
+
+    const columns = {
+      full_name: input.fullName.trim(),
+      phone: input.phone?.trim() || null,
+      email,
+      birth_date: input.birthDate || null,
+      address: input.address?.trim() || null,
+      cpf,
+      mei: input.mei?.trim() || null,
+      service_region: input.serviceRegion?.trim() || null,
+      user_id: userId,
+      status: "active",
+    };
+
+    let cleanerId: string;
+    if (invite.cleaner_id) {
+      const { data: existing } = await db()
+        .from("fc_cleaners")
+        .select("id, user_id")
+        .eq("organization_id", invite.organization_id)
+        .eq("id", invite.cleaner_id)
+        .maybeSingle();
+      if (!existing) fail("O cadastro ligado a este convite não existe mais.");
+      if (existing.user_id) fail("Este higienizador já possui acesso.");
+      check(
+        await db()
+          .from("fc_cleaners")
+          .update(columns)
+          .eq("organization_id", invite.organization_id)
+          .eq("id", invite.cleaner_id),
+      );
+      cleanerId = invite.cleaner_id;
+    } else {
+      const row = check(
+        await db()
+          .from("fc_cleaners")
+          .insert({ organization_id: invite.organization_id, created_by: null, ...columns })
+          .select("id")
+          .single(),
+      ) as { id: string };
+      cleanerId = row.id;
+      insertedCleanerId = row.id;
+    }
+
+    check(
+      await db().from("fc_members").upsert(
+        {
+          organization_id: invite.organization_id,
+          user_id: userId,
+          role: "cleaner",
+          status: "active",
+        },
+        { onConflict: "organization_id,user_id" },
+      ),
+    );
+    check(
+      await db()
+        .from("fc_cleaner_invites")
+        .update({ used_cleaner_id: cleanerId })
+        .eq("id", invite.id),
+    );
+    return { ok: true as const };
+  } catch (e) {
+    // Desfaz o que foi criado para o link poder ser usado de novo.
+    if (insertedCleanerId) await db().from("fc_cleaners").delete().eq("id", insertedCleanerId);
+    else if (invite.cleaner_id && userId)
+      await db().from("fc_cleaners").update({ user_id: null }).eq("id", invite.cleaner_id);
+    if (userId) await db().auth.admin.deleteUser(userId);
+    await release();
+    throw e;
+  }
 }
 
 /* ============================== Clientes ============================== */

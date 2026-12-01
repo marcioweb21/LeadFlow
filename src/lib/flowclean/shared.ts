@@ -211,3 +211,40 @@ export function formatBRL(value: number | string | null | undefined) {
     Number(value),
   );
 }
+
+/* ----------------------------- CPF ----------------------------- */
+
+/** Só os dígitos do texto (aceita "123.456.789-09"). */
+export function onlyDigits(value: string) {
+  return value.replace(/\D/g, "");
+}
+
+/** Valida o CPF pelos dois dígitos verificadores. */
+export function isValidCpf(value: string) {
+  const d = onlyDigits(value);
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const digit = (len: number) => {
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += Number(d[i]) * (len + 1 - i);
+    const r = (sum * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return digit(9) === Number(d[9]) && digit(10) === Number(d[10]);
+}
+
+/** CPF salvo como 11 dígitos; vazio vira null. Valor inválido é recusado. */
+export function normalizeCpf(value: string | null | undefined): string | null {
+  const raw = value?.trim();
+  if (!raw) return null;
+  if (!isValidCpf(raw)) throw new Error("CPF inválido.");
+  return onlyDigits(raw);
+}
+
+/** 12345678909 → 123.456.789-09 (parcial enquanto digita). */
+export function formatCpf(value: string | null | undefined) {
+  const d = onlyDigits(value ?? "").slice(0, 11);
+  return d
+    .replace(/^(\d{3})(\d)/, "$1.$2")
+    .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d)/, ".$1-$2");
+}

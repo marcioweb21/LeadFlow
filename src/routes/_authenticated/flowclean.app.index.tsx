@@ -74,7 +74,9 @@ function CleanerHome() {
       search: t === "inicio" ? {} : { aba: t },
       replace: true,
     });
-  const firstName = (data?.cleaner.full_name ?? session?.userName ?? "").split(" ")[0];
+  // Só o nome do cadastro do higienizador. Antes de carregar não mostramos nome
+  // nenhum (o nome da conta de login pode ser outro e piscava na tela).
+  const firstName = data?.cleaner.full_name.trim().split(" ")[0] ?? "";
 
   return (
     <div className="min-h-screen bg-muted/30 pb-24">
@@ -99,14 +101,21 @@ function CleanerHome() {
         <div className="mx-auto mt-6 flex max-w-xl items-center gap-4">
           <div className="relative">
             <PersonAvatar
-              name={data?.cleaner.full_name ?? "?"}
+              name={data?.cleaner.full_name ?? "…"}
               url={data?.cleaner.photo_url ?? null}
               className="h-16 w-16 text-lg ring-4 ring-white/80"
             />
             <span className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-400 ring-2 ring-white" />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-2xl font-bold">Olá, {firstName || "profissional"}!</p>
+            {data ? (
+              <p className="truncate text-2xl font-bold">Olá, {firstName || "profissional"}!</p>
+            ) : (
+              <div
+                className="h-8 w-44 animate-pulse rounded-md bg-white/25"
+                aria-label="Carregando"
+              />
+            )}
             <p className="text-sm text-white/85">Seu painel de serviços do dia</p>
           </div>
         </div>
